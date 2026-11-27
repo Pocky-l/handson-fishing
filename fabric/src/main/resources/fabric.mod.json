@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "contact": {
+    "homepage": "${mod_url}",
+    "sources": "${mod_url}",
+    "issues": "${mod_url}/issues"
+  },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.pockyl.handson_fishing.fabric.HandsOnFishingFabric"],
+    "client": ["com.pockyl.handson_fishing.fabric.HandsOnFishingFabricClient"],
+    "fabric-gametest": ["com.pockyl.handson_fishing.fabric.FabricFishingTests"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=17",
+    "diegesis": ">=${diegesis_version}"
+  }
+}

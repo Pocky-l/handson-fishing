@@ -1,0 +1,23 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'handson_fishing'
+
+// common: the stations, scenes and assets, compiled against plain Minecraft and the Diegesis API; forge / fabric: the
+// loader glue. Each loader project compiles the common sources into its own jar.
+include 'common', 'forge', 'fabric'
+
+// The Diegesis library comes from its working copy while both are developed together.
+includeBuild('../diegesis')
