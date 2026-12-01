@@ -67,7 +67,7 @@ final class HungFish {
         pose.translate(hook.x, hook.y, hook.z);
         pose.scale(size, size, size);
         pose.translate(-mouth.x, -mouth.y, -mouth.z);
-        pose.mulPose(hangUp);
+        pose.rotate(hangUp);
         net.minecraft.client.renderer.entity.state.EntityRenderState state = renderer.createRenderState(fish, partialTick);
         state.lightCoords = light;
         renderer.submit(state, pose, collector, camera);

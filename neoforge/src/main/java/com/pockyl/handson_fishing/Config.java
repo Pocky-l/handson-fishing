@@ -34,7 +34,7 @@ public final class Config {
 
     @SuppressWarnings("removal")
     public static void register(ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, SPEC);
+        container.registerConfig(ModConfig.Type.SYNCED, SPEC);
     }
 
     public static boolean trophyWeights() {

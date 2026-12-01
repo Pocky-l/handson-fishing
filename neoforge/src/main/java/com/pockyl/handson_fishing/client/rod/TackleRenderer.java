@@ -129,7 +129,8 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
 
     /** The line reaches from the rod to the float: never culled by the float's small box. */
     @Override
-    public boolean shouldRender(TackleEntity tackle, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(TackleEntity tackle, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z,
+            float partialTicks) {
         return true;
     }
 
@@ -490,24 +491,24 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         pose.pushPose();
         pose.translate(hook.x, hook.y, hook.z);
         // Along the line: the item's up runs up the line, its face to the viewer.
-        pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f(hangs).negate()));
+        pose.rotate(new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f(hangs).negate()));
         Vector3f viewer = new Quaternionf().rotationTo(new Vector3f(hangs).negate(), new Vector3f(0.0F, 1.0F, 0.0F))
                 .transform(new Vector3f((float) toViewer.x, (float) toViewer.y, (float) toViewer.z));
-        pose.mulPose(Axis.YP.rotation((float) Mth.atan2(viewer.x, viewer.z)));
+        pose.rotate(Axis.YP.rotation((float) Mth.atan2(viewer.x, viewer.z)));
         if (lifted) {
-            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.6F) * 8.0F));
+            pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(time * 0.6F) * 8.0F));
         } else if (lies) {
             // On the bottom, tipped over on its side (each catch its own way, steady as the view turns), rocking while it is dragged.
             double moved = Math.sqrt(Mth.square(bobber.getX() - bobber.xo) + Mth.square(bobber.getZ() - bobber.zo));
             float rock = (float) Math.min(1.0D, moved * 12.0D) * Mth.sin(time * 1.3F) * JUNK_ROCK;
-            pose.mulPose(Axis.ZP.rotationDegrees(((bobber.getId() & 1) == 0 ? JUNK_LIE : -JUNK_LIE) + rock));
+            pose.rotate(Axis.ZP.rotationDegrees(((bobber.getId() & 1) == 0 ? JUNK_LIE : -JUNK_LIE) + rock));
         } else {
-            pose.mulPose(Axis.YP.rotationDegrees(beats ? Mth.sin(time * 0.9F) * 25.0F : 0.0F));
-            pose.mulPose(Axis.ZP.rotationDegrees(beats ? Mth.sin(time * 1.7F) * 20.0F : 0.0F));
+            pose.rotate(Axis.YP.rotationDegrees(beats ? Mth.sin(time * 0.9F) * 25.0F : 0.0F));
+            pose.rotate(Axis.ZP.rotationDegrees(beats ? Mth.sin(time * 1.7F) * 20.0F : 0.0F));
         }
         if (diagonal) {
             // A fish, a stick or a tool is drawn corner to corner: hung by its top corner, the item's middle a little under the hook.
-            pose.mulPose(Axis.ZP.rotationDegrees(-45.0F));
+            pose.rotate(Axis.ZP.rotationDegrees(-45.0F));
             pose.translate(0.0D, -0.3D * scale, 0.0D);
         } else {
             // A boot, a book, a box: upright, hung by the middle of its top.

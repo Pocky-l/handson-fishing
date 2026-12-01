@@ -123,10 +123,10 @@ public final class FishPose {
         stack.pushPose();
         // About the body's middle, across and along the way it faces: the renderer turns it to its heading after this.
         stack.translate(0.0F, middle + hover, 0.0F);
-        stack.mulPose(Axis.YP.rotationDegrees(-yaw));
-        stack.mulPose(Axis.XP.rotationDegrees(pitch));
-        stack.mulPose(Axis.ZP.rotationDegrees(roll));
-        stack.mulPose(Axis.YP.rotationDegrees(yaw));
+        stack.rotate(Axis.YP.rotationDegrees(-yaw));
+        stack.rotate(Axis.XP.rotationDegrees(pitch));
+        stack.rotate(Axis.ZP.rotationDegrees(roll));
+        stack.rotate(Axis.YP.rotationDegrees(yaw));
         stack.translate(0.0F, -middle, 0.0F);
     }
 

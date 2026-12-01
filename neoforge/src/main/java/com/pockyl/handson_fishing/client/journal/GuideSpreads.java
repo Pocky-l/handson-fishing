@@ -276,7 +276,7 @@ final class GuideSpreads {
             com.google.gson.JsonElement json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,
                     java.nio.charset.StandardCharsets.UTF_8));
             return Recipe.CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,
-                    minecraft.level.registryAccess()), json).result().orElse(null);
+                    minecraft.level.registryAccess()), json).result().map(net.minecraft.core.Holder::value).orElse(null);
         } catch (java.io.IOException | RuntimeException e) {
             return null;
         }

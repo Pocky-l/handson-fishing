@@ -110,7 +110,7 @@ public final class RodTips {
         if (!angler.getMainHandItem().canPerformAction(ItemAbilities.FISHING_ROD_CAST)) {
             side = -side;
         }
-        float swing = Mth.sin(Mth.sqrt(angler.getAttackAnim(partialTick)) * (float) Math.PI);
+        float swing = Mth.sin(Mth.sqrt(angler.getSwingAnimation(partialTick)) * (float) Math.PI);
         Vec3 at = angler.getPosition(partialTick);
         if (firstPerson) {
             double scale = 960.0D / minecraft.options.fov().get();

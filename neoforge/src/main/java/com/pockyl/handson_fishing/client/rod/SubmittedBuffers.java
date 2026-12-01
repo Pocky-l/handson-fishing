@@ -116,6 +116,11 @@ public final class SubmittedBuffers implements RodBuffers {
         }
 
         @Override
+        public VertexConsumer setUv3(float u, float v) {
+            return this;
+        }
+
+        @Override
         public VertexConsumer setNormal(float x, float y, float z) {
             last.normal = new float[] {x, y, z};
             return this;

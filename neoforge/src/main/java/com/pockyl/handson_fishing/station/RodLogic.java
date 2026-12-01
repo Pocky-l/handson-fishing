@@ -45,7 +45,7 @@ public final class RodLogic implements StationLogic {
         ItemStack lure = state.getItem(ref);
         if (!lure.isEmpty()) {
             state.setItem(ref, ItemStack.EMPTY);
-            player.getInventory().placeItemBackInInventory(lure.copy());
+            player.getInventory().placeItemBackInInventory(lure.copy(), net.minecraft.util.Prediction.PREDICTED);
         }
     }
 
@@ -91,7 +91,7 @@ public final class RodLogic implements StationLogic {
             ItemStack part = state.getItem(ref);
             if (!part.isEmpty()) {
                 state.setItem(ref, ItemStack.EMPTY);
-                player.getInventory().placeItemBackInInventory(part.copy());
+                player.getInventory().placeItemBackInInventory(part.copy(), net.minecraft.util.Prediction.PREDICTED);
             }
         }
     }

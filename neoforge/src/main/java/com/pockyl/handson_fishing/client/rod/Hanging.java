@@ -280,9 +280,9 @@ final class Hanging {
         Matrix3f basis = new Matrix3f(right.x, right.y, right.z, upward.x, upward.y, upward.z, front.x, front.y, front.z);
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
-        pose.mulPose(new Quaternionf().setFromNormalized(basis));
+        pose.rotate(new Quaternionf().setFromNormalized(basis));
         if (roll != 0.0F) {
-            pose.mulPose(new Quaternionf().rotationY(roll * Mth.DEG_TO_RAD));
+            pose.rotate(new Quaternionf().rotationY(roll * Mth.DEG_TO_RAD));
         }
         pose.translate(-RodLayout.ATTACH, -RodLayout.ATTACH, -RodLayout.ATTACH);
         pose.scale(16.0F, 16.0F, 16.0F);
@@ -308,7 +308,7 @@ final class Hanging {
         }
         pose.pushPose();
         pose.translate(0.0F, AXLE_Y, AXLE_Z);
-        pose.mulPose(new Quaternionf().rotationX(degrees * Mth.DEG_TO_RAD));
+        pose.rotate(new Quaternionf().rotationX(degrees * Mth.DEG_TO_RAD));
         pose.translate(0.0F, -AXLE_Y, -AXLE_Z);
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : crank.quads()) {

@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -43,13 +43,13 @@ public final class SpoonStrike {
 
     /** A press or a release of the use button seen as it happens: a quick let go between two ticks still counts. */
     public static void onMouse(InputEvent.MouseButton.Pre event) {
-        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matchesMouse(new net.minecraft.client.input.MouseButtonEvent(0.0D, 0.0D, event.getMouseButtonInfo()))) {
+        if (event.getAction() == InputConstants.RELEASE && Minecraft.getInstance().options.keyUse.matchesMouse(new net.minecraft.client.input.MouseButtonEvent(0.0D, 0.0D, event.getMouseButtonInfo()))) {
             letGo();
         }
     }
 
     public static void onKey(InputEvent.Key event) {
-        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matches(event.getKeyEvent())) {
+        if (event.getAction() == InputConstants.RELEASE && Minecraft.getInstance().options.keyUse.matches(event.getKeyEvent())) {
             letGo();
         }
     }

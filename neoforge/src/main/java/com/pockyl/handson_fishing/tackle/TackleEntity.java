@@ -523,21 +523,45 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
      * The server's place each tick: kept as the target a client glides to, never jumped to. 1.21.11: positions from the server go
      * through an interpolation handler; ours hands them to the track.
      */
-    private final net.minecraft.world.entity.InterpolationHandler toTrack = new net.minecraft.world.entity.InterpolationHandler(this) {
-        @Override
-        public void interpolateTo(Vec3 pos, float yRot, float xRot) {
-            track.target(pos.x, pos.y, pos.z);
-            setRot(yRot, xRot);
-        }
-
-        @Override
-        public void interpolate() {
-        }
-    };
-
     @Override
-    public net.minecraft.world.entity.InterpolationHandler getInterpolation() {
-        return level().isClientSide() ? toTrack : null;
+    protected net.minecraft.world.entity.InterpolationHandler createInterpolationHandler() {
+        return new net.minecraft.world.entity.InterpolationHandler() {
+            @Nullable
+            @Override
+            public net.minecraft.core.PositionAndRotation target() {
+                return null;
+            }
+
+            @Override
+            public boolean interpolateTo(@Nullable net.minecraft.world.entity.PositionPath position, float yRot, float xRot,
+                    boolean hasRotation) {
+                if (position != null) {
+                    Vec3 end = position.endPosition();
+                    track.target(end.x, end.y, end.z);
+                }
+                if (hasRotation) {
+                    setRot(yRot, xRot);
+                }
+                return false;
+            }
+
+            @Override
+            public void interpolate() {
+            }
+
+            @Override
+            public void applyPredictedMovement(Vec3 delta) {
+            }
+
+            @Override
+            public boolean hasActiveInterpolation() {
+                return false;
+            }
+
+            @Override
+            public void cancel() {
+            }
+        };
     }
 
     @Override

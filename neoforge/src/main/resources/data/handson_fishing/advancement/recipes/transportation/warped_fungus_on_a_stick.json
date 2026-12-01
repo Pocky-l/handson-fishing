@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "handson_fishing:warped_fungus_on_a_stick"
+        "recipes": "handson_fishing:warped_fungus_on_a_stick"
       }
     }
   },

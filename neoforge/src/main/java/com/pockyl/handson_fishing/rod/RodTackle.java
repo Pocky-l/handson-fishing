@@ -33,7 +33,7 @@ public final class RodTackle {
 
     public ItemStack getStackInSlot(int slot) {
         ItemContainerContents contents = rod.getOrDefault(AquaDataComponents.ROD_INVENTORY.get(), ItemContainerContents.EMPTY);
-        return slot < contents.getSlots() ? contents.getStackInSlot(slot) : ItemStack.EMPTY;
+        return contents.itemCopies().skip(slot).findFirst().orElse(ItemStack.EMPTY);
     }
 
     public void setStackInSlot(int slot, ItemStack stack) {

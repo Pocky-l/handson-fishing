@@ -106,7 +106,7 @@ final class Landing {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
             if (!angler.getInventory().add(item)) {
-                angler.drop(item, false);
+                angler.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
             level.addFreshEntity(new ExperienceOrb(level, angler.getX(), angler.getY() + 0.5D, angler.getZ() + 0.5D, random.nextInt(6) + 1));
         }

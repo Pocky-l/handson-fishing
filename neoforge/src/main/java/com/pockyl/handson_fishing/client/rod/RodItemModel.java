@@ -56,7 +56,7 @@ final class RodItemModel implements ItemModel {
             body.setExtents(() -> extents);
             if (!bends) {
                 // Bent under a catch, the rod is drawn by RodExtras through RodBend instead.
-                body.prepareQuadList().addAll(rod.drawn());
+                body.setQuads(net.minecraft.client.resources.model.geometry.ItemQuads.split(rod.drawn()));
             }
             for (int i = 0; i < RodTints.COUNT; i++) {
                 body.tintLayers().add(0xFF000000 | parts.tint(i));

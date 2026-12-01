@@ -35,8 +35,8 @@ final class QuadSet {
         }
         return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), quad.packedUV0(), quad.packedUV1(),
                 quad.packedUV2(), quad.packedUV3(), quad.direction(), new BakedQuad.MaterialInfo(info.sprite(), info.layer(),
-                info.itemRenderType(), index, info.shade(), info.lightEmission(), info.ambientOcclusion()), quad.bakedNormals(),
-                quad.bakedColors());
+                info.itemRenderType(), info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), index, info.shadeDirectionOverride(),
+                info.lightEmission(), info.ambientOcclusion()), quad.bakedNormals(), quad.bakedColors());
     }
 
     /** A part that is not dyed: whatever tint its model asks for is dropped. */

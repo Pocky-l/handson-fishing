@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "handson_fishing:copper_spoon"
+        "recipes": "handson_fishing:copper_spoon"
       }
     }
   },

@@ -17,7 +17,8 @@ import com.pockyl.handson_fishing.client.FishLook;
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
     @Inject(method = "shouldRender", at = @At("RETURN"), cancellable = true)
-    private void handsonFishing$grown(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> callback) {
+    private void handsonFishing$grown(Entity entity, Frustum frustum, double x, double y, double z, float partialTicks,
+            CallbackInfoReturnable<Boolean> callback) {
         if (!callback.getReturnValue() && FishLook.grownInView(entity, frustum, x, y, z)) {
             callback.setReturnValue(true);
         }

@@ -217,13 +217,15 @@ public final class Unhook {
         pose.pushPose();
         pose.mulPose(aim);
         pose.mulPose(rest);
-        pose.mulPose(Axis.YP.rotationDegrees(side * wrist));
-        AvatarRenderer<AbstractClientPlayer> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+        pose.rotate(Axis.YP.rotationDegrees(side * wrist));
+        @SuppressWarnings("unchecked")
+        AvatarRenderer<AbstractClientPlayer> renderer = (AvatarRenderer<AbstractClientPlayer>) Minecraft.getInstance()
+                .getEntityRenderDispatcher().getRenderer(player);
         Identifier skin = player.getSkin().body().texturePath();
         if (arm == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), player);
+            renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         } else {
-            renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE), player);
+            renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
         }
         Vector3f fist = ViewSpace.toView(pose.last().pose(), false).transformPosition(new Vector3f(grip));
         pose.popPose();

@@ -13,14 +13,14 @@ import com.pockyl.handson_fishing.client.rod.FrameMatrices;
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
     @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;"
-            + "getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+            + "getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private Matrix4f handsonFishing$level(Matrix4f projection) {
         FrameMatrices.level(projection);
         return projection;
     }
 
     @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;"
-            + "getBuffer(Lnet/minecraft/client/renderer/Projection;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+            + "getBuffer(Lnet/minecraft/client/renderer/Projection;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private Projection handsonFishing$hand(Projection projection) {
         FrameMatrices.hand(projection.getMatrix(new Matrix4f()));
         return projection;
