@@ -2,7 +2,7 @@ package com.pockyl.handson_fishing.gametest;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -135,7 +135,7 @@ final class AnglerTests {
 
     @SuppressWarnings("removal")
     private static Item item(String namespace, String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, path));
     }
 
     private static void check(GameTestHelper helper, boolean condition, String what) {

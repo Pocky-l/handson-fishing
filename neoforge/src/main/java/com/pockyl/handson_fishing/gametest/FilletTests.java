@@ -3,7 +3,6 @@ package com.pockyl.handson_fishing.gametest;
 import com.teammetallurgy.aquaculture.api.AquacultureAPI;
 import com.teammetallurgy.aquaculture.init.AquaItems;
 import net.minecraft.core.NonNullList;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -14,8 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
@@ -120,7 +117,7 @@ public final class FilletTests {
     }
 
     private static CraftingRecipe recipe(GameTestHelper helper, CraftingContainer grid) {
-        return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), helper.getLevel()).orElseThrow().value();
+        return Anglers.recipes(helper).getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), helper.getLevel()).orElseThrow().value();
     }
 
     /** What taking the result does to the grid: one of each item used, the remaining items put in their slots. */

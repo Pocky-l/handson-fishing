@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "tag": "c:feathers"
-    },
-    {
-      "tag": "c:rods/wooden"
-    }
+    "#c:feathers",
+    "#c:rods/wooden"
   ],
   "result": {
     "id": "handson_fishing:quill_float"

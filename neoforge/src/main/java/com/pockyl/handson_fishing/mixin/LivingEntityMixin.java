@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.mixin;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,14 +17,14 @@ import com.pockyl.handson_fishing.life.Attention;
 public abstract class LivingEntityMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void handson_fishing$coast(CallbackInfo info) {
-        if ((Object) this instanceof AbstractFish fish && !fish.level().isClientSide && Attention.coasts(fish)) {
+        if ((Object) this instanceof AbstractFish fish && !fish.level().isClientSide() && Attention.coasts(fish)) {
             info.cancel();
         }
     }
 
     @Inject(method = "pushEntities", at = @At("HEAD"), cancellable = true)
     private void handson_fishing$pushLess(CallbackInfo info) {
-        if ((Object) this instanceof AbstractFish fish && !fish.level().isClientSide && !Attention.pushes(fish)) {
+        if ((Object) this instanceof AbstractFish fish && !fish.level().isClientSide() && !Attention.pushes(fish)) {
             info.cancel();
         }
     }

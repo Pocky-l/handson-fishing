@@ -37,7 +37,7 @@ public final class AnglerLink {
         if (player == null) {
             return null;
         }
-        TackleEntity tackle = map(player.level().isClientSide).get(player.getUUID());
+        TackleEntity tackle = map(player.level().isClientSide()).get(player.getUUID());
         if (tackle == null || tackle.isRemoved() || tackle.level() != player.level()) {
             return null;
         }
@@ -66,8 +66,8 @@ public final class AnglerLink {
     }
 
     static void link(TackleEntity tackle, UUID angler) {
-        TackleEntity before = map(tackle.level().isClientSide).put(angler, tackle);
-        if (before != null && before != tackle && !before.level().isClientSide && !before.isRemoved()) {
+        TackleEntity before = map(tackle.level().isClientSide()).put(angler, tackle);
+        if (before != null && before != tackle && !before.level().isClientSide() && !before.isRemoved()) {
             // One line per angler: a second cast takes the first back.
             before.discard();
         }
@@ -75,7 +75,7 @@ public final class AnglerLink {
 
     static void unlink(TackleEntity tackle, @Nullable UUID angler) {
         if (angler != null) {
-            map(tackle.level().isClientSide).remove(angler, tackle);
+            map(tackle.level().isClientSide()).remove(angler, tackle);
         }
     }
 

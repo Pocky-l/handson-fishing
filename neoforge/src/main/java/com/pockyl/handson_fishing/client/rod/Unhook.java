@@ -1,13 +1,15 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -92,7 +94,7 @@ public final class Unhook {
             // Seen from the sun there: not where the fish is on the screen.
             return;
         }
-        Vector4f clip = RenderSystem.getProjectionMatrix().transform(toView.transform(new Vector4f((float) local.x, (float) local.y,
+        Vector4f clip = FrameMatrices.level().transform(toView.transform(new Vector4f((float) local.x, (float) local.y,
                 (float) local.z, 1.0F)));
         if (clip.w > 1.0E-4F) {
             fishX = clip.x / clip.w;
@@ -115,13 +117,13 @@ public final class Unhook {
         if (System.nanoTime() - gripSeen > FRESH_NANOS) {
             return null;
         }
-        Vector3f view = onSightLine(gripX, gripY, (float) distance);
+        Vector3f view = onSightLine(gripX, gripY, (float) distance, FrameMatrices.level());
         if (view == null) {
             return null;
         }
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vector3f world = RodTips.viewToWorld(camera).transform(view);
-        held = camera.getPosition().add(world.x, world.y, world.z);
+        held = camera.position().add(world.x, world.y, world.z);
         return held;
     }
 
@@ -158,16 +160,17 @@ public final class Unhook {
             return;
         }
         HumanoidArm arm = player.getMainArm().getOpposite();
-        drawArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), player, arm, u);
+        drawArm(event.getPoseStack(), event.getSubmitNodeCollector(), event.getPackedLight(), player, arm, u);
     }
 
-    private static void drawArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm arm, float u) {
+    private static void drawArm(PoseStack pose, SubmitNodeCollector collector, int light, AbstractClientPlayer player, HumanoidArm arm, float u) {
         float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         Matrix4f rest = armRest(side);
         // The model's left arm stands at +x, its right at -x: the fist at the arm's far end, the shoulder at its near one.
         Vector3f grip = new Vector3f(-side * GRIP_X, GRIP_Y, 0.0F);
         Vector3f shoulder = new Vector3f(-side * GRIP_X, SHOULDER_Y, 0.0F);
-        Matrix4f outer = new Matrix4f(pose.last().pose());
+        // In the view: 1.21.11 draws the hands with their pose turned back by the camera's turn.
+        Matrix4f outer = ViewSpace.toView(pose.last().pose(), false);
         Matrix4f toLocal = new Matrix4f(outer).invert();
         // In the pose's own frame (the view's bobbing may turn it): the fist and the shoulder at rest.
         Vector3f fistRest = rest.transformPosition(new Vector3f(grip));
@@ -177,7 +180,7 @@ public final class Unhook {
         // The fish on the screen, at the fist's depth: where the fist has to go.
         Vector3f fish = null;
         if (System.nanoTime() - fishSeen < FRESH_NANOS) {
-            Vector3f seen = onSightLine(fishX, fishY, depth);
+            Vector3f seen = onSightLine(fishX, fishY, depth, FrameMatrices.hand());
             if (seen != null) {
                 fish = toLocal.transformPosition(seen);
             }
@@ -216,15 +219,16 @@ public final class Unhook {
         pose.mulPose(aim);
         pose.mulPose(rest);
         pose.mulPose(Axis.YP.rotationDegrees(side * wrist));
-        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        AvatarRenderer<AbstractClientPlayer> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+        Identifier skin = player.getSkin().body().texturePath();
         if (arm == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(pose, buffers, light, player);
+            renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), player);
         } else {
-            renderer.renderLeftHand(pose, buffers, light, player);
+            renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE), player);
         }
-        Vector3f fist = pose.last().pose().transformPosition(new Vector3f(grip));
+        Vector3f fist = ViewSpace.toView(pose.last().pose(), false).transformPosition(new Vector3f(grip));
         pose.popPose();
-        Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(fist, 1.0F));
+        Vector4f clip = FrameMatrices.hand().transform(new Vector4f(fist, 1.0F));
         if (clip.w > 1.0E-4F) {
             gripX = clip.x / clip.w;
             gripY = clip.y / clip.w;
@@ -251,8 +255,8 @@ public final class Unhook {
      * depth lies past infinity, behind the eye.
      */
     @Nullable
-    private static Vector3f onSightLine(float screenX, float screenY, float distance) {
-        Matrix4f unproject = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
+    private static Vector3f onSightLine(float screenX, float screenY, float distance, Matrix4f projection) {
+        Matrix4f unproject = projection.invert();
         Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.0F, 1.0F));
         if (Math.abs(seen.w) < 1.0E-8F) {
             return null;

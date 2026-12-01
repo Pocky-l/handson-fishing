@@ -18,14 +18,17 @@ public final class CastArmPose {
     private static final float FREE_FORWARD = 0.5F;
     private static final float FREE_IN = 1.25F;
 
-    public static final EnumProxy<HumanoidModel.ArmPose> PROXY = new EnumProxy<>(HumanoidModel.ArmPose.class, true,
+    public static final EnumProxy<HumanoidModel.ArmPose> PROXY = new EnumProxy<>(HumanoidModel.ArmPose.class, true, true,
             (IArmPoseTransformer) (model, entity, arm) -> {
                 ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
                 ModelPart free = arm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
                 float offset = 0.0F;
-                if (entity instanceof Player player) {
+                // 1.21.11: the pose is given the player's render state; the player is found by its id.
+                net.minecraft.world.entity.Entity found = entity instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar
+                        && Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getEntity(avatar.id) : null;
+                if (found instanceof Player player) {
                     CastMotion.HandPose cast = CastMotion.pose(player,
-                            Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+                            Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
                     if (cast != null) {
                         offset = cast.arm();
                     }

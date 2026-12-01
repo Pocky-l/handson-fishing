@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "item": "minecraft:cobweb"
-    },
-    {
-      "tag": "c:rods/wooden"
-    }
+    "minecraft:cobweb",
+    "#c:rods/wooden"
   ],
   "result": {
     "id": "handson_fishing:silk_line"

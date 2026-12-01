@@ -52,7 +52,7 @@ public final class RodLogic implements StationLogic {
     @Override
     public void onCustomAction(StationContext station, Player player, String action, CompoundTag data) {
         if (RodStation.ACTION_DYE.equals(action)) {
-            dye(station.state(), player, data.getInt(RodStation.PART));
+            dye(station.state(), player, data.getIntOr(RodStation.PART, 0));
             return;
         }
         if (!RodStation.ACTION_INSTALL.equals(action)) {

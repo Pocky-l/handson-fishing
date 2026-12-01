@@ -1,6 +1,6 @@
 package com.pockyl.handson_fishing.angler;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,7 +71,7 @@ public final class FishGuide {
     public static List<Item> kinds() {
         List<Item> kinds = new ArrayList<>();
         for (String id : HABITATS.keySet()) {
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(id));
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
             if (item != null && item != Items.AIR) {
                 kinds.add(item);
             }
@@ -81,12 +81,12 @@ public final class FishGuide {
 
     /** Whether the journal lists this kind. */
     public static boolean listed(Item kind) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
         return id != null && HABITATS.containsKey(id.toString());
     }
 
     public static Habitat habitat(Item kind) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
         return id == null ? Habitat.ANY : HABITATS.getOrDefault(id.toString(), Habitat.ANY);
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -58,17 +58,17 @@ public final class Release {
             return;
         }
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer angler)) {
             return;
         }
         BlockPos at = hit.getBlockPos();
-        Entity swimmer = type.get().spawn(server, at, MobSpawnType.BUCKET);
+        Entity swimmer = type.get().spawn(server, at, EntitySpawnReason.BUCKET);
         if (swimmer == null) {
             return;
         }
         Vec3 place = hit.getLocation().subtract(0.0D, 0.3D, 0.0D);
-        swimmer.moveTo(place.x, place.y, place.z, player.getYRot(), 0.0F);
+        swimmer.snapTo(place.x, place.y, place.z, player.getYRot(), 0.0F);
         LiveFish.markLetGo(swimmer);
         int stars = Catches.stars(fish);
         boolean again = Catches.again(fish);

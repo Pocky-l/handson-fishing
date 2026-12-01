@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "item": "aquaculture:fishing_line"
-    },
-    {
-      "item": "minecraft:glow_ink_sac"
-    }
+    "aquaculture:fishing_line",
+    "minecraft:glow_ink_sac"
   ],
   "result": {
     "id": "handson_fishing:glow_line"

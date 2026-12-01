@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -73,8 +72,8 @@ final class Hanging {
 
     /** The rotation from the world's axes to the view's, as the game turns the world for the camera. */
     static Quaternionf worldToView(Camera camera) {
-        return new Quaternionf().rotationX((float) Math.toRadians(camera.getXRot()))
-                .rotateY((float) Math.toRadians(camera.getYRot() + 180.0F));
+        return new Quaternionf().rotationX((float) Math.toRadians(camera.xRot()))
+                .rotateY((float) Math.toRadians(camera.yRot() + 180.0F));
     }
 
     /**
@@ -88,7 +87,7 @@ final class Hanging {
         RodLibrary library = RodLibrary.current();
         // A spoon takes the line's end: the float, the hook and the bait wait unused in their slots, not drawn.
         boolean spoon = parts.spoon();
-        BakedModel hook = spoon ? null : library.hook(parts.hook());
+        Part hook = spoon ? null : library.hook(parts.hook());
         boolean floats = !spoon && parts.bobber();
         float drop = holder != null && parts.reel() == null ? POLE_DROP : RodLayout.FLOAT_DROP;
         if (!floats && hook != null) {
@@ -118,7 +117,7 @@ final class Hanging {
             float pixel = toView.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F)).length();
             Vector3f tipView = toView.transformPosition(tip, new Vector3f());
             Vector3f tipOffset = fromCameraView.transform(new Vector3f(tipView));
-            Vec3 tipWorld = camera.getPosition().add(tipOffset.x, tipOffset.y, tipOffset.z);
+            Vec3 tipWorld = camera.position().add(tipOffset.x, tipOffset.y, tipOffset.z);
 
             int segments = drop >= LONG_LINE ? LONG_SEGMENTS : SHORT_SEGMENTS;
             Held held = rope(holder, context, stack, segments, floats, hook != null);
@@ -143,7 +142,7 @@ final class Hanging {
                 // A part just put on in the rod's scene sets the tackle swinging sideways across the view.
                 float push = SceneMotion.takeSwing();
                 if (push > 0.0F) {
-                    Vector3f left = camera.getLeftVector();
+                    Vector3f left = new Vector3f(camera.leftVector());
                     double speed = push * pixel;
                     rope.nudge(left.x() * speed, left.y() * speed, left.z() * speed);
                 }
@@ -259,13 +258,13 @@ final class Hanging {
      * that up; all in pixels of the pose. Tint indices 0-2 take the first ramp's tones, 3-5 the second's. Through
      * {@code putBulkData}, so a model's own baked light (a glowing antenna) stays.
      */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable BakedModel model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
+    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
             Ramp second, int light, int overlay) {
         draw(pose, out, model, at, up, eye, 0.0F, first, second, light, overlay);
     }
 
     /** As {@link #draw}, rolled {@code roll} degrees about its up from facing the eye: a spoon wobbling as it is drawn in. */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable BakedModel model, Vector3f at, Vector3f up, Vector3f eye, float roll,
+    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
             Ramp first, Ramp second, int light, int overlay) {
         if (model == null) {
             return;
@@ -288,10 +287,10 @@ final class Hanging {
         }
         pose.translate(-RodLayout.ATTACH, -RodLayout.ATTACH, -RodLayout.ATTACH);
         pose.scale(16.0F, 16.0F, 16.0F);
-        for (BakedQuad quad : new QuadSet().add(model, index -> index).all()) {
+        for (BakedQuad quad : model.quads()) {
             int rgb = 0xFFFFFF;
             if (quad.isTinted()) {
-                int index = quad.getTintIndex();
+                int index = quad.tintIndex();
                 rgb = index < 3 ? first.tone(index) : second.tone(Math.min(index - 3, 2));
             }
             float red = (rgb >> 16 & 0xFF) / 255.0F;
@@ -307,7 +306,7 @@ final class Hanging {
     private static final float AXLE_Z = 4.0F;
 
     /** The reel's crank turned {@code degrees} about its axle, in the rod's model pixels. */
-    static void crank(PoseStack pose, VertexConsumer out, @Nullable BakedModel crank, float degrees, int light, int overlay) {
+    static void crank(PoseStack pose, VertexConsumer out, @Nullable Part crank, float degrees, int light, int overlay) {
         if (crank == null) {
             return;
         }
@@ -316,7 +315,7 @@ final class Hanging {
         pose.mulPose(new Quaternionf().rotationX(degrees * Mth.DEG_TO_RAD));
         pose.translate(0.0F, -AXLE_Y, -AXLE_Z);
         pose.scale(16.0F, 16.0F, 16.0F);
-        for (BakedQuad quad : new QuadSet().add(crank, QuadSet::plain).all()) {
+        for (BakedQuad quad : crank.quads()) {
             out.putBulkData(pose.last(), quad, 1.0F, 1.0F, 1.0F, 1.0F, light, overlay);
         }
         pose.popPose();

@@ -2,7 +2,7 @@ package com.pockyl.handson_fishing.life;
 
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 

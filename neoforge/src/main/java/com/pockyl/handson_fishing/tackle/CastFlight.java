@@ -43,7 +43,7 @@ public final class CastFlight {
                 return null;
             }
             Vec3 tether = tag.contains("tetherX") ? getVec(tag, "tether") : null;
-            return new Launch(getVec(tag, "start"), getVec(tag, "velocity"), tether, tag.getDouble("line"));
+            return new Launch(getVec(tag, "start"), getVec(tag, "velocity"), tether, tag.getDoubleOr("line", 0.0D));
         }
 
         private static void putVec(CompoundTag tag, String key, Vec3 vec) {
@@ -53,7 +53,7 @@ public final class CastFlight {
         }
 
         private static Vec3 getVec(CompoundTag tag, String key) {
-            return new Vec3(tag.getDouble(key + "X"), tag.getDouble(key + "Y"), tag.getDouble(key + "Z"));
+            return new Vec3(tag.getDoubleOr(key + "X", 0.0D), tag.getDoubleOr(key + "Y", 0.0D), tag.getDoubleOr(key + "Z", 0.0D));
         }
     }
 

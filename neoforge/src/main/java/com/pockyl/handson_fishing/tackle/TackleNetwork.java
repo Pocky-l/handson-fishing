@@ -29,7 +29,7 @@ public final class TackleNetwork {
 
     /** From the client: a fresh click while a fish has the spoon. */
     public static void strike() {
-        PacketDistributor.sendToServer(new Strike());
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Strike());
     }
 
     /** A spoon's strike; the server checks the fish still has it. */

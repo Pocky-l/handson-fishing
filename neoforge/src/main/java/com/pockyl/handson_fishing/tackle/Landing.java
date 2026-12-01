@@ -1,5 +1,7 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.api.AquacultureAPI;
 import com.teammetallurgy.aquaculture.api.fishing.Hook;
 import com.teammetallurgy.aquaculture.init.AquaDataComponents;
@@ -18,7 +20,6 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.registry.FishingSounds;
@@ -119,7 +120,7 @@ final class Landing {
             // A spoon takes the fish, not the bait: the bait waits unused on its hook.
             return;
         }
-        ItemStackHandler slots = AquaFishingRodItem.getHandler(rod);
+        RodTackle slots = RodTackle.of(rod);
         ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
         if (bait.isEmpty()) {
             return;

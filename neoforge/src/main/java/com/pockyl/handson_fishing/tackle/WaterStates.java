@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +51,7 @@ final class WaterStates {
                 Vec3 away = near.position().subtract(tackle.position()).multiply(1.0D, 0.0D, 1.0D);
                 if (away.lengthSqr() > 1.0E-4D) {
                     near.setDeltaMovement(away.normalize().scale(0.35D));
-                    near.hasImpulse = true;
+                    near.needsSync = true;
                 }
             }
         }

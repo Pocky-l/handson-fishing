@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "tag": "minecraft:logs"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "#minecraft:logs",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:cork_float",

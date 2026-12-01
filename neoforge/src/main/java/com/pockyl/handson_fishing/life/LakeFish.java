@@ -8,10 +8,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -55,7 +55,7 @@ public final class LakeFish {
     }
 
     public static void tick(ServerLevel level) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+        if (!level.getGameRules().get(GameRules.SPAWN_MOBS)) {
             return;
         }
         long now = level.getGameTime();
@@ -157,11 +157,11 @@ public final class LakeFish {
             if (!Swim.water(level, at) || !Swim.water(level, at.add(0.0D, 0.4D, 0.0D))) {
                 continue;
             }
-            Entity fish = kind.spawn(level, BlockPos.containing(at), MobSpawnType.NATURAL);
+            Entity fish = kind.spawn(level, BlockPos.containing(at), EntitySpawnReason.NATURAL);
             if (fish == null) {
                 break;
             }
-            fish.moveTo(at.x, at.y, at.z, random.nextFloat() * 360.0F, 0.0F);
+            fish.snapTo(at.x, at.y, at.z, random.nextFloat() * 360.0F, 0.0F);
             made++;
         }
         return made;

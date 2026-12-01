@@ -7,11 +7,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -35,11 +33,14 @@ public final class RodItem extends AquaFishingRodItem {
     private static final int USE_FOREVER = 72000;
     public RodItem(Properties properties) {
         // 1.21.1: Aquaculture's handler saves the slots only into a stack that carries its rod_inventory already.
-        super(Tiers.WOOD, properties.durability(BlankMaterials.uses(RodMaterial.WOODEN))
+        super(net.minecraft.world.item.ToolMaterial.WOOD, properties.durability(BlankMaterials.uses(RodMaterial.WOODEN))
+                .enchantable(BlankMaterials.enchantability(RodMaterial.WOODEN)).repairable(BlankMaterials.repairTag(RodMaterial.WOODEN))
                 .component(com.teammetallurgy.aquaculture.init.AquaDataComponents.ROD_INVENTORY.get(),
                         net.minecraft.world.item.component.ItemContainerContents.EMPTY)
                 // 1.21.1: a stack is damageable by its components, not by the item: never wearing is "unbreakable", unsaid.
-                .component(net.minecraft.core.component.DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(false)));
+                .component(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE)
+                .component(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY,
+                        net.minecraft.world.item.component.TooltipDisplay.DEFAULT.withHidden(net.minecraft.core.component.DataComponents.UNBREAKABLE, true)));
     }
 
     @Override
@@ -69,15 +70,6 @@ public final class RodItem extends AquaFishingRodItem {
         return false;
     }
 
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
-        return BlankMaterials.enchantability(RodData.material(stack));
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return BlankMaterials.repair(RodData.material(stack)).test(repair);
-    }
 
     /** "Rod Blank" until a line is on, then "Fishing Rod"; the material in front of either. */
     @Override
@@ -95,24 +87,24 @@ public final class RodItem extends AquaFishingRodItem {
      * is Aquaculture's for its tackle slots only.
      */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         TackleEntity out = AnglerLink.of(player);
         if (out != null) {
-            return new InteractionResultHolder<>(useLine(level, player, out), stack);
+            return useLine(level, player, out);
         }
         if (CastGuard.held(player)) {
             // Still the button held from reeling in the last fish: no cast until it is let go.
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
         Component missing = RodData.missing(stack);
         if (missing != null) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 player.displayClientMessage(missing, true);
             }
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (hand == InteractionHand.MAIN_HAND) {
                 baitFromOffhand(player, stack);
             }
@@ -129,7 +121,7 @@ public final class RodItem extends AquaFishingRodItem {
         // Held from here, the button charges the cast (the tackle reads it) instead of repeating a use that would take the float
         // straight back off the rod.
         player.startUsingItem(hand);
-        return InteractionResultHolder.consume(stack);
+        return InteractionResult.CONSUME;
     }
 
     /** A use while the line is out: the tackle takes it (a turn of the reel, a strike), or the rod takes the tackle back. */
@@ -137,11 +129,11 @@ public final class RodItem extends AquaFishingRodItem {
         if (out.use(player)) {
             return InteractionResult.CONSUME;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             out.retrieve();
         }
         player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -168,9 +160,9 @@ public final class RodItem extends AquaFishingRodItem {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
         // The rod's own cast pose shows the charge (CastMotion).
-        return UseAnim.NONE;
+        return ItemUseAnimation.NONE;
     }
 
     /**

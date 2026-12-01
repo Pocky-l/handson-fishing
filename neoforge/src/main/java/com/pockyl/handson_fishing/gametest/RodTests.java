@@ -1,11 +1,13 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.entity.AquaFishingBobberEntity;
+import com.pockyl.handson_fishing.rod.RodTackle;
+
+import com.teammetallurgy.aquaculture.entity.AquaFishingHookEntity;
 import com.teammetallurgy.aquaculture.init.AquaEntities;
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -14,7 +16,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -41,7 +42,7 @@ final class RodTests {
         check(helper, bare.lineColor() == DyeRamps.AQUACULTURE_LINE && bare.bobberColor() == DyeRamps.AQUACULTURE_BOBBER,
                 "a bare rod wears Aquaculture's own colours");
 
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         tackle.setStackInSlot(0, new ItemStack(item("aquaculture", "gold_hook")));
         tackle.setStackInSlot(1, new ItemStack(item("aquaculture", "worm")));
         tackle.setStackInSlot(2, dyed(item("aquaculture", "fishing_line"), DyeColor.LIME));
@@ -76,14 +77,14 @@ final class RodTests {
      */
     static void aquacultureRodsKeepTheirBobber(GameTestHelper helper) {
         ItemStack rod = withSlots(new ItemStack(item("aquaculture", "diamond_fishing_rod")));
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         tackle.setStackInSlot(0, new ItemStack(item("aquaculture", "iron_hook")));
         tackle.setStackInSlot(3, dyed(item("aquaculture", "bobber"), DyeColor.PINK));
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        if (!(player.fishing instanceof AquaFishingBobberEntity bobber)) {
+        if (!(player.fishing instanceof AquaFishingHookEntity bobber)) {
             helper.fail("The rod cast nothing: " + player.fishing);
             return;
         }
@@ -114,7 +115,7 @@ final class RodTests {
 
     @SuppressWarnings("removal")
     private static Item item(String namespace, String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, path));
     }
 
     private static void check(GameTestHelper helper, boolean condition, String what) {

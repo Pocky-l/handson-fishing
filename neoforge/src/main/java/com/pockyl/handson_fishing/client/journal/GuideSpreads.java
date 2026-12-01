@@ -1,9 +1,11 @@
 package com.pockyl.handson_fishing.client.journal;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -98,7 +100,7 @@ final class GuideSpreads {
         grid(canvas, recipe(HandsOnFishing.id("rod")), 5.0F, y, 8.0F);
         Component or = Component.translatable(JOURNAL + "or");
         canvas.text(or, 33.5F - canvas.measure(or, STEP_TEXT) / 2.0F, y + 10.0F, STEP_TEXT);
-        grid(canvas, recipe(ResourceLocation.fromNamespaceAndPath("minecraft", "fishing_rod")), 38.0F, y, 8.0F);
+        grid(canvas, recipe(Identifier.fromNamespaceAndPath("minecraft", "fishing_rod")), 38.0F, y, 8.0F);
         // Both make the blank: arrows meet on it.
         float blankX = 25.5F;
         float blankY = 57.0F;
@@ -114,7 +116,7 @@ final class GuideSpreads {
         Ink.rightHeading(canvas, Component.translatable(JOURNAL + "first_rod.parts"), 5.0F, 0.6F);
         float y = 14.0F;
         y = part(canvas, recipe(HandsOnFishing.id("wooden_reel")), y);
-        y = part(canvas, recipe(ResourceLocation.fromNamespaceAndPath("aquaculture", "fishing_line")), y);
+        y = part(canvas, recipe(Identifier.fromNamespaceAndPath("aquaculture", "fishing_line")), y);
         part(canvas, recipe(HandsOnFishing.id("cork_float")), y);
     }
 
@@ -222,10 +224,10 @@ final class GuideSpreads {
             RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
         }
         if (parts >= 2) {
-            AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, item("aquaculture", "fishing_line"));
+            RodTackle.of(rod).setStackInSlot(RodSlots.LINE, item("aquaculture", "fishing_line"));
         }
         if (parts >= 3) {
-            AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
+            RodTackle.of(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
         }
         return rod;
     }
@@ -236,18 +238,57 @@ final class GuideSpreads {
     }
 
     static ItemStack item(String namespace, String path) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, path));
         return item == null || item == Items.AIR ? new ItemStack(Items.STRING) : new ItemStack(item);
     }
 
-    private static Recipe<?> recipe(ResourceLocation id) {
+    /** Recipes read for the guide, by id, for one level (1.21.11 line: a client holds no recipes of its own). */
+    private static final java.util.Map<Identifier, java.util.Optional<Recipe<?>>> READ = new java.util.HashMap<>();
+    private static Object readFor;
+
+    /**
+     * The recipe of this id: the integrated server's in single player; on a server, as this mod's own data has it (the file in its
+     * jar, read with the level's registries), which is what a server with the mod uses.
+     */
+    private static Recipe<?> recipe(Identifier id) {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level == null ? null : minecraft.level.getRecipeManager().byKey(id).map(holder -> (Recipe<?>) holder.value()).orElse(null);
+        if (minecraft.level == null) {
+            return null;
+        }
+        if (readFor != minecraft.level) {
+            READ.clear();
+            readFor = minecraft.level;
+        }
+        return READ.computeIfAbsent(id, key -> java.util.Optional.ofNullable(read(minecraft, key))).orElse(null);
+    }
+
+    private static Recipe<?> read(Minecraft minecraft, Identifier id) {
+        var server = minecraft.getSingleplayerServer();
+        if (server != null) {
+            return server.getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id))
+                    .map(holder -> (Recipe<?>) holder.value()).orElse(null);
+        }
+        String path = "/data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json";
+        try (java.io.InputStream in = GuideSpreads.class.getResourceAsStream(path)) {
+            if (in == null) {
+                return null;
+            }
+            com.google.gson.JsonElement json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,
+                    java.nio.charset.StandardCharsets.UTF_8));
+            return Recipe.CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,
+                    minecraft.level.registryAccess()), json).result().orElse(null);
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     private static ItemStack result(Recipe<?> recipe) {
         Minecraft minecraft = Minecraft.getInstance();
-        return recipe == null || minecraft.level == null ? ItemStack.EMPTY : recipe.getResultItem(minecraft.level.registryAccess());
+        if (recipe == null || minecraft.level == null || recipe.display().isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        return recipe.display().get(0).result().resolveForFirstStack(
+                net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(minecraft.level));
     }
 
     /** A crafting grid of 3 x 3 cells {@code cell} wide, the recipe's things in it, going through their choices once a second. */
@@ -261,14 +302,15 @@ final class GuideSpreads {
         if (recipe == null) {
             return;
         }
-        List<Ingredient> ingredients = recipe.getIngredients();
+        List<java.util.Optional<Ingredient>> ingredients = recipe instanceof ShapedRecipe shaped ? shaped.getIngredients()
+                : recipe.placementInfo().ingredients().stream().map(java.util.Optional::of).toList();
         int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
         for (int i = 0; i < ingredients.size() && i < 9; i++) {
-            ItemStack[] choices = ingredients.get(i).getItems();
-            if (choices.length == 0) {
+            List<ItemStack> choices = ingredients.get(i).map(ingredient -> ingredient.items().map(ItemStack::new).toList()).orElse(List.of());
+            if (choices.isEmpty()) {
                 continue;
             }
-            ItemStack shown = choices[(int) (System.currentTimeMillis() / 1000L % choices.length)];
+            ItemStack shown = choices.get((int) (System.currentTimeMillis() / 1000L % choices.size()));
             float cx = x + i % width * pitch + 0.5F;
             float cy = y + i / width * pitch + 0.5F;
             canvas.item(shown, cx, cy, cell - 1.0F);

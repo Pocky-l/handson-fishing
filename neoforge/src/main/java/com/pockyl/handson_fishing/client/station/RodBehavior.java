@@ -1,10 +1,12 @@
 package com.pockyl.handson_fishing.client.station;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import com.teammetallurgy.aquaculture.item.HookItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -12,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -221,7 +222,7 @@ public final class RodBehavior implements StationBehavior {
         }
         building = rod;
         buildingAt = System.currentTimeMillis();
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         boolean reel = RodData.reelKind(rod) != null;
         boolean line = !tackle.getStackInSlot(RodSlots.LINE).isEmpty();
         boolean hook = !tackle.getStackInSlot(RodSlots.HOOK).isEmpty();
@@ -246,7 +247,7 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return;
         }
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         boolean reel = RodData.reelKind(rod) != null;
         boolean line = !tackle.getStackInSlot(RodSlots.LINE).isEmpty();
         boolean hook = !tackle.getStackInSlot(RodSlots.HOOK).isEmpty();
@@ -304,7 +305,7 @@ public final class RodBehavior implements StationBehavior {
     }
 
     /** A part that went on clicks into place; one taken goes into the hand; what came off with it flies home. */
-    private void changes(StationView view, ItemStack rod, ItemStackHandler tackle) {
+    private void changes(StationView view, ItemStack rod, RodTackle tackle) {
         Item[] now = parts(rod, tackle);
         Item[] before = seen;
         seen = now;
@@ -409,7 +410,7 @@ public final class RodBehavior implements StationBehavior {
             return Dyes.dyeable(RodData.lure(rod)) ? RodStation.LURE_PART : -1;
         }
         int part = "line".equals(node) ? RodSlots.LINE : "bobber".equals(node) ? RodSlots.BOBBER : -1;
-        return part >= 0 && Dyes.dyeable(AquaFishingRodItem.getHandler(rod).getStackInSlot(part)) ? part : -1;
+        return part >= 0 && Dyes.dyeable(RodTackle.of(rod).getStackInSlot(part)) ? part : -1;
     }
 
     /** Whether the parts make a rod ready to fish: a line with a hook and a float on it (a reel is optional), or with a spoon. */
@@ -471,7 +472,7 @@ public final class RodBehavior implements StationBehavior {
     }
 
     /** What is on each place: reel, line, hook, bobber, bait, spoon. */
-    private static Item[] parts(ItemStack rod, ItemStackHandler tackle) {
+    private static Item[] parts(ItemStack rod, RodTackle tackle) {
         ItemStack reel = RodData.reel(rod);
         return new Item[] {item(reel), item(tackle.getStackInSlot(RodSlots.LINE)), item(tackle.getStackInSlot(RodSlots.HOOK)),
                 item(tackle.getStackInSlot(RodSlots.BOBBER)), item(tackle.getStackInSlot(RodSlots.BAIT)), item(RodData.lure(rod))};
@@ -505,7 +506,7 @@ public final class RodBehavior implements StationBehavior {
 
     /** The reel models' name of a reel item ({@code handson_fishing:copper_reel} is {@code copper}); wooden for any other. */
     private static String reelKind(ItemStack reel) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(reel.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(reel.getItem());
         String path = id == null ? "" : id.getPath();
         String kind = path.endsWith("_reel") ? path.substring(0, path.length() - "_reel".length()) : path;
         return RodAssets.REELS.contains(kind) ? kind : "wooden";
@@ -617,7 +618,7 @@ public final class RodBehavior implements StationBehavior {
     }
 
     /** A ghost's model, changed only when it is another. */
-    private static void model(StationView view, String node, ResourceLocation model) {
+    private static void model(StationView view, String node, Identifier model) {
         view.node(node).ifPresent(found -> {
             Visual visual = found.visual().orElse(null);
             if (visual != null && !Objects.equals(visual.model().orElse(null), model)) {
@@ -639,7 +640,7 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return false;
         }
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         if (stack.getItem() instanceof DyeItem && (Dyes.dyeable(tackle.getStackInSlot(RodSlots.LINE))
                 || Dyes.dyeable(tackle.getStackInSlot(RodSlots.BOBBER)) || RodData.hasLure(rod))) {
             return true;

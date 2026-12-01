@@ -11,8 +11,10 @@
   "client": [
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
-    "client.ItemRendererMixin",
-    "client.LivingEntityRendererMixin"
+    "client.GameRendererMixin",
+    "client.ItemModelResolverMixin",
+    "client.ItemStackRenderStateMixin",
+    "client.LayerRenderStateMixin"
   ],
   "injectors": {
     "defaultRequire": 0

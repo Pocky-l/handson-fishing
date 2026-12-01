@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.look;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,12 +17,12 @@ public enum RodMaterial {
     NEPTUNIUM("neptunium", "aquaculture", "neptunium_fishing_rod");
 
     private final String modelName;
-    private final ResourceLocation item;
+    private final Identifier item;
 
     @SuppressWarnings("removal")
     RodMaterial(String modelName, String namespace, String path) {
         this.modelName = modelName;
-        this.item = ResourceLocation.fromNamespaceAndPath(namespace, path);
+        this.item = Identifier.fromNamespaceAndPath(namespace, path);
     }
 
     /** The name its models go by: {@code item/rod/body/<name>}. */
@@ -31,7 +31,7 @@ public enum RodMaterial {
     }
 
     /** The retired rod item of this material (vanilla's for wooden). */
-    public ResourceLocation item() {
+    public Identifier item() {
         return item;
     }
 
@@ -43,7 +43,7 @@ public enum RodMaterial {
     /** The material of a retired rod item; null for any other item. */
     @Nullable
     public static RodMaterial of(Item item) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
         for (RodMaterial material : values()) {
             if (material.item.equals(id)) {
                 return material;

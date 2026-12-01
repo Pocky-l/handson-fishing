@@ -46,7 +46,7 @@ public final class Feed {
     }
 
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide && event.getEntity() instanceof ItemEntity item && item.getItem().is(FISH_FEED)) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof ItemEntity item && item.getItem().is(FISH_FEED)) {
             FOOD.add(item);
         }
     }

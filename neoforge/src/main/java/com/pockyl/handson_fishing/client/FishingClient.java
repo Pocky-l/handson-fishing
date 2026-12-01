@@ -28,9 +28,23 @@ public final class FishingClient {
     }
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(RodModels::registerAdditional);
+        modBus.addListener(RodModels::registerStandalone);
         modBus.addListener(RodModels::modifyBakingResult);
-        modBus.addListener(RodModels::registerItemColors);
+        modBus.addListener(RodModels::bakingCompleted);
+        modBus.addListener(RodModels::registerTintSources);
+        modBus.addListener(com.pockyl.handson_fishing.client.rod.FishingRenderTypes::registerPipelines);
+        // 1.21.11 line: what a fish's drawing needs of the fish, kept in its render state as it is made.
+        modBus.addListener((net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) -> {
+            event.<net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState>registerEntityModifier(
+                    new com.google.common.reflect.TypeToken<net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?>>() {
+                    }, (entity, state) -> {
+                        FishPose.extract(entity, state);
+                        FishLook.extract(entity, state);
+                    });
+            event.<com.teammetallurgy.aquaculture.entity.FishMountEntity, net.minecraft.client.renderer.entity.state.EntityRenderState>registerEntityModifier(
+                    new com.google.common.reflect.TypeToken<com.teammetallurgy.aquaculture.client.renderer.entity.FishMountRenderer<?>>() {
+                    }, (mount, state) -> state.setRenderData(FishLook.MOUNT_SCALE, FishLook.mountScale(mount)));
+        });
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));
         modBus.addListener(FishingClient::registerRenderers);

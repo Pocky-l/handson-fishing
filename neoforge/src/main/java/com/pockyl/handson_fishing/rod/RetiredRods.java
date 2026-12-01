@@ -27,7 +27,7 @@ public final class RetiredRods {
     public static List<ItemStack> stacks() {
         List<ItemStack> stacks = new ArrayList<>();
         for (RodMaterial material : RodMaterial.values()) {
-            Item item = BuiltInRegistries.ITEM.get(material.item());
+            Item item = BuiltInRegistries.ITEM.getValue(material.item());
             if (item != Items.AIR) {
                 stacks.add(new ItemStack(item));
             }

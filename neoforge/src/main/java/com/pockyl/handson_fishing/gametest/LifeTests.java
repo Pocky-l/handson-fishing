@@ -1,19 +1,16 @@
 package com.pockyl.handson_fishing.gametest;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.life.Attention;
@@ -136,7 +133,7 @@ public final class LifeTests {
                 check(helper, !Calm.scares(player), "a player standing still scares the fish");
             } else if (ticks[0] > 10 && ticks[0] < 20) {
                 // Walks along the bank.
-                player.teleportTo(helper.getLevel(), player.getX() + 0.2D, player.getY(), player.getZ(), 0.0F, 0.0F);
+                player.teleportTo(helper.getLevel(), player.getX() + 0.2D, player.getY(), player.getZ(), java.util.Set.of(), 0.0F, 0.0F, true);
             } else if (ticks[0] == 21) {
                 check(helper, Calm.scares(player), "a player walking about does not scare the fish");
                 player.setShiftKeyDown(true);
@@ -174,7 +171,7 @@ public final class LifeTests {
         deepPool(helper);
         ServerPlayer player = watcher(helper, new Vec3(5.5D, 2.0D, -10.0D));
         AbstractFish carp = fish(helper, "carp", 5.5D, 5.5D);
-        carp.moveTo(carp.getX(), helper.absoluteVec(new Vec3(0.0D, 1.0D, 0.0D)).y, carp.getZ());
+        carp.snapTo(carp.getX(), helper.absoluteVec(new Vec3(0.0D, 1.0D, 0.0D)).y, carp.getZ());
         FishMind.of(carp).wantFeed();
         double floor = helper.absoluteVec(new Vec3(0.0D, 0.0D, 0.0D)).y;
         helper.succeedWhen(() -> {
@@ -265,9 +262,9 @@ public final class LifeTests {
     }
 
     private static AbstractFish fish(GameTestHelper helper, String kind, double x, double z) {
-        AbstractFish fish = (AbstractFish) LiveFish.typeOf(Anglers.item("aquaculture", kind)).orElseThrow().create(helper.getLevel());
+        AbstractFish fish = (AbstractFish) LiveFish.typeOf(Anglers.item("aquaculture", kind)).orElseThrow().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(x, 0.3D, z));
-        fish.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        fish.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         fish.setPersistenceRequired();
         helper.getLevel().addFreshEntity(fish);
         return fish;
@@ -294,7 +291,7 @@ public final class LifeTests {
             } else if (ticks[0] == 80) {
                 check(helper, Attention.tier(perch) == Attention.Tier.FAR, "not far behind the back: " + Attention.tier(perch));
                 Vec3 near = helper.absoluteVec(new Vec3(5.5D, 2.0D, -6.0D));
-                player.teleportTo(helper.getLevel(), near.x, near.y, near.z, 180.0F, 0.0F);
+                player.teleportTo(helper.getLevel(), near.x, near.y, near.z, java.util.Set.of(), 180.0F, 0.0F, true);
             } else if (ticks[0] == 92) {
                 check(helper, Attention.tier(perch) == Attention.Tier.NEAR, "not near at once 12 blocks off: " + Attention.tier(perch));
                 leave(helper, player);
@@ -305,14 +302,14 @@ public final class LifeTests {
 
     /** Turns a player to {@code yaw}, looking level (0: toward the pool from its north side). */
     private static void look(ServerPlayer player, float yaw) {
-        player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), yaw, 0.0F);
+        player.teleportTo(player.level(), player.getX(), player.getY(), player.getZ(), java.util.Set.of(), yaw, 0.0F, true);
     }
 
     /** A joined player at {@code at} (relative), near enough for the fish to live but off the pool, not frightening them. */
     private static ServerPlayer watcher(GameTestHelper helper, Vec3 at) {
         ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
         Vec3 there = helper.absoluteVec(at);
-        player.teleportTo(helper.getLevel(), there.x, there.y, there.z, 0.0F, 0.0F);
+        player.teleportTo(helper.getLevel(), there.x, there.y, there.z, java.util.Set.of(), 0.0F, 0.0F, true);
         return player;
     }
 

@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -19,8 +19,8 @@ public final class HandsOnFishing {
     }
 
     @SuppressWarnings("removal")
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     /** Whether the mod with this id is installed. */

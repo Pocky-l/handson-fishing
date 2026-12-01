@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "tag": "c:feathers"
-    },
-    {
-      "tag": "c:dyes/yellow"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "#c:feathers",
+    "#c:dyes/yellow",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:duck_float"

@@ -171,8 +171,7 @@ public final class RodStatsPanel {
         lastX1 = right;
         lastY1 = bottom;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, Z);
+        graphics.pose().pushMatrix();
         card(graphics, x, top, right, bottom, e);
         graphics.enableScissor(x + 1, top + 1, right - 1, bottom - 1);
         int textAlpha = Math.round(Mth.clamp((e - 0.35F) / 0.65F, 0.0F, 1.0F) * 255.0F);
@@ -241,14 +240,14 @@ public final class RodStatsPanel {
             }
         }
         graphics.disableScissor();
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
 
         if (overRow != null) {
             List<FormattedCharSequence> lines = new ArrayList<>();
             lines.add(overRow.stat().title().getVisualOrderText());
             lines.addAll(font.split(Component.translatable(overRow.stat().key() + ".desc").withStyle(ChatFormatting.GRAY), 170));
             // Beside the panel at the row's height, never over the bars: the tooltip goes left of the point when it does not fit right.
-            graphics.renderTooltip(font, lines, x, overY + 10);
+            graphics.setTooltipForNextFrame(font, lines, x, overY + 10);
         }
     }
 

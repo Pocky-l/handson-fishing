@@ -3,7 +3,7 @@ package com.pockyl.handson_fishing.rod;
 import com.teammetallurgy.aquaculture.api.AquacultureAPI;
 import com.teammetallurgy.aquaculture.api.bait.IBaitItem;
 import com.teammetallurgy.aquaculture.item.HookItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
@@ -159,7 +159,7 @@ public final class TackleTable {
         if (bait.isEmpty()) {
             return Part.NONE;
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(bait.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(bait.getItem());
         if (id == null || !"aquaculture".equals(id.getNamespace())) {
             return Part.NONE;
         }
@@ -223,7 +223,7 @@ public final class TackleTable {
 
     /** The reel models' name of a reel item: {@code handson_fishing:copper_reel} is {@code copper}. */
     public static String reelKind(ItemStack reel) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(reel.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(reel.getItem());
         String path = id == null ? "" : id.getPath();
         return path.endsWith("_reel") ? path.substring(0, path.length() - "_reel".length()) : path;
     }

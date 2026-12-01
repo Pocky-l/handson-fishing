@@ -11,8 +11,11 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +27,6 @@ import net.minecraft.world.item.FoodOnAStickItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +56,7 @@ import com.pockyl.handson_fishing.tackle.WaterSurface;
  * leans toward the line under a fish's pull or a snag, and shows a catch with no fish to show (junk) on the hook, and every catch
  * on the way out. Everything is read from the tackle and its {@link TackleView}: the server's places and states, eased.
  */
-public final class TackleRenderer extends EntityRenderer<TackleEntity> {
+public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRenderer.State> {
     /**
      * How far the float's attach point (its antenna's top) stands above the bobber's own position, in pixels. The bobber sits
      * about a pixel under the surface, so the cap's row and the antenna ride above the water and the cream body under it.
@@ -99,12 +101,57 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
     private static final float SPOON_FLUTTER_PACE = 0.45F;
     private static final float SPOON_SHAKE = 30.0F;
 
+    /** 1.21.11 line: the collector and camera of the tackle being submitted now (items and the hung fish go straight to it). */
+    @Nullable
+    private static SubmitNodeCollector collector;
+    @Nullable
+    private static CameraRenderState cameraState;
+
     public TackleRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
+    /** 1.21.11 line: the tackle itself is the state; everything is read from it as it is drawn, as on the other lines. */
+    public static final class State extends EntityRenderState {
+        @Nullable
+        TackleEntity tackle;
+    }
+
     @Override
-    public void render(TackleEntity bobber, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(TackleEntity tackle, State state, float partialTick) {
+        super.extractRenderState(tackle, state, partialTick);
+        state.tackle = tackle;
+    }
+
+    /** The line reaches from the rod to the float: never culled by the float's small box. */
+    @Override
+    public boolean shouldRender(TackleEntity tackle, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return true;
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+        if (state.tackle == null) {
+            return;
+        }
+        SubmittedBuffers buffers = new SubmittedBuffers();
+        collector = nodes;
+        cameraState = camera;
+        try {
+            draw(state.tackle, state.partialTick, pose, buffers, state.lightCoords);
+        } finally {
+            collector = null;
+            cameraState = null;
+        }
+        buffers.submitTo(nodes);
+    }
+
+    private void draw(TackleEntity bobber, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         Player angler = bobber.angler();
         if (angler == null || CastMotion.onRod(bobber)) {
             // While the rod swings back the float is still on its line in the hand, drawn with the rod.
@@ -121,7 +168,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
         // hangs from the tip (CatchSwing).
         Vec3 carried = CastMotion.carried(bobber, partialTick);
         Vec3 self = bobber.getPosition(partialTick);
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         Vec3 hangFrom = hangFrom(angler, tipWorld, camera);
         if (phase == TackleState.LIFT && view.liftAge() >= Catch.liftTicks(cast.pole())) {
             Vec3 tie = CatchSwing.hang(bobber.getId(), self.add(0.0D, RIDE / 16.0D, 0.0D), hangFrom);
@@ -237,7 +284,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
         }
         Vector3f hookUp = new Vector3f(bottom).sub(eyelet);
         hookUp = hookUp.lengthSquared() > 1.0E-4F ? hookUp.normalize() : new Vector3f(up);
-        BakedModel hook = look.lure != null ? null : library.hook(look.hook);
+        Part hook = look.lure != null ? null : library.hook(look.hook);
 
         Ramp lineTones = strained(DyeRamps.of(look.line), cast, view, phase, partialTick);
         LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(), eye, light, lineTones,
@@ -318,7 +365,6 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
         } else {
             HungFish.forget(bobber.getId());
         }
-        super.render(bobber, yaw, partialTick, pose, buffers, light);
     }
 
     /** How far a spoon is rolled about its length now: it wobbles drawn in, flutters going down, shakes in a fish's mouth. */
@@ -434,7 +480,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
             // Out of the water a monster hangs as long as the drop under it allows: its tail never goes into the ground.
             weighs = Math.min(weighs, Math.max(1.0F, (float) ((dropUnder(bobber.level(), world) - 0.1D) / HungFish.length(bobber.getId()))));
         }
-        if (lifted && HungFish.draw(bobber.getId(), caught.getItem(), bobber.level(), world, pose, buffers, light, hook, hangs, size * weighs,
+        if (lifted && HungFish.draw(bobber.getId(), caught.getItem(), bobber.level(), world, pose, collector, cameraState, light, hook, hangs, size * weighs,
                 toViewer, time, partialTick)) {
             return;
         }
@@ -469,8 +515,12 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
             pose.translate(0.0D, -0.45D * scale, 0.0D);
         }
         pose.scale(scale, scale, scale);
-        Minecraft.getInstance().getItemRenderer().renderStatic(caught, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose,
-                buffers, bobber.level(), bobber.getId());
+        if (collector != null) {
+            ItemStackRenderState item = new ItemStackRenderState();
+            Minecraft.getInstance().getItemModelResolver().updateForTopItem(item, caught, ItemDisplayContext.FIXED, bobber.level(), null,
+                    bobber.getId());
+            item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+        }
         pose.popPose();
     }
 
@@ -494,7 +544,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
      */
     private static boolean diagonal(ItemStack stack) {
         Item item = stack.getItem();
-        return stack.is(ItemTags.FISHES) || item instanceof TieredItem || item instanceof FishingRodItem || item instanceof ProjectileWeaponItem
+        return stack.is(ItemTags.FISHES) || stack.has(net.minecraft.core.component.DataComponents.TOOL) || stack.has(net.minecraft.core.component.DataComponents.WEAPON) || item instanceof FishingRodItem || item instanceof ProjectileWeaponItem
                 || item instanceof FoodOnAStickItem<?> || stack.is(Items.STICK) || stack.is(Items.BONE) || stack.is(Items.BLAZE_ROD)
                 || stack.is(Tags.Items.RODS_WOODEN);
     }
@@ -530,10 +580,5 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity> {
     /** {@code lure}: the spoon's metal when one was cast (drawn at the line's end in place of float and hook), else null. */
     private record Look(int line, int cap, int body, @Nullable String hook, @Nullable Item bait, boolean floats, String floatKind,
                         LineStyle lineStyle, @Nullable String lure, int lureColor) {
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(TackleEntity bobber) {
-        return InventoryMenu.BLOCK_ATLAS;
     }
 }

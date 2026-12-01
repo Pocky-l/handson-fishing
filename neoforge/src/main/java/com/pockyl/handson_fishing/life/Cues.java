@@ -33,7 +33,7 @@ final class Cues {
         for (ServerPlayer player : level.players()) {
             double distance = player.distanceToSqr(x, y, z);
             if (distance < SEEN * SEEN) {
-                level.sendParticles(player, type, distance > VANILLA * VANILLA, x, y, z, count, dx, dy, dz, speed);
+                level.sendParticles(player, type, distance > VANILLA * VANILLA, false, x, y, z, count, dx, dy, dz, speed);
             }
         }
     }

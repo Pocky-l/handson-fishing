@@ -1,6 +1,6 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -16,11 +16,11 @@ import java.util.Map;
 
 /** The model ids the rod's look is made of; what each must contain is fixed in the mod's asset contract. */
 public final class RodAssets {
-    static final ResourceLocation GUIDES = HandsOnFishing.id("item/rod/guides/wire");
-    static final ResourceLocation COIL = HandsOnFishing.id("item/rod/reel/coil");
+    static final Identifier GUIDES = HandsOnFishing.id("item/rod/guides/wire");
+    static final Identifier COIL = HandsOnFishing.id("item/rod/reel/coil");
     /** A line tied to the tip, shown see-through in the rod's scene where a line goes on a rod without a reel. */
-    static final ResourceLocation KNOT = HandsOnFishing.id("item/rod/line/knot");
-    static final ResourceLocation DISPLAY = HandsOnFishing.id("item/rod/display");
+    static final Identifier KNOT = HandsOnFishing.id("item/rod/line/knot");
+    static final Identifier DISPLAY = HandsOnFishing.id("item/rod/display");
     /** Aquaculture's hooks, by {@code Hook.getName()}. */
     public static final List<String> HOOKS = List.of("iron", "gold", "diamond", "light", "heavy", "double", "redstone", "note", "nether_star");
     /** The reels drawn: ours and those of later phases, each with its crank. */
@@ -43,25 +43,25 @@ public final class RodAssets {
     private RodAssets() {
     }
 
-    static ResourceLocation body(RodMaterial material) {
+    static Identifier body(RodMaterial material) {
         return HandsOnFishing.id("item/rod/body/" + material.modelName());
     }
 
-    public static ResourceLocation reel(String kind) {
+    public static Identifier reel(String kind) {
         return HandsOnFishing.id("item/rod/reel/" + kind);
     }
 
     /** The line wound on the reel of {@code kind}, sized to its drum; {@link #COIL} where a reel has none of its own. */
-    static ResourceLocation coil(String kind) {
+    static Identifier coil(String kind) {
         return HandsOnFishing.id("item/rod/reel/" + kind + "_coil");
     }
 
-    public static ResourceLocation crank(String kind) {
+    public static Identifier crank(String kind) {
         return HandsOnFishing.id("item/rod/reel/" + kind + "_crank");
     }
 
     /** The float model of a kind ({@code FloatItem.kindOf}); an unknown kind is the classic. */
-    public static ResourceLocation floatModel(String kind) {
+    public static Identifier floatModel(String kind) {
         return HandsOnFishing.id("item/rod/float/" + (FLOATS.contains(kind) ? kind : FloatItem.DEFAULT_KIND));
     }
 
@@ -70,22 +70,22 @@ public final class RodAssets {
         return REEL_EXITS.getOrDefault(kind, REEL_EXIT);
     }
 
-    public static ResourceLocation hook(String name) {
+    public static Identifier hook(String name) {
         return HandsOnFishing.id("item/rod/hook/" + name);
     }
 
-    static ResourceLocation bait(String name) {
+    static Identifier bait(String name) {
         return HandsOnFishing.id("item/rod/bait/" + name);
     }
 
     /** A spoon's model by its metal: the line ties at its ring, the attach point; the blade and the hook hang under it. */
-    public static ResourceLocation spoon(String metal) {
+    public static Identifier spoon(String metal) {
         return HandsOnFishing.id("item/rod/lure/" + metal + "_spoon");
     }
 
     /** Every model the look may use; those a resource pack does not have are left out. */
-    static List<ResourceLocation> all() {
-        List<ResourceLocation> ids = new ArrayList<>(List.of(GUIDES, COIL, KNOT, DISPLAY));
+    static List<Identifier> all() {
+        List<Identifier> ids = new ArrayList<>(List.of(GUIDES, COIL, KNOT, DISPLAY));
         FLOATS.forEach(kind -> ids.add(floatModel(kind)));
         for (RodMaterial material : RodMaterial.values()) {
             ids.add(body(material));

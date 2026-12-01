@@ -1,11 +1,12 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.api.fishing.Hooks;
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
@@ -17,8 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
@@ -123,8 +122,8 @@ public final class FightTests {
         // The hook goes on before the cast: the rod's parts cannot change while its line is out.
         Anglers.Out bare = Anglers.out(helper, RodMaterial.WOODEN, true, false);
         bare.tackle().discard();
-        ItemStack ironHook = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "iron_hook")));
-        AquaFishingRodItem.getHandler(bare.rod()).setStackInSlot(RodSlots.HOOK, ironHook);
+        ItemStack ironHook = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "iron_hook")));
+        RodTackle.of(bare.rod()).setStackInSlot(RodSlots.HOOK, ironHook);
         Anglers.Out angler = new Anglers.Out(bare.player(), TackleEntity.placed(bare.player(), bare.rod(),
                 helper.absoluteVec(new Vec3(5.5D, 1.85D, 5.5D)), TackleState.WAIT));
         int[] tick = {0};
@@ -395,8 +394,8 @@ public final class FightTests {
     }
 
     @SuppressWarnings("removal")
-    static ResourceLocation id(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    static Identifier id(String namespace, String path) {
+        return Identifier.fromNamespaceAndPath(namespace, path);
     }
 
     static void check(GameTestHelper helper, boolean condition, String what) {

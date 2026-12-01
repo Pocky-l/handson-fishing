@@ -4,7 +4,7 @@ import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -87,7 +87,7 @@ final class TackleTests {
                     && parts.bobberColor() == item.get().defaultColor(), "the look shows the " + item.getId() + ": " + parts);
             check(helper, AquaFishingRodItem.getBobber(rod).is(item.get()), "the float is in Aquaculture's own slot");
         }
-        ItemStack bobber = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "bobber")));
+        ItemStack bobber = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "bobber")));
         check(helper, FloatItem.DEFAULT_KIND.equals(FloatItem.kindOf(bobber)), "Aquaculture's bobber is the classic float");
         check(helper, !RodSlots.reel(new ItemStack(FishingItems.ROD.get())).mayPlace(0, new ItemStack(FishingItems.QUILL_FLOAT.get())),
                 "a float is no reel");
@@ -99,33 +99,35 @@ final class TackleTests {
      * the only recipe its grid makes (no clash with vanilla, Aquaculture or each other).
      */
     static void tackleRecipes(GameTestHelper helper) {
-        RecipeManager recipes = helper.getLevel().getRecipeManager();
+        RecipeManager recipes = Anglers.recipes(helper);
         for (String name : RECIPES) {
-            ResourceLocation key = id("handson_fishing", name);
-            Optional<? extends Recipe<?>> found = recipes.byKey(key).map(holder -> holder.value());
+            Identifier key = id("handson_fishing", name);
+            Optional<? extends Recipe<?>> found = Anglers.recipe(helper, key);
             check(helper, found.isPresent() && found.get() instanceof CraftingRecipe, "a crafting recipe " + key);
             CraftingRecipe recipe = (CraftingRecipe) found.get();
-            for (Ingredient ingredient : recipe.getIngredients()) {
-                check(helper, ingredient.isEmpty() || ingredient.getItems().length > 0, key + " has an ingredient nothing is");
+            for (Ingredient ingredient : Anglers.ingredients(recipe)) {
+                check(helper, !Anglers.options(ingredient).isEmpty(), key + " has an ingredient nothing is");
             }
             net.minecraft.world.item.crafting.CraftingInput grid = grid(recipe).asCraftInput();
-            List<net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>> matching = recipes.getRecipesFor(RecipeType.CRAFTING, grid,
-                    helper.getLevel());
-            List<ResourceLocation> ids = new ArrayList<>();
-            matching.forEach(match -> ids.add(match.id()));
+            List<net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>> matching = recipes.recipeMap()
+                    .getRecipesFor(RecipeType.CRAFTING, grid, helper.getLevel()).toList();
+            List<Identifier> ids = new ArrayList<>();
+            matching.forEach(match -> ids.add(match.id().identifier()));
             check(helper, ids.equals(List.of(key)), key + " is the only recipe of its grid: " + ids);
             if (!name.endsWith("_on_a_stick")) {
                 check(helper, recipe.assemble(grid, helper.getLevel().registryAccess()).is(
-                        BuiltInRegistries.ITEM.get(key)), key + " makes its item");
+                        BuiltInRegistries.ITEM.getValue(key)), key + " makes its item");
             }
             String folder = name.endsWith("_on_a_stick") ? "transportation" : "equipment";
             net.minecraft.advancements.AdvancementHolder unlock = helper.getLevel().getServer().getAdvancements().get(id("handson_fishing",
                     "recipes/" + folder + "/" + name));
-            check(helper, unlock != null && unlock.value().rewards().recipes().contains(key), "an advancement unlocks " + key);
+            check(helper, unlock != null && unlock.value().rewards().recipes().stream().anyMatch(unlocked -> unlocked.identifier().equals(key)),
+                    "an advancement unlocks " + key);
         }
         net.minecraft.advancements.AdvancementHolder aquaculture = helper.getLevel().getServer().getAdvancements().get(id("handson_fishing",
                 "recipes/equipment/aquaculture_tackle"));
-        check(helper, aquaculture != null && aquaculture.value().rewards().recipes().contains(id("aquaculture", "fishing_line")),
+        check(helper, aquaculture != null && aquaculture.value().rewards().recipes().stream()
+                        .anyMatch(recipe -> recipe.identifier().equals(id("aquaculture", "fishing_line"))),
                 "the blank unlocks Aquaculture's line, bobber and hook");
         helper.succeed();
     }
@@ -143,19 +145,20 @@ final class TackleTests {
                 return true;
             }
         }, 3, 3);
-        List<Ingredient> ingredients = recipe.getIngredients();
+        List<Optional<Ingredient>> ingredients = recipe instanceof ShapedRecipe shaped ? shaped.getIngredients()
+                : Anglers.ingredients(recipe).stream().map(Optional::of).toList();
         int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
         for (int i = 0; i < ingredients.size(); i++) {
-            ItemStack[] items = ingredients.get(i).getItems();
+            List<ItemStack> items = ingredients.get(i).map(Anglers::options).orElse(List.of());
             int slot = recipe instanceof ShapedRecipe ? i / width * 3 + i % width : i;
-            grid.setItem(slot, items.length == 0 ? ItemStack.EMPTY : items[0].copy());
+            grid.setItem(slot, items.isEmpty() ? ItemStack.EMPTY : items.get(0).copy());
         }
         return grid;
     }
 
     @SuppressWarnings("removal")
-    private static ResourceLocation id(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    private static Identifier id(String namespace, String path) {
+        return Identifier.fromNamespaceAndPath(namespace, path);
     }
 
     private static void check(GameTestHelper helper, boolean condition, String what) {

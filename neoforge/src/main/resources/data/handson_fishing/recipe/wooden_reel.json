@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "tag": "minecraft:planks"
-    },
-    {
-      "tag": "minecraft:planks"
-    },
-    {
-      "tag": "c:rods/wooden"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "#minecraft:planks",
+    "#minecraft:planks",
+    "#c:rods/wooden",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:wooden_reel"

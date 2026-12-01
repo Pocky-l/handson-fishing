@@ -67,7 +67,7 @@ public final class RodHands implements IClientItemExtensions {
             return null;
         }
         // While casting, and all the while the line is out: then the free hand holds the reel.
-        if (!AnglerLink.fishing(player) && CastMotion.pose(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)) == null) {
+        if (!AnglerLink.fishing(player) && CastMotion.pose(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)) == null) {
             return null;
         }
         return Pose.CAST;

@@ -4,7 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.resources.model.BakedModel;
+import java.util.function.Consumer;
+
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import org.joml.Vector3fc;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -41,27 +45,53 @@ public final class RodExtras {
         return holder;
     }
 
-    /** Whether the pose of an item drawn in {@code context} is the view's already: first-person hands and GUI slots. */
-    private static boolean viewSpace(ItemDisplayContext context) {
-        return context == ItemDisplayContext.GUI || context.firstPerson();
+    /** What the rod's item model hands over for one drawing of a rod: the stack, its parts, the composed rod and its holder. */
+    record Args(ItemStack stack, RodParts parts, ComposedRod rod, @Nullable LivingEntity holder, boolean bends) {
     }
 
-    /** Called by the item renderer after it drew an item's model, with the pose still in the model's space. */
-    public static void afterModel(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light,
-            int overlay, BakedModel model) {
-        if (!(model instanceof ComposedRod rod)) {
-            return;
+    /**
+     * 1.21.11 line: the extras are a special model in the rod's item render state, drawn at its turn with the display transform
+     * applied (the same space the 1.21.1 line's item renderer hook had); written into {@link SubmittedBuffers}, then submitted.
+     */
+    static final SpecialModelRenderer<Args> RENDERER = new SpecialModelRenderer<>() {
+        @Override
+        public void submit(@Nullable Args args, ItemDisplayContext context, PoseStack pose, SubmitNodeCollector collector, int light,
+                int overlay, boolean foil, int outline) {
+            if (args == null) {
+                return;
+            }
+            SubmittedBuffers buffers = new SubmittedBuffers();
+            LivingEntity was = holder;
+            holder = args.holder();
+            try {
+                afterModel(args.stack(), context, pose, buffers, light, overlay, args.rod(), args.parts(), args.bends());
+            } finally {
+                holder = was;
+            }
+            buffers.submitTo(collector);
         }
-        RodParts parts = RodParts.of(stack);
-        if (parts == null) {
-            return;
+
+        @Override
+        public void getExtents(Consumer<Vector3fc> output) {
         }
+
+        @Nullable
+        @Override
+        public Args extractArgument(ItemStack stack) {
+            return null;
+        }
+    };
+
+    /** With the pose in the model's space (its display transform applied). */
+    static void afterModel(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+            ComposedRod rod, RodParts parts, boolean bends) {
+        boolean gui = context == ItemDisplayContext.GUI;
         RodBend bend = null;
-        if (rod.bends(context)) {
+        if (bends) {
             pose.pushPose();
             pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-            bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), viewSpace(context)).invert(),
-                    Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+            bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), gui).invert(),
+                    Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             if (bend != null) {
                 bend.draw(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.drawn(), stack, light, overlay);
             }
@@ -73,19 +103,18 @@ public final class RodExtras {
                 pose.pushPose();
                 pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
                 Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank,
-                        CastMotion.crank(holder, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)), light, overlay);
+                        CastMotion.crank(holder, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)), light, overlay);
                 pose.popPose();
             }
             return;
         }
-        boolean gui = context == ItemDisplayContext.GUI;
         Minecraft minecraft = Minecraft.getInstance();
-        float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         pose.pushPose();
         // From here on, in the rod's model pixels.
         pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
         // The pose's own space turned into the view's (the world's pose stack is not turned to the camera since 1.21).
-        Matrix4f toView = ViewSpace.toView(pose.last().pose(), viewSpace(context));
+        Matrix4f toView = ViewSpace.toView(pose.last().pose(), gui);
         Matrix4f toModel = new Matrix4f(toView).invert();
         Vector3f tip = new Vector3f(RodLayout.TIP);
         if (bend != null) {

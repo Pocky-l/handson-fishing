@@ -8,8 +8,8 @@ import net.minecraft.world.entity.ai.goal.FollowFlockLeaderGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
-import net.minecraft.world.entity.animal.AbstractFish;
-import net.minecraft.world.entity.animal.AbstractSchoolingFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractSchoolingFish;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -51,7 +51,7 @@ public final class FishLife {
     }
 
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide || !(event.getEntity() instanceof AbstractFish fish) || !FishMind.lively(fish)
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof AbstractFish fish) || !FishMind.lively(fish)
                 || !Config.fishLife() || FishMind.has(fish)) {
             return;
         }
@@ -90,7 +90,7 @@ public final class FishLife {
 
     /** A fish gone from the world (unloaded, dead, caught) is forgotten and leaves its school. */
     public static void onLeave(EntityLeaveLevelEvent event) {
-        if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractFish fish) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof AbstractFish fish) {
             FishMind.forget(fish);
         }
     }

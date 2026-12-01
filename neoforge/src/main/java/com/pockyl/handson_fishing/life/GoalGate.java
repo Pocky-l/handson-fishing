@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.life;
 
 import net.minecraft.world.entity.ai.goal.GoalSelector;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 
 import java.util.function.BooleanSupplier;
 

@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,7 +23,7 @@ public final class FishByHand {
     }
 
     public static void onAttack(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof AbstractFish fish) || fish.level().isClientSide
+        if (!(event.getEntity() instanceof AbstractFish fish) || fish.level().isClientSide()
                 || !LiveFish.held(fish) && !LiveFish.summoned(fish) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
@@ -35,7 +35,7 @@ public final class FishByHand {
     }
 
     public static void onDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof AbstractFish fish) || fish.level().isClientSide) {
+        if (!(event.getEntity() instanceof AbstractFish fish) || fish.level().isClientSide()) {
             return;
         }
         if (LiveFish.letGoBefore(fish) || LiveFish.summoned(fish)) {
@@ -56,7 +56,7 @@ public final class FishByHand {
     }
 
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractFish fish) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof AbstractFish fish) {
             fish.goalSelector.addGoal(1, new SwimmerPanicGoal(fish));
         }
     }

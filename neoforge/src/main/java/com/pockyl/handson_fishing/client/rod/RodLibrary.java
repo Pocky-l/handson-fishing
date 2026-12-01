@@ -2,8 +2,7 @@ package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
@@ -26,24 +25,24 @@ final class RodLibrary {
     static final RodLibrary EMPTY = new RodLibrary(id -> null);
     private static volatile RodLibrary current = EMPTY;
 
-    private final Function<ResourceLocation, BakedModel> models;
+    private final Function<Identifier, Part> models;
     /** The classic float, Aquaculture's bobber's. */
     @Nullable
-    final BakedModel floatModel;
+    final Part floatModel;
     /** The classic float model's lowest point, in its own pixels: where the line goes on to the hook. */
     final float floatBottom;
     /** The float models there are, by kind, each with its lowest point. */
     private final Map<String, Hung> floats = new HashMap<>();
-    private final Map<String, BakedModel> hooks = new HashMap<>();
-    private final Map<Item, BakedModel> baits = new HashMap<>();
-    private final Map<String, BakedModel> spoons = new HashMap<>();
+    private final Map<String, Part> hooks = new HashMap<>();
+    private final Map<Item, Part> baits = new HashMap<>();
+    private final Map<String, Part> spoons = new HashMap<>();
     /** Every look asked for since this resource load. */
     private final Map<Look, ComposedRod> composed = new ConcurrentHashMap<>();
 
-    private RodLibrary(Function<ResourceLocation, BakedModel> models) {
+    private RodLibrary(Function<Identifier, Part> models) {
         this.models = models;
         for (String kind : RodAssets.FLOATS) {
-            BakedModel model = models.apply(RodAssets.floatModel(kind));
+            Part model = models.apply(RodAssets.floatModel(kind));
             if (model != null) {
                 floats.put(kind, new Hung(model, lowest(model)));
             }
@@ -52,21 +51,21 @@ final class RodLibrary {
         this.floatModel = classic == null ? null : classic.model();
         this.floatBottom = classic == null ? 4.0F : classic.bottom();
         for (String name : RodAssets.HOOKS) {
-            BakedModel hook = models.apply(RodAssets.hook(name));
+            Part hook = models.apply(RodAssets.hook(name));
             if (hook != null) {
                 hooks.put(name, hook);
             }
         }
         for (String name : RodAssets.BAITS) {
-            BakedModel bait = models.apply(RodAssets.bait(name));
+            Part bait = models.apply(RodAssets.bait(name));
             @SuppressWarnings("removal")
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("aquaculture", name));
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("aquaculture", name));
             if (bait != null && item != null) {
                 baits.put(item, bait);
             }
         }
         for (String metal : RodAssets.SPOONS) {
-            BakedModel spoon = models.apply(RodAssets.spoon(metal));
+            Part spoon = models.apply(RodAssets.spoon(metal));
             if (spoon != null) {
                 spoons.put(metal, spoon);
             }
@@ -74,7 +73,7 @@ final class RodLibrary {
     }
 
     /** The library of the models just baked; {@code models} answers null for a part no resource pack has. */
-    static RodLibrary bake(Function<ResourceLocation, BakedModel> models) {
+    static RodLibrary bake(Function<Identifier, Part> models) {
         RodLibrary library = new RodLibrary(models);
         current = library;
         return library;
@@ -86,7 +85,7 @@ final class RodLibrary {
 
     /** The float model of {@code kind}; the classic for a kind no resource pack has drawn. */
     @Nullable
-    BakedModel floatModel(String kind) {
+    Part floatModel(String kind) {
         Hung hung = floats.get(kind);
         return hung != null ? hung.model() : floatModel;
     }
@@ -98,18 +97,18 @@ final class RodLibrary {
     }
 
     @Nullable
-    BakedModel hook(@Nullable String name) {
+    Part hook(@Nullable String name) {
         return name == null ? null : hooks.get(name);
     }
 
     @Nullable
-    BakedModel bait(@Nullable Item item) {
+    Part bait(@Nullable Item item) {
         return item == null ? null : baits.get(item);
     }
 
     /** The spoon of {@code metal}; null for none or one no resource pack has drawn. */
     @Nullable
-    BakedModel spoon(@Nullable String metal) {
+    Part spoon(@Nullable String metal) {
         return metal == null ? null : spoons.get(metal);
     }
 
@@ -131,20 +130,20 @@ final class RodLibrary {
 
     @Nullable
     private ComposedRod compose(Look look) {
-        BakedModel body = models.apply(RodAssets.body(look.material()));
+        Part body = models.apply(RodAssets.body(look.material()));
         if (body == null) {
             return null;
         }
-        BakedModel display = models.apply(RodAssets.DISPLAY);
-        ItemTransforms transforms = display != null ? display.getTransforms() : body.getTransforms();
+        Part display = models.apply(RodAssets.DISPLAY);
+        ItemTransforms transforms = display != null ? display.transforms() : body.transforms();
         QuadSet quads = parts(body, look, true);
         // The same rod without its crank, for while the crank turns and is drawn apart (CastMotion).
-        BakedModel crank = look.reel() != null ? models.apply(RodAssets.crank(look.reel())) : null;
+        Part crank = look.reel() != null ? models.apply(RodAssets.crank(look.reel())) : null;
         QuadSet still = crank != null ? parts(body, look, false) : quads;
-        return new ComposedRod(look.material(), look.cast(), quads, still, crank, transforms, body.getParticleIcon());
+        return new ComposedRod(look.material(), look.cast(), quads, still, crank, transforms, body.particle());
     }
 
-    private QuadSet parts(BakedModel body, Look look, boolean crank) {
+    private QuadSet parts(Part body, Look look, boolean crank) {
         QuadSet quads = new QuadSet().add(body, QuadSet::plain);
         if (look.reel() != null) {
             // The guides come with the reel: a rod without one has its line tied to the tip.
@@ -154,7 +153,7 @@ final class RodLibrary {
                 quads.add(models.apply(RodAssets.crank(look.reel())), QuadSet::plain);
             }
             if (look.line()) {
-                BakedModel coil = models.apply(RodAssets.coil(look.reel()));
+                Part coil = models.apply(RodAssets.coil(look.reel()));
                 quads.add(coil != null ? coil : models.apply(RodAssets.COIL), QuadSet.colour(RodTints.LINE));
             }
         }
@@ -169,17 +168,15 @@ final class RodLibrary {
     }
 
     /** A model hung on the line, with its lowest point in its own pixels. */
-    private record Hung(BakedModel model, float bottom) {
+    private record Hung(Part model, float bottom) {
     }
 
     /** The lowest y of a model's quads, in pixels. */
-    private static float lowest(BakedModel model) {
+    private static float lowest(Part model) {
         float lowest = Float.MAX_VALUE;
-        for (BakedQuad quad : new QuadSet().add(model, QuadSet::plain).all()) {
-            int[] vertices = quad.getVertices();
-            int stride = vertices.length / 4;
+        for (BakedQuad quad : model.quads()) {
             for (int i = 0; i < 4; i++) {
-                lowest = Math.min(lowest, Float.intBitsToFloat(vertices[i * stride + 1]) * 16.0F);
+                lowest = Math.min(lowest, quad.position(i).y() * 16.0F);
             }
         }
         return lowest == Float.MAX_VALUE ? 4.0F : lowest;

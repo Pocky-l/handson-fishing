@@ -6,12 +6,8 @@
     "n"
   ],
   "key": {
-    "I": {
-      "tag": "c:ingots/gold"
-    },
-    "n": {
-      "tag": "c:nuggets/iron"
-    }
+    "I": "#c:ingots/gold",
+    "n": "#c:nuggets/iron"
   },
   "result": {
     "id": "handson_fishing:golden_spoon"

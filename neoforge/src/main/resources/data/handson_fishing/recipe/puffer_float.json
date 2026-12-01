@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "item": "minecraft:pufferfish"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "minecraft:pufferfish",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:puffer_float"

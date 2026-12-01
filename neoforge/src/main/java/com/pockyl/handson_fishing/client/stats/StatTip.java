@@ -44,7 +44,7 @@ public record StatTip(List<Entry> entries, boolean chips) implements TooltipComp
         }
 
         @Override
-        public int getHeight() {
+        public int getHeight(Font font) {
             int count = tip.entries.size();
             return tip.chips ? (count + PER_ROW - 1) / PER_ROW * CHIP_ROW + 2 : count * ROW + 2;
         }
@@ -62,7 +62,7 @@ public record StatTip(List<Entry> entries, boolean chips) implements TooltipComp
         }
 
         @Override
-        public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
+        public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics graphics) {
             for (int i = 0; i < tip.entries.size(); i++) {
                 Entry entry = tip.entries.get(i);
                 if (tip.chips) {

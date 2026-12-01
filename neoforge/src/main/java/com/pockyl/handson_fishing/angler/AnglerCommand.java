@@ -42,7 +42,7 @@ public final class AnglerCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("angler").requires(source -> source.hasPermission(2))
+        dispatcher.register(Commands.literal("angler").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("xp")
                         .then(Commands.literal("add").then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("amount", IntegerArgumentType.integer())

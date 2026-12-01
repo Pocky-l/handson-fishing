@@ -86,7 +86,7 @@ public final class CatchRoll {
             } else if (server.getFluidState(tackle.blockPosition()).is(FluidTags.WATER)) {
                 loot.add(new ItemStack(Items.COD));
                 HandsOnFishing.LOGGER.warn("The fishing loot was empty at {} in {}", tackle.blockPosition(),
-                        server.getBiome(tackle.blockPosition()).unwrapKey().map(key -> key.location().toString()).orElse("?"));
+                        server.getBiome(tackle.blockPosition()).unwrapKey().map(key -> key.identifier().toString()).orElse("?"));
             }
         }
         return loot;

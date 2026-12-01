@@ -2,16 +2,16 @@ package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -99,8 +99,8 @@ public final class LiveFish {
 
     /** The item a fish lands as: the item named as its entity, or empty when there is none. */
     public static ItemStack itemOf(Entity fish) {
-        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(fish.getType());
-        Item item = BuiltInRegistries.ITEM.get(id);
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(fish.getType());
+        Item item = BuiltInRegistries.ITEM.getValue(id);
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -230,7 +230,7 @@ public final class LiveFish {
 
     @Nullable
     private static LiveFish spawn(ServerLevel level, EntityType<?> type, Vec3 at, float angle, Item catchItem) {
-        Entity created = type.create(level);
+        Entity created = type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if (!(created instanceof AbstractFish fish)) {
             if (created != null) {
                 created.discard();
@@ -238,8 +238,8 @@ public final class LiveFish {
             return null;
         }
         // Facing the hook: it swims in.
-        fish.moveTo(at.x, at.y, at.z, angle * Mth.RAD_TO_DEG + 90.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(fish, level, level.getCurrentDifficultyAt(fish.blockPosition()), MobSpawnType.NATURAL, null);
+        fish.snapTo(at.x, at.y, at.z, angle * Mth.RAD_TO_DEG + 90.0F, 0.0F);
+        EventHooks.finalizeMobSpawn(fish, level, level.getCurrentDifficultyAt(fish.blockPosition()), EntitySpawnReason.NATURAL, null);
         if (!level.addFreshEntity(fish)) {
             return null;
         }
@@ -250,7 +250,7 @@ public final class LiveFish {
 
     /** Whether this fish swam in for a bait and was not hooked: it is never a free fish of the lake. */
     public static boolean summoned(Entity fish) {
-        return fish.getPersistentData().getBoolean(SUMMONED);
+        return fish.getPersistentData().getBooleanOr(SUMMONED, false);
     }
 
     /** Hooked: from here the fish is the angler's catch, or a fish of the lake should it ever get free. */
@@ -267,7 +267,7 @@ public final class LiveFish {
 
     /** Whether a tackle leads this fish: coming to the bait, at it, or on the hook. */
     public static boolean held(Entity fish) {
-        return fish.getPersistentData().getBoolean(HELD);
+        return fish.getPersistentData().getBooleanOr(HELD, false);
     }
 
     /** Marks a fish swimming off as one an angler let go. */
@@ -277,7 +277,7 @@ public final class LiveFish {
 
     /** Whether an angler let this fish go before. */
     public static boolean letGoBefore(Entity fish) {
-        return fish.getPersistentData().getBoolean(LET_GO);
+        return fish.getPersistentData().getBooleanOr(LET_GO, false);
     }
 
     /**
@@ -285,7 +285,7 @@ public final class LiveFish {
      * was hooked or gone is gone.
      */
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide || !(event.getEntity() instanceof AbstractFish fish)) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof AbstractFish fish)) {
             return;
         }
         if (summoned(fish)) {
@@ -376,7 +376,7 @@ public final class LiveFish {
         fish.setYHeadRot(yaw);
         fish.setXRot((float) (-Mth.atan2(step.y, Math.max(0.01D, step.horizontalDistance())) * Mth.RAD_TO_DEG * 0.5D));
         // Sent every tick, as the float is: the line between them stays tight.
-        fish.hasImpulse = true;
+        fish.needsSync = true;
     }
 
     /**
@@ -398,7 +398,7 @@ public final class LiveFish {
         fish.setDeltaMovement(away.scale(speed).add(0.0D, -0.05D, 0.0D));
         fish.setYRot(yawOf(away));
         fish.setYBodyRot(fish.getYRot());
-        fish.hasImpulse = true;
+        fish.needsSync = true;
     }
 
     /** The fish leaves the water on the line: from here the catch on the hook is drawn instead. */

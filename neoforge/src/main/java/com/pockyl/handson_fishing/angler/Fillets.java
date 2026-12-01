@@ -66,7 +66,7 @@ public final class Fillets {
         }
         CompoundTag own = StackData.get(fish, HandsOnFishing.MOD_ID);
         if (own != null && own.contains(LEFT)) {
-            return own.getInt(LEFT);
+            return own.getIntOr(LEFT, 0);
         }
         return whole(fish.getItem(), Catches.weight(fish), neptunium);
     }
@@ -139,7 +139,7 @@ public final class Fillets {
         }
         StackData.edit(rest, HandsOnFishing.MOD_ID, own -> own.putInt(LEFT, left));
         CompoundTag own = StackData.get(rest, HandsOnFishing.MOD_ID);
-        double weight = own.getDouble(WHOLE) * left / Math.max(left, own.getInt(ALL));
+        double weight = own.getDoubleOr(WHOLE, 0.0D) * left / Math.max(left, own.getIntOr(ALL, 0));
         Catches.setWeight(rest, weight);
         return rest;
     }
@@ -147,7 +147,7 @@ public final class Fillets {
     /** The weight the fish had before its first cut. */
     private static double wholeWeight(ItemStack fish) {
         CompoundTag own = StackData.get(fish, HandsOnFishing.MOD_ID);
-        return own != null && own.contains(WHOLE) ? own.getDouble(WHOLE) : Catches.weight(fish);
+        return own != null && own.contains(WHOLE) ? own.getDoubleOr(WHOLE, 0.0D) : Catches.weight(fish);
     }
 
     private record Found(ItemStack fish, int slot, int left, boolean neptunium) {
@@ -162,7 +162,7 @@ public final class Fillets {
         for (int i = 0; i < grid.size(); i++) {
             ItemStack stack = grid.getItem(i);
             if (stack.is(AquacultureAPI.Tags.KNIFE)) {
-                neptunium = FishFilletRecipe.isKnifeNeptunium(stack.getItem());
+                neptunium = FishFilletRecipe.isKnifeNeptunium(stack);
             } else if (!stack.isEmpty()) {
                 fish = stack;
                 slot = i;

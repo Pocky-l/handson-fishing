@@ -43,13 +43,13 @@ public final class SpoonStrike {
 
     /** A press or a release of the use button seen as it happens: a quick let go between two ticks still counts. */
     public static void onMouse(InputEvent.MouseButton.Pre event) {
-        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matchesMouse(event.getButton())) {
+        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matchesMouse(new net.minecraft.client.input.MouseButtonEvent(0.0D, 0.0D, event.getMouseButtonInfo()))) {
             letGo();
         }
     }
 
     public static void onKey(InputEvent.Key event) {
-        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matches(event.getKey(), event.getScanCode())) {
+        if (event.getAction() == GLFW.GLFW_RELEASE && Minecraft.getInstance().options.keyUse.matches(event.getKeyEvent())) {
             letGo();
         }
     }

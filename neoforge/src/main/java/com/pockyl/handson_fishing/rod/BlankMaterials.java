@@ -1,13 +1,11 @@
 package com.pockyl.handson_fishing.rod;
 
 import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,7 +20,7 @@ public final class BlankMaterials {
     public static final int COST = 3;
 
     @SuppressWarnings("removal")
-    private static final TagKey<Item> NEPTUNIUM_INGOTS = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/neptunium"));
+    private static final TagKey<Item> NEPTUNIUM_INGOTS = ItemTags.create(Identifier.fromNamespaceAndPath("c", "ingots/neptunium"));
 
     private BlankMaterials() {
     }
@@ -40,20 +38,36 @@ public final class BlankMaterials {
 
     /** Enchantability: vanilla's rod for wood, the tier's for the rest (as Aquaculture's rods). */
     public static int enchantability(RodMaterial material) {
-        return material == RodMaterial.WOODEN ? 1 : tier(material).getEnchantmentValue();
+        return material == RodMaterial.WOODEN ? 1 : tier(material).enchantmentValue();
     }
 
     /** What repairs it at an anvil. */
     public static Ingredient repair(RodMaterial material) {
-        return material == RodMaterial.WOODEN ? Ingredient.of(ItemTags.PLANKS) : tier(material).getRepairIngredient();
+        return Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow(repairTag(material)));
     }
 
-    private static Tier tier(RodMaterial material) {
+    /** What repairs it, as the tag its {@code repairable} component holds. */
+    public static TagKey<Item> repairTag(RodMaterial material) {
+        return material == RodMaterial.WOODEN ? ItemTags.PLANKS : tier(material).repairItems();
+    }
+
+    /**
+     * 1.21.11 line: enchantability and repair are a stack's components; a blank of another material gets them as it gets the
+     * material (the item's own are wood's).
+     */
+    public static void apply(net.minecraft.world.item.ItemStack stack, RodMaterial material) {
+        stack.set(net.minecraft.core.component.DataComponents.ENCHANTABLE,
+                new net.minecraft.world.item.enchantment.Enchantable(enchantability(material)));
+        stack.set(net.minecraft.core.component.DataComponents.REPAIRABLE,
+                new net.minecraft.world.item.enchantment.Repairable(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow(repairTag(material))));
+    }
+
+    private static net.minecraft.world.item.ToolMaterial tier(RodMaterial material) {
         return switch (material) {
-            case WOODEN -> Tiers.WOOD;
-            case IRON -> Tiers.IRON;
-            case GOLD -> Tiers.GOLD;
-            case DIAMOND -> Tiers.DIAMOND;
+            case WOODEN -> net.minecraft.world.item.ToolMaterial.WOOD;
+            case IRON -> net.minecraft.world.item.ToolMaterial.IRON;
+            case GOLD -> net.minecraft.world.item.ToolMaterial.GOLD;
+            case DIAMOND -> net.minecraft.world.item.ToolMaterial.DIAMOND;
             case NEPTUNIUM -> AquacultureAPI.MATS.NEPTUNIUM;
         };
     }

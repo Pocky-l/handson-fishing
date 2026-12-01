@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.angler;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -95,14 +95,14 @@ public final class AnglerProgress {
 
     /** The server's record of a player (changes write into the player's persistent data). */
     public static AnglerProgress of(Player player) {
-        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        CompoundTag persisted = player.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         if (!player.getPersistentData().contains(Player.PERSISTED_NBT_TAG)) {
             player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         }
         if (!persisted.contains(KEY)) {
             persisted.put(KEY, new CompoundTag());
         }
-        return new AnglerProgress(persisted.getCompound(KEY));
+        return new AnglerProgress(persisted.getCompoundOrEmpty(KEY));
     }
 
     /** This client's own record. */
@@ -121,7 +121,7 @@ public final class AnglerProgress {
     // ---- Experience and level ----
 
     public int xp() {
-        return data.getInt(XP);
+        return data.getIntOr(XP, 0);
     }
 
     /**
@@ -130,7 +130,7 @@ public final class AnglerProgress {
      */
     public int level() {
         int byXp = level(xp());
-        int passed = data.getInt(GATES_PASSED);
+        int passed = data.getIntOr(GATES_PASSED, 0);
         int level = 1;
         while (level < byXp && (level + 1 <= passed || LevelGates.missing(this, level + 1).isEmpty())) {
             level++;
@@ -229,7 +229,7 @@ public final class AnglerProgress {
 
     /** Catches since the last giant, counted from the giants' level. */
     public int sinceGiant() {
-        return data.getInt(SINCE_GIANT);
+        return data.getIntOr(SINCE_GIANT, 0);
     }
 
     /** Experience a catch gives before its freshness: more for stars and power, a lot for a giant. */
@@ -257,18 +257,18 @@ public final class AnglerProgress {
 
     /** The catches of a kind lately, as they wear off with time. */
     public double fatigue(Item kind, long time) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
-        CompoundTag fish = data.getCompound(FISH);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
         if (id == null || !fish.contains(id.toString())) {
             return 0.0D;
         }
-        CompoundTag one = fish.getCompound(id.toString());
-        return Math.max(0.0D, one.getDouble(FATIGUE) - Math.max(0L, time - one.getLong(FATIGUE_AT)) / (double) DAY);
+        CompoundTag one = fish.getCompoundOrEmpty(id.toString());
+        return Math.max(0.0D, one.getDoubleOr(FATIGUE, 0.0D) - Math.max(0L, time - one.getLongOr(FATIGUE_AT, 0L)) / (double) DAY);
     }
 
     /** The longest giant landed, blocks; 0 before the first. */
     public double longestGiant() {
-        return data.getDouble(LONGEST);
+        return data.getDoubleOr(LONGEST, 0.0D);
     }
 
     /** Lets every journal gate up to {@code level} pass (a command setting the level outright). */
@@ -278,7 +278,7 @@ public final class AnglerProgress {
 
     /** Ticks spent with a line out. */
     public long fishingTicks() {
-        return data.getLong(FISHING_TICKS);
+        return data.getLongOr(FISHING_TICKS, 0L);
     }
 
     public void addFishingTicks(long ticks) {
@@ -288,28 +288,28 @@ public final class AnglerProgress {
     // ---- The record ----
 
     public int catches() {
-        return data.getInt(CATCHES);
+        return data.getIntOr(CATCHES, 0);
     }
 
     public int giants() {
-        return data.getInt(GIANTS);
+        return data.getIntOr(GIANTS, 0);
     }
 
     /** How many kinds were caught. */
     public int kinds() {
-        return data.getCompound(FISH).size();
+        return data.getCompoundOrEmpty(FISH).size();
     }
 
     /** The record of one kind; null when it was never caught. */
     @Nullable
     public Record record(Item kind) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
-        CompoundTag fish = data.getCompound(FISH);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
         if (id == null || !fish.contains(id.toString())) {
             return null;
         }
-        CompoundTag one = fish.getCompound(id.toString());
-        return new Record(one.getInt(COUNT), one.getDouble(BEST), one.getInt(STARS));
+        CompoundTag one = fish.getCompoundOrEmpty(id.toString());
+        return new Record(one.getIntOr(COUNT, 0), one.getDoubleOr(BEST, 0.0D), one.getIntOr(STARS, 0));
     }
 
     /** One kind caught: how many, the heaviest, the most stars. */
@@ -319,9 +319,9 @@ public final class AnglerProgress {
     /** The most stars any catch had. */
     public int bestStars() {
         int best = 0;
-        CompoundTag fish = data.getCompound(FISH);
-        for (String key : fish.getAllKeys()) {
-            best = Math.max(best, fish.getCompound(key).getInt(STARS));
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
+        for (String key : fish.keySet()) {
+            best = Math.max(best, fish.getCompoundOrEmpty(key).getIntOr(STARS, 0));
         }
         return best;
     }
@@ -329,9 +329,9 @@ public final class AnglerProgress {
     /** The heaviest catch of all, pounds. */
     public double heaviest() {
         double best = 0.0D;
-        CompoundTag fish = data.getCompound(FISH);
-        for (String key : fish.getAllKeys()) {
-            best = Math.max(best, fish.getCompound(key).getDouble(BEST));
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
+        for (String key : fish.keySet()) {
+            best = Math.max(best, fish.getCompoundOrEmpty(key).getDoubleOr(BEST, 0.0D));
         }
         return best;
     }
@@ -362,13 +362,13 @@ public final class AnglerProgress {
         } else if (before >= GIANT_LEVEL) {
             data.putInt(SINCE_GIANT, sinceGiant() + 1);
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
-        CompoundTag fish = data.getCompound(FISH);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
         String key = id == null ? "" : id.toString();
         boolean newKind = id != null && !fish.contains(key);
         boolean newPlace = newKind && FishGuide.listed(kind) && !placeFished(FishGuide.habitat(kind));
-        CompoundTag one = fish.getCompound(key);
-        boolean heaviest = weight > one.getDouble(BEST);
+        CompoundTag one = fish.getCompoundOrEmpty(key);
+        boolean heaviest = weight > one.getDoubleOr(BEST, 0.0D);
         double freshness = heaviest ? 1.0D : freshness(kind, time);
         int gained = 0;
         if (paid) {
@@ -383,11 +383,11 @@ public final class AnglerProgress {
         data.putInt(CATCHES, catches() + 1);
         if (id != null) {
             tire(one, kind, time);
-            one.putInt(COUNT, one.getInt(COUNT) + 1);
+            one.putInt(COUNT, one.getIntOr(COUNT, 0) + 1);
             if (heaviest) {
                 one.putDouble(BEST, Math.round(weight * 100.0D) / 100.0D);
             }
-            one.putInt(STARS, Math.max(one.getInt(STARS), stars));
+            one.putInt(STARS, Math.max(one.getIntOr(STARS, 0), stars));
             fish.put(key, one);
             data.put(FISH, fish);
             data.putString(LAST, key);
@@ -403,10 +403,10 @@ public final class AnglerProgress {
         int gained = Math.max(1, rounded(baseXp(stars, 0) / 2.0D * freshness(kind, time), weight));
         data.putInt(XP, xp() + gained);
         data.putInt(RELEASED, released() + 1);
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(kind);
-        CompoundTag fish = data.getCompound(FISH);
+        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
+        CompoundTag fish = data.getCompoundOrEmpty(FISH);
         if (id != null && fish.contains(id.toString())) {
-            CompoundTag one = fish.getCompound(id.toString());
+            CompoundTag one = fish.getCompoundOrEmpty(id.toString());
             tire(one, kind, time);
             fish.put(id.toString(), one);
             data.put(FISH, fish);
@@ -439,18 +439,18 @@ public final class AnglerProgress {
     }
 
     public int released() {
-        return data.getInt(RELEASED);
+        return data.getIntOr(RELEASED, 0);
     }
 
     /** Whether {@code what} has happened to this angler ({@link FirstSteps}, {@link Hints}). */
     public boolean did(String what) {
-        return data.getCompound(FIRSTS).getBoolean(what);
+        return data.getCompoundOrEmpty(FIRSTS).getBooleanOr(what, false);
     }
 
     /** Marks {@code what} as happened; true the first time. */
     public boolean first(String what) {
-        CompoundTag firsts = data.getCompound(FIRSTS);
-        if (firsts.getBoolean(what)) {
+        CompoundTag firsts = data.getCompoundOrEmpty(FIRSTS);
+        if (firsts.getBooleanOr(what, false)) {
             return false;
         }
         firsts.putBoolean(what, true);
@@ -460,12 +460,12 @@ public final class AnglerProgress {
 
     /** The id of the kind landed last; empty before the first. */
     public String last() {
-        return data.getString(LAST);
+        return data.getStringOr(LAST, "");
     }
 
     /** Forgets everything: experience and the whole record (a command). */
     public void reset() {
-        for (String key : java.util.List.copyOf(data.getAllKeys())) {
+        for (String key : java.util.List.copyOf(data.keySet())) {
             data.remove(key);
         }
     }

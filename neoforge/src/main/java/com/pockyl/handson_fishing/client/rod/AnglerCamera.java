@@ -117,7 +117,7 @@ public final class AnglerCamera {
             return;
         }
         float scale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
-        event.setFOV(event.getFOV() * (1.0D - FOCUS * focus * scale));
+        event.setFOV((float) (event.getFOV() * (1.0D - FOCUS * focus * scale)));
     }
 
     /** Seconds since the view was last worked out, at most {@link #MAX_FRAME}; 0 on the first frame and while paused. */

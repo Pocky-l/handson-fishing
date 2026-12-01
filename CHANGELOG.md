@@ -4,9 +4,9 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0+1.21.1] - Unreleased
+## [1.0.0+1.21.11] - Unreleased
 ### Added
-- Initial release for Minecraft 1.21.1 (NeoForge). An addon for Aquaculture 2 (2.7.22 or newer), which it requires.
+- Initial release for Minecraft 1.21.11 (NeoForge). An addon for Aquaculture 2 (2.8.10 or newer), which it requires.
 - Build your own rod: craft a Rod Blank, then Shift + right click with it and put on the reel, line, hook, float and bait piece by piece.
 - The rod turns in your hands while you build it, each part goes on with its own motion and sound, and the line and float can be dyed right on the rod.
 - Rod blanks from wood to neptunium, six reels, three lines, six floats and three spoons, each with a look of its own.

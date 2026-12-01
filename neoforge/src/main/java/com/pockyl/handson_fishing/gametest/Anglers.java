@@ -1,5 +1,7 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.mojang.authlib.GameProfile;
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -8,7 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -92,7 +94,7 @@ final class Anglers {
         Vec3 bank = helper.absoluteVec(new Vec3(5.5D, 2.0D, 0.5D));
         if (!joined) {
             Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-            player.moveTo(bank.x, bank.y, bank.z, 0.0F, 30.0F);
+            player.snapTo(bank.x, bank.y, bank.z, 0.0F, 30.0F);
             return player;
         }
         GameProfile profile = new GameProfile(UUID.randomUUID(), "test-angler");
@@ -101,7 +103,7 @@ final class Anglers {
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, joining,
                 net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
-        joining.teleportTo(level, bank.x, bank.y, bank.z, 0.0F, 30.0F);
+        joining.teleportTo(level, bank.x, bank.y, bank.z, java.util.Set.of(), 0.0F, 30.0F, true);
         return joining;
     }
 
@@ -112,20 +114,20 @@ final class Anglers {
         if (reel) {
             RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
         }
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, new ItemStack(item("aquaculture", "fishing_line")));
+        RodTackle.of(rod).setStackInSlot(RodSlots.LINE, new ItemStack(item("aquaculture", "fishing_line")));
         if (floats) {
-            AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(item("aquaculture", "bobber")));
+            RodTackle.of(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(item("aquaculture", "bobber")));
         }
         return rod;
     }
 
     /**
-     * 1.21.1 walls every test's structure in barriers (and roofs it): a cast or a look beyond a small structure would stop at
+     * 1.21.1 and up wall every test's structure in barriers: a cast or a look beyond a small structure would stop at
      * them. Takes them away for a test that needs the open world around it.
      */
     static void open(GameTestHelper helper) {
         net.minecraft.world.phys.AABB bounds = helper.getBounds();
-        net.minecraft.gametest.framework.StructureUtils.removeBarriers(bounds, helper.getLevel());
+        helper.testInfo.getTestInstanceBlockEntity().removeBarriers();
         // And only the structure's own chunks are kept loaded: what flies or looks beyond them needs the chunks around too.
         int fromX = ((int) Math.floor(bounds.minX) >> 4) - 3;
         int toX = ((int) Math.floor(bounds.maxX) >> 4) + 3;
@@ -138,15 +140,42 @@ final class Anglers {
         }
     }
 
+    /** 1.21.11 line: the server's recipes (a level has none of its own to give). */
+    static net.minecraft.world.item.crafting.RecipeManager recipes(GameTestHelper helper) {
+        return helper.getLevel().getServer().getRecipeManager();
+    }
+
+    /** The recipe of this id, if any. */
+    static java.util.Optional<net.minecraft.world.item.crafting.Recipe<?>> recipe(GameTestHelper helper, Identifier id) {
+        return recipes(helper).byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id))
+                .map(holder -> holder.value());
+    }
+
+    /** What a recipe makes, as its first display shows it (1.21.11: recipes keep their result to themselves). */
+    static ItemStack result(GameTestHelper helper, net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        var context = net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(helper.getLevel());
+        return recipe.display().isEmpty() ? ItemStack.EMPTY : recipe.display().get(0).result().resolveForFirstStack(context);
+    }
+
+    /** A recipe's ingredients (a shaped recipe's holes left out). */
+    static java.util.List<net.minecraft.world.item.crafting.Ingredient> ingredients(net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        return recipe.placementInfo().ingredients();
+    }
+
+    /** One stack of each item an ingredient takes. */
+    static java.util.List<ItemStack> options(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        return ingredient.items().map(item -> new ItemStack(item)).toList();
+    }
+
     /** An enchantment of the level's registries (1.21.1: enchantments are data). */
     static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment(GameTestHelper helper,
             net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key) {
-        return helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolderOrThrow(key);
+        return helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key);
     }
 
     @SuppressWarnings("removal")
     static Item item(String namespace, String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, path));
     }
 
     /** An angler and the tackle they have out. */

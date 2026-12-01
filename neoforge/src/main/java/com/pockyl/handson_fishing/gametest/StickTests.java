@@ -1,12 +1,14 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -46,30 +48,30 @@ final class StickTests {
      * takes our rod as well as vanilla's.
      */
     static void recipes(GameTestHelper helper) {
-        RecipeManager recipes = helper.getLevel().getRecipeManager();
-        Optional<? extends Recipe<?>> rod = recipes.byKey(id("handson_fishing", "rod")).map(holder -> holder.value());
-        check(helper, rod.isPresent() && rod.get().getResultItem(helper.getLevel().registryAccess()).is(FishingItems.ROD.get()),
+        RecipeManager recipes = Anglers.recipes(helper);
+        Optional<? extends Recipe<?>> rod = Anglers.recipe(helper, id("handson_fishing", "rod"));
+        check(helper, rod.isPresent() && Anglers.result(helper, rod.get()).is(FishingItems.ROD.get()),
                 "the rod blank is crafted");
-        check(helper, recipes.byKey(id("handson_fishing", "wooden_reel")).isPresent(), "the wooden reel is crafted");
-        Optional<? extends Recipe<?>> vanillaShape = recipes.byKey(id("minecraft", "fishing_rod")).map(holder -> holder.value());
-        check(helper, vanillaShape.isPresent() && vanillaShape.get().getResultItem(helper.getLevel().registryAccess()).is(FishingItems.ROD.get()),
+        check(helper, Anglers.recipe(helper, id("handson_fishing", "wooden_reel")).isPresent(), "the wooden reel is crafted");
+        Optional<? extends Recipe<?>> vanillaShape = Anglers.recipe(helper, id("minecraft", "fishing_rod"));
+        check(helper, vanillaShape.isPresent() && Anglers.result(helper, vanillaShape.get()).is(FishingItems.ROD.get()),
                 "vanilla's rod shape makes the rod blank");
         for (String retired : new String[] {"aquaculture:iron_fishing_rod", "aquaculture:golden_fishing_rod",
                 "aquaculture:diamond_fishing_rod", "aquaculture:neptunium_fishing_rod"}) {
-            check(helper, recipes.byKey(ResourceLocation.tryParse(retired)).isEmpty(), "no recipe left for " + retired);
+            check(helper, Anglers.recipe(helper, Identifier.tryParse(retired)).isEmpty(), "no recipe left for " + retired);
         }
         for (net.minecraft.world.item.crafting.RecipeHolder<?> holder : recipes.getRecipes()) {
             if (holder.value() instanceof CraftingRecipe crafting) {
-                Item made = crafting.getResultItem(helper.getLevel().registryAccess()).getItem();
+                Item made = Anglers.result(helper, crafting).getItem();
                 check(helper, RodMaterial.of(made) == null, "a recipe still makes a retired rod: " + holder.id());
             }
         }
         for (String bait : new String[] {"carrot", "warped_fungus"}) {
-            Optional<? extends Recipe<?>> ours = recipes.byKey(id("handson_fishing", bait + "_on_a_stick")).map(holder -> holder.value());
-            check(helper, ours.isPresent() && ours.get().getIngredients().stream()
+            Optional<? extends Recipe<?>> ours = Anglers.recipe(helper, id("handson_fishing", bait + "_on_a_stick"));
+            check(helper, ours.isPresent() && Anglers.ingredients(ours.get()).stream()
                     .anyMatch(ingredient -> ingredient.test(new ItemStack(FishingItems.ROD.get()))), bait + " on a stick takes our rod");
-            Optional<? extends Recipe<?>> vanilla = recipes.byKey(id("minecraft", bait + "_on_a_stick")).map(holder -> holder.value());
-            check(helper, vanilla.isPresent() && vanilla.get().getIngredients().stream()
+            Optional<? extends Recipe<?>> vanilla = Anglers.recipe(helper, id("minecraft", bait + "_on_a_stick"));
+            check(helper, vanilla.isPresent() && Anglers.ingredients(vanilla.get()).stream()
                     .anyMatch(ingredient -> ingredient.test(new ItemStack(Items.FISHING_ROD))), bait + " on a stick still takes vanilla's rod");
         }
         helper.succeed();
@@ -92,11 +94,14 @@ final class StickTests {
         check(helper, BlankMaterials.install(rod, iron) && iron.getCount() == 2, "three iron ingots install iron and are taken");
         check(helper, RodData.material(rod) == RodMaterial.IRON && rod.getMaxDamage() == 125 && rod.getDamageValue() == 0,
                 "an iron blank: 125 uses, unworn: " + rod.getDamageValue() + "/" + rod.getMaxDamage());
-        check(helper, rod.getEnchantmentValue() == 14 && rod.getItem().isValidRepairItem(rod, new ItemStack(Items.IRON_INGOT))
-                && !rod.getItem().isValidRepairItem(rod, new ItemStack(Items.OAK_PLANKS)), "iron's enchantability and repair");
+        var enchantable = rod.get(net.minecraft.core.component.DataComponents.ENCHANTABLE);
+        var repairable = rod.get(net.minecraft.core.component.DataComponents.REPAIRABLE);
+        check(helper, enchantable != null && enchantable.value() == 14 && repairable != null
+                && repairable.isValidRepairItem(new ItemStack(Items.IRON_INGOT)) && !repairable.isValidRepairItem(new ItemStack(Items.OAK_PLANKS)),
+                "iron's enchantability and repair");
         check(helper, rod.getEnchantmentLevel(Anglers.enchantment(helper, Enchantments.LUCK_OF_THE_SEA)) == 1, "the enchantment stays");
         check(helper, !BlankMaterials.install(rod, new ItemStack(Items.IRON_INGOT, 3)), "the same material again installs nothing");
-        Item neptunium = BuiltInRegistries.ITEM.get(id("aquaculture", "neptunium_ingot"));
+        Item neptunium = BuiltInRegistries.ITEM.getValue(id("aquaculture", "neptunium_ingot"));
         ItemStack ingots = new ItemStack(neptunium, 3);
         check(helper, BlankMaterials.install(rod, ingots) && RodData.material(rod) == RodMaterial.NEPTUNIUM && rod.getMaxDamage() == 1000,
                 "Aquaculture's neptunium ingots install neptunium");
@@ -115,7 +120,7 @@ final class StickTests {
      */
     static void castNeedsReelAndLine(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -124,7 +129,7 @@ final class StickTests {
         RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         check(helper, !AnglerLink.fishing(player), "a reel without line does not cast");
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(2, new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "fishing_line"))));
+        RodTackle.of(rod).setStackInSlot(2, new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "fishing_line"))));
         check(helper, RodData.missing(rod) == null && name(rod).equals("item.handson_fishing.rod.rigged.wooden"),
                 "with a reel and a line it is a fishing rod: " + name(rod));
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -158,12 +163,12 @@ final class StickTests {
         }
         helper.setBlock(1, 0, 1, net.minecraft.world.level.block.Blocks.STONE);
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5D, 6.0D, 0.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5D, 6.0D, 0.5D)));
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         // On a reel, so the line runs out as the hook sinks: a pole's line is only Cast.POLE_LINE long.
         RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
-        ItemStack line = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "fishing_line")));
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, line.copy());
+        ItemStack line = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "fishing_line")));
+        RodTackle.of(rod).setStackInSlot(RodSlots.LINE, line.copy());
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         Vec3 top = helper.absoluteVec(new Vec3(1.5D, 4.7D, 1.5D));
         TackleEntity hook = TackleEntity.placed(player, rod, top, TackleState.SINK);
@@ -184,10 +189,10 @@ final class StickTests {
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         SlotStorage reel = RodSlots.reel(rod);
         SlotStorage tackle = RodSlots.tackle(rod);
-        ItemStack line = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "fishing_line")));
-        ItemStack hook = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "iron_hook")));
-        ItemStack bobber = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "bobber")));
-        ItemStack worm = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "worm")));
+        ItemStack line = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "fishing_line")));
+        ItemStack hook = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "iron_hook")));
+        ItemStack bobber = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "bobber")));
+        ItemStack worm = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "worm")));
         check(helper, !reel.mayPlace(0, line) && reel.mayPlace(0, new ItemStack(FishingItems.WOODEN_REEL.get())), "the seat takes reels");
         check(helper, tackle.mayPlace(RodSlots.LINE, line) && !tackle.mayPlace(RodSlots.HOOK, hook)
                 && !tackle.mayPlace(RodSlots.BOBBER, bobber), "a line goes on without a reel; hook and bobber wait for it");
@@ -208,7 +213,7 @@ final class StickTests {
 
     /** Loot that gives a retired rod gives ours instead: same material, enchantments, share of wear. */
     static void retiredRodsInLoot(GameTestHelper helper) {
-        ItemStack diamond = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "diamond_fishing_rod")));
+        ItemStack diamond = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "diamond_fishing_rod")));
         diamond.enchant(Anglers.enchantment(helper, Enchantments.LURE), 2);
         diamond.setDamageValue(diamond.getMaxDamage() / 2);
         ObjectArrayList<ItemStack> loot = new ObjectArrayList<>();
@@ -237,8 +242,8 @@ final class StickTests {
     }
 
     @SuppressWarnings("removal")
-    private static ResourceLocation id(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    private static Identifier id(String namespace, String path) {
+        return Identifier.fromNamespaceAndPath(namespace, path);
     }
 
     private static void check(GameTestHelper helper, boolean condition, String what) {

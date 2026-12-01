@@ -25,11 +25,11 @@ import java.util.List;
 
 /** The mod's items: the rod (crafted as a bare blank) and the parts put on it: reels, lines, floats and spoons. */
 public final class FishingItems {
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, HandsOnFishing.MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HandsOnFishing.MOD_ID);
 
-    public static final DeferredHolder<Item, RodItem> ROD = ITEMS.register("rod", () -> new RodItem(new Item.Properties()));
+    public static final DeferredHolder<Item, RodItem> ROD = ITEMS.registerItem("rod", RodItem::new);
     /** The angler's journal: used, it opens before the eyes with every fish, where and on what it bites, and the angler's goals. */
-    public static final DeferredHolder<Item, Item> JOURNAL = ITEMS.register("angler_journal", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> JOURNAL = ITEMS.registerItem("angler_journal", Item::new, properties -> properties.stacksTo(1));
     public static final DeferredHolder<Item, Item> WOODEN_REEL = reel("wooden");
     public static final DeferredHolder<Item, Item> COPPER_REEL = reel("copper");
     public static final DeferredHolder<Item, Item> IRON_REEL = reel("iron");
@@ -68,29 +68,25 @@ public final class FishingItems {
 
     /** A reel, {@code <kind>_reel}: its models are {@code item/rod/reel/<kind>}. */
     private static DeferredHolder<Item, Item> reel(String kind) {
-        return ITEMS.register(kind + "_reel", () -> new Item(new Item.Properties().stacksTo(16)));
+        return ITEMS.registerItem(kind + "_reel", Item::new, properties -> properties.stacksTo(16));
     }
 
     private static DeferredHolder<Item, LineItem> line(String kind, LineStyle style, DyeColor color) {
-        return ITEMS.register(kind + "_line", () -> new LineItem(new Item.Properties().stacksTo(16), style, DyeRamps.dyeColor(color)));
+        return ITEMS.registerItem(kind + "_line", properties -> new LineItem(properties.stacksTo(16), style, DyeRamps.dyeColor(color)));
     }
 
     /** A float, {@code <kind>_float}, undyed in one dye's colour: its models are {@code item/rod/float/<kind>}. */
     private static DeferredHolder<Item, FloatItem> floatOf(String kind, DyeColor color) {
-        return ITEMS.register(kind + "_float", () -> new FloatItem(new Item.Properties().stacksTo(16), kind, DyeRamps.dyeColor(color)));
+        return ITEMS.registerItem(kind + "_float", properties -> new FloatItem(properties.stacksTo(16), kind, DyeRamps.dyeColor(color)));
     }
 
     /** A spoon, {@code <metal>_spoon}, painted in one dye's colour until dyed: its models are {@code item/rod/lure/<metal>_spoon}. */
     private static DeferredHolder<Item, SpoonItem> spoon(String metal, DyeColor color) {
-        return ITEMS.register(metal + "_spoon", () -> new SpoonItem(new Item.Properties().stacksTo(16), metal, DyeRamps.dyeColor(color)));
+        return ITEMS.registerItem(metal + "_spoon", properties -> new SpoonItem(properties.stacksTo(16), metal, DyeRamps.dyeColor(color)));
     }
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
-        // 1.21.1: Aquaculture's slots of a rod (hook, bait, line, bobber) are an item capability it gives its own rods only.
-        modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) -> event.registerItem(
-                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM,
-                (stack, context) -> new com.teammetallurgy.aquaculture.item.AquaFishingRodItem.FishingRodEquipmentHandler(stack), ROD.get()));
         // Our items live only in Aquaculture's tab, beside the host's tackle: a player looks for fishing gear there.
         modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == com.teammetallurgy.aquaculture.Aquaculture.GROUP.getKey()) {

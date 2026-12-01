@@ -1,13 +1,10 @@
 package com.pockyl.handson_fishing.gametest;
 
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -279,7 +276,7 @@ public final class CastTests {
     /** A player up in the air with a rigged rod, looking level, who has just cast: with a click, or holding use. */
     private static Player angler(GameTestHelper helper, boolean reel, double x, boolean hold) {
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(x, 6.0D, 1.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(x, 6.0D, 1.5D)));
         ItemStack rod = Anglers.rod(RodMaterial.WOODEN, reel, true);
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);

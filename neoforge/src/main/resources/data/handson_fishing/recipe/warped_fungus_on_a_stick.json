@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "handson_fishing:rod"
-    },
-    {
-      "tag": "c:strings"
-    },
-    {
-      "item": "minecraft:warped_fungus"
-    }
+    "handson_fishing:rod",
+    "#c:strings",
+    "minecraft:warped_fungus"
   ],
   "result": {
     "id": "minecraft:warped_fungus_on_a_stick"

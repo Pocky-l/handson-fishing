@@ -1,17 +1,18 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cod;
+import net.minecraft.world.entity.animal.fish.Cod;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,8 +20,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.tackle.LeavingFish;
@@ -176,7 +175,7 @@ public final class LiveFishTests {
             came[0] = summoner.tackle().onLine().liveFish();
             check(helper, came[0] != null && LiveFish.summoned(came[0].entity()), "a salmon swam in");
             summoner.tackle().retrieve();
-            check(helper, came[0].alive() && !came[0].entity().hurt(helper.getLevel().damageSources().playerAttack(summoner.player()), 100.0F),
+            check(helper, came[0].alive() && !came[0].entity().hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(summoner.player()), 100.0F),
                     "leaving, it cannot be hurt");
         });
         helper.runAfterDelay(5 + LeavingFish.MOST_TICKS + 5, () -> {
@@ -189,9 +188,9 @@ public final class LiveFishTests {
     @GameTest(template = "pool", timeoutTicks = 140)
     public static void lakeFishStaysWhenLineGoes(GameTestHelper helper) {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, false, true);
-        Cod cod = EntityType.COD.create(helper.getLevel());
+        Cod cod = EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
-        cod.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        cod.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         // A wild fish despawns at once with the nearest player (of another test) over 128 blocks away.
         cod.setPersistenceRequired();
         helper.getLevel().addFreshEntity(cod);
@@ -213,9 +212,9 @@ public final class LiveFishTests {
     public static void lakeFishComes(GameTestHelper helper) {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
         TackleEntity tackle = angler.tackle();
-        Cod cod = EntityType.COD.create(helper.getLevel());
+        Cod cod = EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
-        cod.moveTo(at.x, at.y, at.z);
+        cod.snapTo(at.x, at.y, at.z);
         // A wild fish despawns at once with the nearest player (of another test) over 128 blocks away.
         cod.setPersistenceRequired();
         helper.getLevel().addFreshEntity(cod);
@@ -248,9 +247,9 @@ public final class LiveFishTests {
     @GameTest(template = "pool", timeoutTicks = 100)
     public static void nearFishTakesTheBite(GameTestHelper helper) {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
-        Cod cod = EntityType.COD.create(helper.getLevel());
+        Cod cod = EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
-        cod.moveTo(at.x, at.y, at.z);
+        cod.snapTo(at.x, at.y, at.z);
         cod.setPersistenceRequired();
         helper.getLevel().addFreshEntity(cod);
         int[] tick = {0};
@@ -380,11 +379,11 @@ public final class LiveFishTests {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
         angler.tackle().discard();
         ItemStack rod = angler.rod();
-        ItemStack worms = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "worm")), 3);
+        ItemStack worms = new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "worm")), 3);
         angler.player().setItemInHand(InteractionHand.OFF_HAND, worms);
         check(helper, !RodItem.baitFromOffhand(angler.player(), rod), "no hook, no bait");
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.HOOK,
-                new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "iron_hook"))));
+        RodTackle.of(rod).setStackInSlot(RodSlots.HOOK,
+                new ItemStack(BuiltInRegistries.ITEM.getValue(id("aquaculture", "iron_hook"))));
         check(helper, RodItem.baitFromOffhand(angler.player(), rod), "a hook takes the bait");
         check(helper, AquaFishingRodItem.getBait(rod).is(worms.getItem()), "the worm is on the hook");
         check(helper, angler.player().getOffhandItem().getCount() == 2, "one worm from the hand: " + angler.player().getOffhandItem());

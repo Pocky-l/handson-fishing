@@ -3,7 +3,7 @@ package com.pockyl.handson_fishing.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 
@@ -51,7 +51,6 @@ public final class FishPose {
 
     private static final Map<AbstractFish, Pose> POSES = new WeakHashMap<>();
     /** The fish drawn posed right now, and whether each was in water before it was drawn so. */
-    private static final Map<Integer, Pose> DRAWN = new HashMap<>();
 
     private FishPose() {
     }
@@ -76,8 +75,14 @@ public final class FishPose {
         boolean wasWet;
     }
 
-    public static void onPre(RenderLivingEvent.Pre<?, ?> event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof AbstractFish fish) || !FishMind.lively(fish) || fish.deathTime > 0
+    /** 1.21.11 line: the pose of a fish being drawn, kept in its render state (the event that draws it sees no entity). */
+    private static final net.minecraft.util.context.ContextKey<float[]> DRAWN_POSE = new net.minecraft.util.context.ContextKey<>(
+            com.pockyl.handson_fishing.HandsOnFishing.id("fish_pose"));
+
+    /** While a fish's render state is made: works out its pose, its tail's beat and whether it is drawn as in water. */
+    public static void extract(net.minecraft.world.entity.LivingEntity entity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        state.setRenderData(DRAWN_POSE, null);
+        if (!(entity instanceof AbstractFish fish) || !FishMind.lively(fish) || fish.deathTime > 0
                 || fish.level().getEntity(fish.getId()) != fish || led(fish)) {
             // A stand-in drawn by hand (a fish hung on the line, a mounted one) is not in the world and keeps its own pose.
             return;
@@ -90,12 +95,30 @@ public final class FishPose {
             // Stranded on land: vanilla's flapping on its side.
             return;
         }
-        float partial = event.getPartialTick();
+        float partial = state.partialTick;
         float pitch = Mth.lerp(partial, pose.pitchO, pose.pitch);
         float roll = Mth.lerp(partial, pose.rollO, pose.roll);
         float hover = Mth.lerp(partial, pose.hoverO, pose.hover);
         float yaw = Mth.rotLerp(partial, fish.yBodyRotO, fish.yBodyRot);
-        float middle = fish.getBbHeight() * 0.5F;
+        state.setRenderData(DRAWN_POSE, new float[] {pitch, roll, hover, yaw, fish.getBbHeight() * 0.5F});
+        // The tail beats by the fish's own pace (the model reads its age for the swing).
+        state.ageInTicks = Mth.lerp(partial, pose.beatO, pose.beat);
+        if (pose.leaping) {
+            // Drawn as in water: upright, its tail as a swimming fish's, not lying on its side.
+            state.isInWater = true;
+        }
+    }
+
+    public static void onPre(RenderLivingEvent.Pre<?, ?, ?> event) {
+        float[] drawn = event.getRenderState().getRenderData(DRAWN_POSE);
+        if (event.isCanceled() || drawn == null) {
+            return;
+        }
+        float pitch = drawn[0];
+        float roll = drawn[1];
+        float hover = drawn[2];
+        float yaw = drawn[3];
+        float middle = drawn[4];
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
         // About the body's middle, across and along the way it faces: the renderer turns it to its heading after this.
@@ -105,29 +128,12 @@ public final class FishPose {
         stack.mulPose(Axis.ZP.rotationDegrees(roll));
         stack.mulPose(Axis.YP.rotationDegrees(yaw));
         stack.translate(0.0F, -middle, 0.0F);
-        pose.wasWet = fish.wasTouchingWater;
-        if (pose.leaping) {
-            // Drawn as in water: upright, its tail as a swimming fish's, not lying on its side.
-            fish.wasTouchingWater = true;
-        }
-        DRAWN.put(fish.getId(), pose);
     }
 
-    public static void onPost(RenderLivingEvent.Post<?, ?> event) {
-        Pose pose = DRAWN.remove(event.getEntity().getId());
-        if (pose != null) {
+    public static void onPost(RenderLivingEvent.Post<?, ?, ?> event) {
+        if (event.getRenderState().getRenderData(DRAWN_POSE) != null) {
             event.getPoseStack().popPose();
-            event.getEntity().wasTouchingWater = pose.wasWet;
         }
-    }
-
-    /**
-     * The age a posed fish is drawn at instead of its ticks: vanilla's fish beat their tails and sway by their age alone, ours by
-     * how fast they swim. NaN for a fish not posed now.
-     */
-    public static float bob(AbstractFish fish, float partial) {
-        Pose pose = DRAWN.get(fish.getId());
-        return pose == null ? Float.NaN : Mth.lerp(partial, pose.beatO, pose.beat);
     }
 
     private static Pose fresh(AbstractFish fish) {

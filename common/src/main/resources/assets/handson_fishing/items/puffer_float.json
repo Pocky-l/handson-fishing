@@ -1,0 +1,32 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "handson_fishing:item/puffer_float",
+    "tints": [
+      {
+        "type": "handson_fishing:tackle",
+        "index": 0
+      },
+      {
+        "type": "handson_fishing:tackle",
+        "index": 1
+      },
+      {
+        "type": "handson_fishing:tackle",
+        "index": 2
+      },
+      {
+        "type": "handson_fishing:tackle",
+        "index": 3
+      },
+      {
+        "type": "handson_fishing:tackle",
+        "index": 4
+      },
+      {
+        "type": "handson_fishing:tackle",
+        "index": 5
+      }
+    ]
+  }
+}

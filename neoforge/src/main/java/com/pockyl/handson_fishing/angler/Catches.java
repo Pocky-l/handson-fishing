@@ -68,7 +68,7 @@ public final class Catches {
 
     public static boolean again(ItemStack fish) {
         CompoundTag own = StackData.get(fish, KEY);
-        return own != null && own.getBoolean(AGAIN);
+        return own != null && own.getBooleanOr(AGAIN, false);
     }
 
     /**
@@ -84,7 +84,7 @@ public final class Catches {
 
     public static boolean killed(ItemStack fish) {
         CompoundTag own = StackData.get(fish, KEY);
-        return own != null && own.getBoolean(KILLED);
+        return own != null && own.getBooleanOr(KILLED, false);
     }
 
     /** The fish's weight in pounds; below 0 when it was not weighed. */
@@ -96,12 +96,12 @@ public final class Catches {
     /** Its stars, 0 for a fish without ours. */
     public static int stars(ItemStack fish) {
         CompoundTag own = StackData.get(fish, KEY);
-        return own == null ? 0 : own.getInt(STARS);
+        return own == null ? 0 : own.getIntOr(STARS, 0);
     }
 
     public static boolean giant(ItemStack fish) {
         CompoundTag own = StackData.get(fish, KEY);
-        return own != null && own.getBoolean(GIANT);
+        return own != null && own.getBooleanOr(GIANT, false);
     }
 
     /** The lightest a fish of this kind is; 0 for what is no fish. */

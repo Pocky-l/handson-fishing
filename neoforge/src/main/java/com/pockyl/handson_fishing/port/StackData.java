@@ -19,7 +19,7 @@ public final class StackData {
 
     /** The stack's whole custom data, to read only; empty when it has none. */
     public static CompoundTag root(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
 
     /** Whether the stack carries any custom data (1.20.1's {@code hasTag}). */
@@ -31,13 +31,13 @@ public final class StackData {
     @Nullable
     public static CompoundTag get(ItemStack stack, String key) {
         CompoundTag root = root(stack);
-        return root.contains(key, Tag.TAG_COMPOUND) ? root.getCompound(key) : null;
+        return root.contains(key) ? root.getCompoundOrEmpty(key) : null;
     }
 
     /** Changes the compound under {@code key}, made when missing (1.20.1's {@code getOrCreateTagElement}). */
     public static void edit(ItemStack stack, String key, Consumer<CompoundTag> edit) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, root -> {
-            CompoundTag own = root.contains(key, Tag.TAG_COMPOUND) ? root.getCompound(key) : new CompoundTag();
+            CompoundTag own = root.contains(key) ? root.getCompoundOrEmpty(key) : new CompoundTag();
             edit.accept(own);
             root.put(key, own);
         });

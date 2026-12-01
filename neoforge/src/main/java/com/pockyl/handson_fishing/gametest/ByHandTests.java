@@ -1,10 +1,9 @@
 package com.pockyl.handson_fishing.gametest;
 
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -12,8 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
@@ -74,7 +71,7 @@ public final class ByHandTests {
             tackle.onLine().hook(List.of(new ItemStack(Items.TROPICAL_FISH)), angler.rod());
             tackle.onLine().fight().restNow();
             check(helper, tackle.state() == TackleState.FIGHT && !tackle.onLine().fight().running(), "hooked, resting");
-            boolean hurt = live.entity().hurt(helper.getLevel().damageSources().playerAttack(angler.player()), 100.0F);
+            boolean hurt = live.entity().hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(angler.player()), 100.0F);
             check(helper, !hurt && live.alive() && tackle.onLine().fight().running(), "the hit made it run, unhurt");
             angler.leave(helper);
             helper.succeed();
@@ -113,7 +110,7 @@ public final class ByHandTests {
         ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
         check(helper, !SwimmerPanicGoal.swimming(helper.getLevel(), player), "on the bank: no swimmer");
         Vec3 in = helper.absoluteVec(new Vec3(3.5D, 1.0D, 5.5D));
-        player.teleportTo(helper.getLevel(), in.x, in.y, in.z, 0.0F, 0.0F);
+        player.teleportTo(helper.getLevel(), in.x, in.y, in.z, java.util.Set.of(), 0.0F, 0.0F, true);
         check(helper, SwimmerPanicGoal.swimming(helper.getLevel(), player), "in the water: a swimmer");
         helper.succeedWhen(() -> {
             // Its own flight, or the burst of a startled fish (life), whichever it began.
@@ -125,10 +122,10 @@ public final class ByHandTests {
     }
 
     private static AbstractFish fish(GameTestHelper helper, Item kind) {
-        Entity created = LiveFish.typeOf(kind).orElseThrow().create(helper.getLevel());
+        Entity created = LiveFish.typeOf(kind).orElseThrow().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         AbstractFish fish = (AbstractFish) created;
         Vec3 at = helper.absoluteVec(new Vec3(5.5D, 0.5D, 5.5D));
-        fish.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        fish.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         helper.getLevel().addFreshEntity(fish);
         return fish;
     }

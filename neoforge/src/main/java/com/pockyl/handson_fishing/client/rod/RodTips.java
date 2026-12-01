@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -45,7 +44,7 @@ public final class RodTips {
         }
         Vector3f view = toView.transformPosition(tip, new Vector3f());
         if (context.firstPerson()) {
-            Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(view, 1.0F));
+            Vector4f clip = FrameMatrices.hand().transform(new Vector4f(view, 1.0F));
             if (clip.w > 1.0e-4F) {
                 TIPS.put(holder.getId(), new Tip(System.nanoTime(), true, clip.x / clip.w, clip.y / clip.w, view.length(), Vec3.ZERO));
             }
@@ -53,8 +52,8 @@ public final class RodTips {
         }
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vector3f world = Hanging.worldToView(camera).conjugate().transform(view);
-        Vec3 at = holder.getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
-        Vec3 offset = camera.getPosition().add(world.x, world.y, world.z).subtract(at);
+        Vec3 at = holder.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+        Vec3 offset = camera.position().add(world.x, world.y, world.z).subtract(at);
         TIPS.put(holder.getId(), new Tip(System.nanoTime(), false, 0.0F, 0.0F, 0.0F, offset));
     }
 
@@ -84,7 +83,7 @@ public final class RodTips {
             Vector3f view = onSightLine(tip.screenX, tip.screenY, tip.distance);
             if (view != null) {
                 Vector3f world = Hanging.worldToView(camera).conjugate().transform(view);
-                return camera.getPosition().add(world.x, world.y, world.z);
+                return camera.position().add(world.x, world.y, world.z);
             }
         }
         return guess(angler, partialTick, firstPerson);
@@ -93,7 +92,7 @@ public final class RodTips {
     /** The point {@code distance} from the eye that the world's projection shows at this point of the screen. */
     @Nullable
     private static Vector3f onSightLine(float screenX, float screenY, float distance) {
-        Matrix4f unproject = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
+        Matrix4f unproject = FrameMatrices.level().invert();
         Vector4f near = unproject.transform(new Vector4f(screenX, screenY, -1.0F, 1.0F));
         Vector4f far = unproject.transform(new Vector4f(screenX, screenY, 1.0F, 1.0F));
         if (Math.abs(near.w) < 1.0e-8F || Math.abs(far.w) < 1.0e-8F) {

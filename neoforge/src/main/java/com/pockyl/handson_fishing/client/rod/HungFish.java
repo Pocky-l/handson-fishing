@@ -35,14 +35,19 @@ final class HungFish {
      * Draws the fish of {@code catchItem} hanging from {@code hook} (the pose's units, blocks) along {@code hangs} (unit, from the
      * hook down the line), turned side on to {@code toViewer}, at {@code size} of its own; false when the catch has no fish to draw (junk, an unknown kind).
      */
-    static boolean draw(int bobberId, Item catchItem, Level level, Vec3 world, PoseStack pose, MultiBufferSource buffers, int light,
+    static boolean draw(int bobberId, Item catchItem, Level level, Vec3 world, PoseStack pose,
+            @Nullable net.minecraft.client.renderer.SubmitNodeCollector collector,
+            @Nullable net.minecraft.client.renderer.state.CameraRenderState camera, int light,
             Vec3 hook, Vector3f hangs, float size, Vec3 toViewer, float time, float partialTick) {
         Entity fish = fish(bobberId, catchItem, level);
         if (fish == null) {
             return false;
         }
-        EntityRenderer<? super Entity> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(fish);
-        if (renderer == null) {
+        @SuppressWarnings("unchecked")
+        EntityRenderer<Entity, net.minecraft.client.renderer.entity.state.EntityRenderState> renderer =
+                (EntityRenderer<Entity, net.minecraft.client.renderer.entity.state.EntityRenderState>) Minecraft.getInstance()
+                        .getEntityRenderDispatcher().getRenderer(fish);
+        if (renderer == null || collector == null || camera == null) {
             return false;
         }
         // The fish's head points up the line; it faces across the view, so the viewer sees its side.
@@ -64,7 +69,9 @@ final class HungFish {
         pose.scale(size, size, size);
         pose.translate(-mouth.x, -mouth.y, -mouth.z);
         pose.mulPose(hangUp);
-        renderer.render(fish, yaw, partialTick, pose, buffers, light);
+        net.minecraft.client.renderer.entity.state.EntityRenderState state = renderer.createRenderState(fish, partialTick);
+        state.lightCoords = light;
+        renderer.submit(state, pose, collector, camera);
         pose.popPose();
         return true;
     }
@@ -90,7 +97,7 @@ final class HungFish {
             FISH.clear();
         }
         EntityType<?> type = LiveFish.typeOf(catchItem).orElse(null);
-        fish = type == null ? null : type.create(level);
+        fish = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if (fish == null) {
             FISH.remove(bobberId);
             return null;

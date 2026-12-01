@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -34,31 +34,48 @@ public final class FishLook {
     private static final float FIRST_PERSON_MAX = 1.3F;
     /** Held by another player or in an item frame a monster would fill the room: a trophy, but no bigger than this. */
     private static final float HELD_OR_FRAMED_MAX = 3.0F;
-    private static final Set<Integer> SCALED = new HashSet<>();
 
     private FishLook() {
     }
 
-    public static void onPre(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof AbstractFish fish)) {
+    /** 1.21.11 line: a fish's grown size and mouth, kept in its render state (the event that draws it sees no entity). */
+    private static final net.minecraft.util.context.ContextKey<float[]> GROWN = new net.minecraft.util.context.ContextKey<>(
+            HandsOnFishing.id("fish_grown"));
+    /** 1.21.11 line: an item render state that knows the size its stack is drawn at ({@code mixin.client}). */
+    public interface Weighed {
+        void handsonFishing$scale(float scale);
+
+        float handsonFishing$scale();
+    }
+
+    /** A mounted fish's scale, for Aquaculture's mount renderer. */
+    public static final net.minecraft.util.context.ContextKey<Float> MOUNT_SCALE = new net.minecraft.util.context.ContextKey<>(
+            HandsOnFishing.id("mount_scale"));
+
+    public static void extract(net.minecraft.world.entity.LivingEntity entity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        state.setRenderData(GROWN, null);
+        if (!(entity instanceof AbstractFish fish)) {
             return;
         }
         float scale = FishSizes.of(fish.getId(), fish.level().getGameTime());
         if (scale != 1.0F) {
             // Grown about its mouth, so the mouth stays on the hook however big the body behind it.
-            Vec3 mouth = LiveFish.mouth(fish, event.getPartialTick()).subtract(fish.getPosition(event.getPartialTick()));
-            event.getPoseStack().pushPose();
-            event.getPoseStack().translate(mouth.x, mouth.y, mouth.z);
-            event.getPoseStack().scale(scale, scale, scale);
-            event.getPoseStack().translate(-mouth.x, -mouth.y, -mouth.z);
-            SCALED.add(fish.getId());
+            Vec3 mouth = LiveFish.mouth(fish, state.partialTick).subtract(fish.getPosition(state.partialTick));
+            state.setRenderData(GROWN, new float[] {(float) mouth.x, (float) mouth.y, (float) mouth.z, scale});
         }
     }
 
-    /**
-     * Whether an entity drawn bigger than its box (a fish at a hook by its weight, a weighed fish's item on the ground) is in view by
-     * its grown body: its box grown by its scale, seen from as far as a box that size would be.
-     */
+    public static void onPre(RenderLivingEvent.Pre<?, ?, ?> event) {
+        float[] grown = event.getRenderState().getRenderData(GROWN);
+        if (grown == null) {
+            return;
+        }
+        event.getPoseStack().pushPose();
+        event.getPoseStack().translate(grown[0], grown[1], grown[2]);
+        event.getPoseStack().scale(grown[3], grown[3], grown[3]);
+        event.getPoseStack().translate(-grown[0], -grown[1], -grown[2]);
+    }
+
     public static boolean grownInView(Entity entity, Frustum frustum, double x, double y, double z) {
         float scale = 1.0F;
         if (entity instanceof AbstractFish fish) {
@@ -71,21 +88,21 @@ public final class FishLook {
         if (scale <= 1.0F) {
             return false;
         }
-        AABB box = entity.getBoundingBoxForCulling();
+        AABB box = entity.getBoundingBox();
         AABB grown = box.inflate(Math.max(box.getXsize(), box.getYsize()) * scale);
         double seen = grown.getSize() * 64.0D * Entity.getViewScale();
         return entity.distanceToSqr(x, y, z) < seen * seen && frustum.isVisible(grown);
     }
 
-    public static void onPost(RenderLivingEvent.Post<?, ?> event) {
-        if (SCALED.remove(event.getEntity().getId())) {
+    public static void onPost(RenderLivingEvent.Post<?, ?, ?> event) {
+        if (event.getRenderState().getRenderData(GROWN) != null) {
             event.getPoseStack().popPose();
         }
     }
 
     /** The scale a fish on Aquaculture's mount is drawn at: its item's weight, as in an item frame. */
     public static float mountScale(FishMountEntity mount) {
-        return itemScale(mount.getDisplayedItem(), ItemDisplayContext.FIXED);
+        return itemScale(mount.getItem(), ItemDisplayContext.FIXED);
     }
 
     /** The scale a stack is drawn at in this place: its weight's, slots and the GUI left as they are. */

@@ -45,16 +45,17 @@ public final class LateLines {
     }
 
     @SubscribeEvent
-    public static void onStage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            if (count > 0) {
-                // Recorded last frame and never drawn: this setup has no late stage.
-                stageCame = false;
-                count = 0;
-            }
-            return;
+    public static void onSky(RenderLevelStageEvent.AfterSky event) {
+        if (count > 0) {
+            // Recorded last frame and never drawn: this setup has no late stage.
+            stageCame = false;
+            count = 0;
         }
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || count == 0) {
+    }
+
+    @SubscribeEvent
+    public static void onParticles(RenderLevelStageEvent.AfterParticles event) {
+        if (count == 0) {
             return;
         }
         VertexConsumer out = OWN.getBuffer(FishingRenderTypes.LINE);
@@ -99,6 +100,11 @@ public final class LateLines {
         }
 
         @Override
+        public VertexConsumer setColor(int argb) {
+            return setColor(argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF, argb >>> 24);
+        }
+
+        @Override
         public VertexConsumer setUv(float u, float v) {
             return this;
         }
@@ -118,6 +124,11 @@ public final class LateLines {
 
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(float width) {
             return this;
         }
     }

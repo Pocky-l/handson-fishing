@@ -86,7 +86,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
     static final EntityDataAccessor<CompoundTag> DATA_LAUNCH = SynchedEntityData.defineId(TackleEntity.class,
-            EntityDataSerializers.COMPOUND_TAG);
+            com.pockyl.handson_fishing.registry.FishingEntities.COMPOUND_TAG);
     static final EntityDataAccessor<Byte> DATA_FLAGS = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
     static final EntityDataAccessor<Float> DATA_TENSION = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.FLOAT);
     /** How far the float leans toward the line, 0 upright to 1 (a snag, a fish's pull). */
@@ -139,7 +139,6 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     public TackleEntity(EntityType<? extends TackleEntity> type, Level level) {
         super(type, level);
-        noCulling = true;
     }
 
     /** Sets where a client's cues for the tackle's events go. */
@@ -153,7 +152,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         tackle.setAngler(player, rod);
         tackle.windUp = tackle.baseWindUp();
         Vec3 start = Cast.start(player);
-        tackle.moveTo(start.x, start.y, start.z, player.getYRot(), 0.0F);
+        tackle.snapTo(start.x, start.y, start.z, player.getYRot(), 0.0F);
         player.level().addFreshEntity(tackle);
         return tackle;
     }
@@ -162,7 +161,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     public static TackleEntity placed(Player player, ItemStack rod, Vec3 at, TackleState state) {
         TackleEntity tackle = new TackleEntity(FishingEntities.TACKLE.get(), player.level());
         tackle.setAngler(player, rod);
-        tackle.moveTo(at.x, at.y, at.z, player.getYRot(), 0.0F);
+        tackle.snapTo(at.x, at.y, at.z, player.getYRot(), 0.0F);
         tackle.state = state;
         tackle.entityData.set(DATA_STATE, (byte) state.ordinal());
         player.level().addFreshEntity(tackle);
@@ -198,12 +197,12 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     // ---- What both sides read ----
 
     public TackleState state() {
-        return level().isClientSide ? TackleState.byId(entityData.get(DATA_STATE)) : state;
+        return level().isClientSide() ? TackleState.byId(entityData.get(DATA_STATE)) : state;
     }
 
     @Nullable
     public Player angler() {
-        if (level().isClientSide && (angler == null || angler.isRemoved())) {
+        if (level().isClientSide() && (angler == null || angler.isRemoved())) {
             angler = level().getEntity(anglerEntity) instanceof Player player ? player : null;
         }
         return angler;
@@ -258,7 +257,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     /** The tick of this entity the flight began on this side, -1 while it is on the rod. */
     public int launchTick() {
-        return level().isClientSide ? track.launchTick : flight == null ? -1 : tickCount - flight.age();
+        return level().isClientSide() ? track.launchTick : flight == null ? -1 : tickCount - flight.age();
     }
 
     /** The cast's flight; null on the rod. */
@@ -407,7 +406,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         }
         if (now.biting()) {
             // A fish at the bait is hooked by a pull whenever it comes: while it nibbles as while it takes.
-            return level().isClientSide || onLine.strike(player);
+            return level().isClientSide() || onLine.strike(player);
         }
         return now == TackleState.LIFT;
     }
@@ -443,14 +442,14 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     @Override
     public void tick() {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (reelTicks > 0) {
                 reelTicks--;
             }
             track.tick(this);
             return;
         }
-        if (!AnglerLink.keeps(this, angler()) || getY() < level().getMinBuildHeight() - 64) {
+        if (!AnglerLink.keeps(this, angler()) || getY() < level().getMinY() - 64) {
             if (!isRemoved()) {
                 discard();
             }
@@ -520,15 +519,34 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     // ---- Entity plumbing ----
 
-    /** The server's place each tick: kept as the target a client glides to, never jumped to. */
+    /**
+     * The server's place each tick: kept as the target a client glides to, never jumped to. 1.21.11: positions from the server go
+     * through an interpolation handler; ours hands them to the track.
+     */
+    private final net.minecraft.world.entity.InterpolationHandler toTrack = new net.minecraft.world.entity.InterpolationHandler(this) {
+        @Override
+        public void interpolateTo(Vec3 pos, float yRot, float xRot) {
+            track.target(pos.x, pos.y, pos.z);
+            setRot(yRot, xRot);
+        }
+
+        @Override
+        public void interpolate() {
+        }
+    };
+
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        track.target(x, y, z);
-        setRot(yRot, xRot);
+    public net.minecraft.world.entity.InterpolationHandler getInterpolation() {
+        return level().isClientSide() ? toTrack : null;
     }
 
     @Override
-    public void lerpMotion(double x, double y, double z) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
+    public void lerpMotion(Vec3 motion) {
         // The client never moves the tackle by a speed.
     }
 
@@ -601,12 +619,12 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     /** Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. */
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && onLine != null && onLine.fish != null) {
+        if (!level().isClientSide() && onLine != null && onLine.fish != null) {
             onLine.fish.release(position(), 0.3D, angler(), fishScale());
             onLine.fish = null;
         }
         Player holder = angler();
-        if (!level().isClientSide && reason.shouldDestroy() && holder != null) {
+        if (!level().isClientSide() && reason.shouldDestroy() && holder != null) {
             // The time the line was out: the pace of the fishing, for /angler query.
             AnglerProgress.of(holder).addFishingTicks(tickCount);
         }
@@ -630,16 +648,16 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) {
+    public boolean canTeleport(Level from, Level to) {
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
         // Never saved: the cast ends with the world.
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
     }
 }

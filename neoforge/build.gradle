@@ -101,3 +101,9 @@ publishMods {
     displayName = "${mod_name} ${mod_version}+${minecraft_version} (NeoForge)"
     modLoaders.add('neoforge')
 }
+
+// NeoForge reads a mod's pack as a data pack too; on 1.21.11 a data pack below format 82 needs supported_formats, which a
+// resource pack above 64 refuses. A mod's pack without a pack.mcmeta fits every format on NeoForge.
+tasks.named('processResources', ProcessResources) {
+    exclude 'pack.mcmeta'
+}

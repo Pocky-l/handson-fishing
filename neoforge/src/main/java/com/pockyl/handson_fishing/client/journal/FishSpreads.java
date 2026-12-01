@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -241,7 +241,7 @@ final class FishSpreads {
             case 3 -> new ItemStack(Items.IRON_INGOT);
             case 4 -> new ItemStack(Items.DIAMOND);
             default -> {
-                Item neptunium = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("aquaculture", "neptunium_ingot"));
+                Item neptunium = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("aquaculture", "neptunium_ingot"));
                 yield new ItemStack(neptunium == null || neptunium == Items.AIR ? Items.DIAMOND : neptunium);
             }
         };

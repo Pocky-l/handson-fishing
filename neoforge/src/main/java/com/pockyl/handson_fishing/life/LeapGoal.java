@@ -2,7 +2,7 @@ package com.pockyl.handson_fishing.life;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -156,7 +156,7 @@ final class LeapGoal extends Goal {
                 }
                 fish.setPos(launch.x, launch.y, launch.z);
                 Swim.glide(fish, kick, 180.0F);
-                fish.hasImpulse = true;
+                fish.needsSync = true;
                 Cues.leapOut(level, launch, surface, Swim.size(fish));
                 FishMind.of(fish).lastLeap = level.getGameTime();
                 phase = Phase.AIR;
@@ -168,7 +168,7 @@ final class LeapGoal extends Goal {
         }
         if (phase == Phase.AIR) {
             // Sent every tick while it flies, so the arc is drawn whole; the body follows the arc.
-            fish.hasImpulse = true;
+            fish.needsSync = true;
             FishMind.tilt(fish, Swim.pitchOf(fish.getDeltaMovement()));
             if (ticks > 3 && fish.isInWater()) {
                 double in = Swim.surface(level, fish.position(), 2);

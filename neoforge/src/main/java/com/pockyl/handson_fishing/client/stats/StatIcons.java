@@ -3,7 +3,7 @@ package com.pockyl.handson_fishing.client.stats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -22,24 +22,22 @@ public final class StatIcons {
     }
 
     public static void draw(GuiGraphics graphics, Stat stat, int x, int y) {
-        graphics.blit(x, y, 0, SIZE, SIZE, sprite(stat));
-    }
-
-    @SuppressWarnings("removal")
-    private static TextureAtlasSprite sprite(Stat stat) {
-        Minecraft minecraft = Minecraft.getInstance();
         if (stat == Stat.TROPHY) {
-            return minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.fromNamespaceAndPath("minecraft", "item/pufferfish"));
+            TextureAtlasSprite pufferfish = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS)
+                    .getSprite(Identifier.fromNamespaceAndPath("minecraft", "item/pufferfish"));
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pufferfish, x, y, SIZE, SIZE, -1);
+            return;
         }
-        return minecraft.getMobEffectTextures().get(effect(stat));
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Gui.getMobEffectSprite(effect(stat)),
+                x, y, SIZE, SIZE);
     }
 
     private static Holder<MobEffect> effect(Stat stat) {
         return switch (stat) {
-            case STRENGTH -> MobEffects.DAMAGE_BOOST;
-            case DRAG -> MobEffects.DAMAGE_RESISTANCE;
-            case RETRIEVE -> MobEffects.DIG_SPEED;
-            case CAST -> MobEffects.MOVEMENT_SPEED;
+            case STRENGTH -> MobEffects.STRENGTH;
+            case DRAG -> MobEffects.RESISTANCE;
+            case RETRIEVE -> MobEffects.HASTE;
+            case CAST -> MobEffects.SPEED;
             case SENSITIVITY -> MobEffects.NIGHT_VISION;
             case STEALTH -> MobEffects.INVISIBILITY;
             case COMFORT -> MobEffects.REGENERATION;

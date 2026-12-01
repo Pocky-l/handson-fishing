@@ -1,46 +1,17 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.rod.RodParts;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 
-/**
- * What replaces a rod item's model: the rod composed of what the stack carries, as it is held or cast. Put in place of the
- * baked model itself, so a resource pack that remodels these rods changes nothing here; packs can still change our part models.
- */
-final class RodModel extends BakedModelWrapper<BakedModel> {
-    private final ItemOverrides overrides;
-
-    /** {@code plain}: the item's look with nothing known of the stack (the bare blank, a retired rod as phase 1 showed it). */
-    RodModel(RodLibrary library, BakedModel plain) {
-        super(plain);
-        this.overrides = new ItemOverrides() {
-            @Override
-            public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity,
-                    int seed) {
-                RodParts parts = RodParts.of(stack);
-                if (parts == null) {
-                    return originalModel;
-                }
-                ComposedRod rod = library.composed(new RodLibrary.Look(parts.material(), parts.reel(), parts.line(),
-                        isCast(stack, entity)));
-                return rod != null ? rod : originalModel;
-            }
-        };
-    }
-
-    @Override
-    public ItemOverrides getOverrides() {
-        return overrides;
+/** 1.21.11 line: vanilla's "cast" rule for a rod being drawn (the 1.21.1 line's model wrapper is {@link RodItemModel} here). */
+final class RodModel {
+    private RodModel() {
     }
 
     /**

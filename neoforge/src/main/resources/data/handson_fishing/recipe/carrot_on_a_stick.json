@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "handson_fishing:rod"
-    },
-    {
-      "tag": "c:strings"
-    },
-    {
-      "item": "minecraft:carrot"
-    }
+    "handson_fishing:rod",
+    "#c:strings",
+    "minecraft:carrot"
   ],
   "result": {
     "id": "minecraft:carrot_on_a_stick"

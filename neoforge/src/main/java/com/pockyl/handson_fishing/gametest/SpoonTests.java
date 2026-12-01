@@ -1,14 +1,13 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -184,14 +183,14 @@ public final class SpoonTests {
                 "while a spoon is on, no float goes on");
         RodData.setLure(pole, spoon.copy());
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
         player.setItemInHand(InteractionHand.MAIN_HAND, pole);
         TackleEntity onPole = TackleEntity.placed(player, pole, helper.absoluteVec(new Vec3(1.5D, 2.0D, 3.5D)), TackleState.GROUND);
         check(helper, onPole.pole() && !onPole.spoon() && onPole.floats(), "a pole casts its float, never a spoon");
         onPole.discard();
         // A quill float is sensitive; a spoon on the same rod leaves the float's points out.
         ItemStack quilled = Anglers.rod(RodMaterial.WOODEN, true, false);
-        AquaFishingRodItem.getHandler(quilled).setStackInSlot(RodSlots.BOBBER, FishingItems.QUILL_FLOAT.get().getDefaultInstance());
+        RodTackle.of(quilled).setStackInSlot(RodSlots.BOBBER, FishingItems.QUILL_FLOAT.get().getDefaultInstance());
         int withFloat = TackleStats.of(quilled).get(Stat.SENSITIVITY);
         RodData.setLure(quilled, spoon.copy());
         int withSpoon = TackleStats.of(quilled).get(Stat.SENSITIVITY);
@@ -210,7 +209,7 @@ public final class SpoonTests {
     /** A mock angler on {@code x}, looking a little up, who casts {@code rod} with a click. */
     private static Player caster(GameTestHelper helper, double x, ItemStack rod) {
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-        player.moveTo(helper.absoluteVec(new Vec3(x, 2.0D, 1.5D)));
+        player.snapTo(helper.absoluteVec(new Vec3(x, 2.0D, 1.5D)));
         player.setXRot(-10.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);

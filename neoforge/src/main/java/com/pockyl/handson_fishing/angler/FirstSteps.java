@@ -2,7 +2,7 @@ package com.pockyl.handson_fishing.angler;
 
 import com.teammetallurgy.aquaculture.init.AquaItems;
 import com.pockyl.handson_fishing.HandsOnFishing;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class FirstSteps {
     public static final String CAST = "cast";
     public static final String FILLET = "fillet";
-    public static final ResourceLocation FIRST_ROD = ResourceLocation.fromNamespaceAndPath(HandsOnFishing.MOD_ID, "first_rod");
+    public static final Identifier FIRST_ROD = Identifier.fromNamespaceAndPath(HandsOnFishing.MOD_ID, "first_rod");
     /** After the recipe unlock toasts and the pickup sound, so the line is read on its own. */
     private static final int JOURNAL_HINT_DELAY = 20;
 

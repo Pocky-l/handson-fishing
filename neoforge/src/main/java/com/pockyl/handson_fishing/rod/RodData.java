@@ -38,6 +38,7 @@ public final class RodData {
 
     public static void setMaterial(ItemStack stack, RodMaterial material) {
         stack.set(FishingComponents.MATERIAL.get(), material.modelName());
+        BlankMaterials.apply(stack, material);
     }
 
     /** The reel on the rod, empty without one. */

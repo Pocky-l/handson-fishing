@@ -1,65 +1,40 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
-/** The quads of several part models put together as they are, by side, with their tint indices moved into the rod's. */
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import org.jetbrains.annotations.Nullable;
+
+/** The quads of several part models put together as they are, with their tint indices moved into the rod's. */
 final class QuadSet {
-    private static final Direction[] SIDES = Direction.values();
-
-    private final List<BakedQuad> general = new ArrayList<>();
-    @SuppressWarnings("unchecked")
-    private final List<BakedQuad>[] sided = new List[SIDES.length];
-
-    QuadSet() {
-        for (int i = 0; i < SIDES.length; i++) {
-            sided[i] = new ArrayList<>();
-        }
-    }
+    private final List<BakedQuad> all = new ArrayList<>();
 
     /** Adds every quad of {@code model}; {@code tint} maps the part's own tint indices to the rod's (-1: not tinted). */
-    QuadSet add(@Nullable BakedModel model, IntUnaryOperator tint) {
+    QuadSet add(@Nullable Part model, IntUnaryOperator tint) {
         if (model == null) {
             return this;
         }
-        RandomSource random = RandomSource.create(42L);
-        for (BakedQuad quad : model.getQuads(null, null, random)) {
-            general.add(retint(quad, tint));
-        }
-        for (Direction side : SIDES) {
-            for (BakedQuad quad : model.getQuads(null, side, random)) {
-                sided[side.ordinal()].add(retint(quad, tint));
-            }
+        for (BakedQuad quad : model.quads()) {
+            all.add(retint(quad, tint));
         }
         return this;
     }
 
-    List<BakedQuad> get(@Nullable Direction side) {
-        return side == null ? general : sided[side.ordinal()];
-    }
-
-    /** Every quad, whatever its side. */
+    /** Every quad. */
     List<BakedQuad> all() {
-        List<BakedQuad> all = new ArrayList<>(general);
-        for (List<BakedQuad> quads : sided) {
-            all.addAll(quads);
-        }
         return all;
     }
 
     private static BakedQuad retint(BakedQuad quad, IntUnaryOperator tint) {
-        int index = quad.isTinted() ? tint.applyAsInt(quad.getTintIndex()) : -1;
-        if (index == quad.getTintIndex()) {
+        int index = quad.isTinted() ? tint.applyAsInt(quad.tintIndex()) : -1;
+        if (index == quad.tintIndex()) {
             return quad;
         }
-        return new BakedQuad(quad.getVertices(), index, quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
+        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), quad.packedUV0(), quad.packedUV1(),
+                quad.packedUV2(), quad.packedUV3(), index, quad.direction(), quad.sprite(), quad.shade(), quad.lightEmission(),
+                quad.bakedNormals(), quad.bakedColors(), quad.hasAmbientOcclusion());
     }
 
     /** A part that is not dyed: whatever tint its model asks for is dropped. */

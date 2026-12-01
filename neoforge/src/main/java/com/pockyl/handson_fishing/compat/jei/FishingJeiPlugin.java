@@ -7,7 +7,7 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -19,10 +19,10 @@ import com.pockyl.handson_fishing.rod.RetiredRods;
  */
 @JeiPlugin
 public final class FishingJeiPlugin implements IModPlugin {
-    private static final ResourceLocation ID = HandsOnFishing.id("jei");
+    private static final Identifier ID = HandsOnFishing.id("jei");
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return ID;
     }
 

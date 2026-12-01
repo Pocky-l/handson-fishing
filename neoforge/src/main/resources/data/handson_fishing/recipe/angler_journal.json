@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "minecraft:book",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:angler_journal"

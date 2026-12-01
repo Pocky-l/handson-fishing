@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Hands--On%20Fishing-F16436"></a>
-  <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing/files"><img alt="Minecraft 1.21.1" src="https://img.shields.io/badge/Minecraft-1.21.1-62B47A"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing/files"><img alt="Minecraft 1.21.11" src="https://img.shields.io/badge/Minecraft-1.21.11-62B47A"></a>
   <a href="https://neoforged.net"><img alt="NeoForge" src="https://img.shields.io/badge/Loader-NeoForge-D7742F"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture"><img alt="An addon for Aquaculture 2" src="https://img.shields.io/badge/Addon%20for-Aquaculture%202-2F7FA6"></a>
   <a href="https://discord.gg/mGkPKccJEf"><img alt="Discord: Pocky's Kitchen" src="https://img.shields.io/badge/Discord-Pocky's%20Kitchen-5865F2?logo=discord&logoColor=white"></a>
@@ -81,11 +81,11 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
 
-Minecraft 1.21.1 with [NeoForge](https://neoforged.net) only: Aquaculture 2 has no Fabric build.
+Minecraft 1.21.11 with [NeoForge](https://neoforged.net) only: Aquaculture 2 has no Fabric build.
 
 ## Installation
 
-1. Minecraft 1.21.1 with [NeoForge](https://neoforged.net).
+1. Minecraft 1.21.11 with [NeoForge](https://neoforged.net).
 2. [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture),
    [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) and this mod in the `mods` folder of the server and
    the client.

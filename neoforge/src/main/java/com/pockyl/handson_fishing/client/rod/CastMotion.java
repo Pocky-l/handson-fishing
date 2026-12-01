@@ -544,7 +544,7 @@ public final class CastMotion {
     public static Vector3f[] castLine(TackleEntity bobber, Vector3f from, Vector3f to, int steps) {
         Vector3f span = new Vector3f(to).sub(from);
         Vector3f[] points = new Vector3f[steps + 1];
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
         TackleView view = TackleView.of(bobber);
         float taut = view.tension(partialTick);
         float hum = taut > HUM_FROM ? (taut - HUM_FROM) / (1.0F - HUM_FROM) * HUM

@@ -1,5 +1,7 @@
 package com.pockyl.handson_fishing.client.journal;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -158,7 +160,7 @@ public final class AnglerJournal implements BookSource {
             ItemStack stack = inventory.getItem(slot);
             if (stack.is(FishingItems.ROD.get())) {
                 blank = true;
-                if (!AquaFishingRodItem.getHandler(stack).getStackInSlot(RodSlots.LINE).isEmpty()) {
+                if (!RodTackle.of(stack).getStackInSlot(RodSlots.LINE).isEmpty()) {
                     return null;
                 }
             }

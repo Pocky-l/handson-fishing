@@ -1,21 +1,30 @@
 package com.pockyl.handson_fishing.client.rod;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
-/** The line's render type: flat coloured quads lit by the world's light, seen from both sides, as vanilla's leads. */
-final class FishingRenderTypes extends RenderType {
-    static final RenderType LINE = create("handson_fishing_line", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS, 256,
-            false, false, CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LEASH_SHADER)
-                    .setTextureState(NO_TEXTURE)
-                    .setCullState(NO_CULL)
-                    .setLightmapState(LIGHTMAP)
-                    .createCompositeState(false));
+import com.pockyl.handson_fishing.HandsOnFishing;
 
-    private FishingRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean crumbling, boolean sort,
-            Runnable setup, Runnable clear) {
-        super(name, format, mode, bufferSize, crumbling, sort, setup, clear);
+/**
+ * The line's render type: flat coloured quads lit by the world's light, seen from both sides, as vanilla's leads. 1.21.11 line:
+ * vanilla's lead pipeline, drawn as quads instead of its strip.
+ */
+public final class FishingRenderTypes {
+    static final RenderPipeline LINE_PIPELINE = RenderPipelines.LEASH.toBuilder()
+            .withLocation(HandsOnFishing.id("pipeline/line"))
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS)
+            .build();
+    static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.builder(LINE_PIPELINE).useLightmap().createRenderSetup());
+
+    private FishingRenderTypes() {
+    }
+
+    public static void registerPipelines(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(LINE_PIPELINE);
     }
 }

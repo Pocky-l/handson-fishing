@@ -3,23 +3,19 @@ package com.pockyl.handson_fishing.gametest;
 import jdk.jfr.Recording;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.life.Attention;
@@ -63,19 +59,41 @@ public final class FishBench {
     private FishBench() {
     }
 
-    @GameTestGenerator
-    public static List<TestFunction> bench() {
-        String count = System.getenv("HANDSON_FISHING_BENCH");
-        if (count == null || count.isBlank()) {
-            return List.of();
+    /** 1.21.11 line: the bench's test, registered by {@link FishingGameTests} only while {@link #fishCount} is above 0. */
+    static final GameTest SPEC = new GameTest() {
+        @Override
+        public String template() {
+            return "empty";
         }
-        int fish = Integer.parseInt(count.trim());
-        int ticks = WARM + WINDOW * SIDES.length + 100;
-        return List.of(new TestFunction("fish_bench", "fishbench.lake", HandsOnFishing.MOD_ID + ":empty", ticks, 0L, true,
-                helper -> run(helper, fish)));
+
+        @Override
+        public int timeoutTicks() {
+            return WARM + WINDOW * SIDES.length + 100;
+        }
+
+        @Override
+        public String batch() {
+            return "fishbench.lake";
+        }
+
+        @Override
+        public boolean required() {
+            return true;
+        }
+
+        @Override
+        public Class<? extends java.lang.annotation.Annotation> annotationType() {
+            return GameTest.class;
+        }
+    };
+
+    /** The bench's fish from {@code HANDSON_FISHING_BENCH}; 0 when it is not asked for. */
+    static int fishCount() {
+        String count = System.getenv("HANDSON_FISHING_BENCH");
+        return count == null || count.isBlank() ? 0 : Integer.parseInt(count.trim());
     }
 
-    private static void run(GameTestHelper helper, int count) {
+    static void run(GameTestHelper helper, int count) {
         if (!listening) {
             listening = true;
             NeoForge.EVENT_BUS.addListener(FishBench::onTickStart);
@@ -92,7 +110,7 @@ public final class FishBench {
         List<AbstractFish> fish = stock(level, corner, count);
         ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
         double middle = SIZE / 2.0D;
-        player.teleportTo(level, corner.getX() + middle, corner.getY() + DEEP + 1.0D, corner.getZ() + middle, 0.0F, 20.0F);
+        player.teleportTo(level, corner.getX() + middle, corner.getY() + DEEP + 1.0D, corner.getZ() + middle, java.util.Set.of(), 0.0F, 20.0F, true);
 
         List<String> lines = new ArrayList<>();
         Map<Boolean, List<Long>> all = Map.of(false, new ArrayList<>(), true, new ArrayList<>());
@@ -214,7 +232,7 @@ public final class FishBench {
         while (fish.size() < count) {
             boolean school = random.nextInt(4) != 0;
             String kind = school ? SCHOOLS[random.nextInt(SCHOOLS.length)] : LONERS[random.nextInt(LONERS.length)];
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("aquaculture", kind));
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("aquaculture", kind));
             double x = 3.0D + random.nextDouble() * (SIZE - 6.0D);
             double z = 3.0D + random.nextDouble() * (SIZE - 6.0D);
             if (Math.abs(x - SIZE / 2.0D) < 3.0D && Math.abs(z - SIZE / 2.0D) < 3.0D) {
@@ -222,10 +240,10 @@ public final class FishBench {
             }
             int many = school ? 4 + random.nextInt(3) : 1;
             for (int i = 0; i < many && fish.size() < count; i++) {
-                if (!(type.create(level) instanceof AbstractFish one)) {
+                if (!(type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED) instanceof AbstractFish one)) {
                     break;
                 }
-                one.moveTo(corner.getX() + x + random.nextDouble() * 2.0D - 1.0D, corner.getY() + 1.0D + random.nextDouble() * 2.5D,
+                one.snapTo(corner.getX() + x + random.nextDouble() * 2.0D - 1.0D, corner.getY() + 1.0D + random.nextDouble() * 2.5D,
                         corner.getZ() + z + random.nextDouble() * 2.0D - 1.0D, random.nextFloat() * 360.0F, 0.0F);
                 one.setPersistenceRequired();
                 level.addFreshEntity(one);

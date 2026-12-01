@@ -7,9 +7,7 @@
     "#  "
   ],
   "key": {
-    "#": {
-      "tag": "c:rods/wooden"
-    }
+    "#": "#c:rods/wooden"
   },
   "result": {
     "id": "handson_fishing:rod"

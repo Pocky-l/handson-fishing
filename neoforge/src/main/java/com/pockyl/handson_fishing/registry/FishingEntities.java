@@ -26,7 +26,24 @@ public final class FishingEntities {
                     .clientTrackingRange(4)
                     .updateInterval(1)
                     .setShouldReceiveVelocityUpdates(false)
-                    .build(HandsOnFishing.id("tackle").toString()));
+                    .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, HandsOnFishing.id("tackle"))));
+
+    /**
+     * 1.21.11 line: a compound tag synced with an entity (vanilla's serializer for it is gone): the tackle's launch.
+     */
+    private static final DeferredRegister<net.minecraft.network.syncher.EntityDataSerializer<?>> SERIALIZERS = DeferredRegister.create(
+            net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, HandsOnFishing.MOD_ID);
+    public static final net.minecraft.network.syncher.EntityDataSerializer<net.minecraft.nbt.CompoundTag> COMPOUND_TAG =
+            net.minecraft.network.syncher.EntityDataSerializer.forValueType(net.minecraft.network.codec.ByteBufCodecs.TRUSTED_COMPOUND_TAG);
+
+    static {
+        SERIALIZERS.register("compound_tag", () -> COMPOUND_TAG);
+    }
+
+    public static void register(net.neoforged.bus.api.IEventBus modBus) {
+        ENTITY_TYPES.register(modBus);
+        SERIALIZERS.register(modBus);
+    }
 
     private FishingEntities() {
     }

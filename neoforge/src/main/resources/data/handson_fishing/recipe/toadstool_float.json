@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    {
-      "item": "minecraft:red_mushroom"
-    },
-    {
-      "tag": "c:strings"
-    }
+    "minecraft:red_mushroom",
+    "#c:strings"
   ],
   "result": {
     "id": "handson_fishing:toadstool_float"

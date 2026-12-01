@@ -16,6 +16,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.look.RodLayout;
+import com.pockyl.handson_fishing.rod.RodParts;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
@@ -87,7 +88,7 @@ final class RodBend {
             return last != null ? new Vector3f(last) : new Vector3f(GUIDES_SIDE);
         }
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 at = tackle.getPosition(partialTick).subtract(camera.getPosition());
+        Vec3 at = tackle.getPosition(partialTick).subtract(camera.position());
         Vector3f inView = Hanging.worldToView(camera).transform(new Vector3f((float) at.x, (float) at.y, (float) at.z));
         Vector3f way = toModel.transformPosition(inView).sub(RodLayout.TIP[0], RodLayout.TIP[1], RodLayout.TIP[2]);
         way.y = 0.0F;
@@ -156,19 +157,18 @@ final class RodBend {
         Matrix4f matrix = pose.last().pose();
         Matrix3f normals = pose.last().normal();
         Corner[] c = {new Corner(), new Corner(), new Corner(), new Corner()};
+        RodParts parts = RodParts.of(stack);
         for (BakedQuad quad : quads) {
-            int colour = quad.isTinted() ? Minecraft.getInstance().getItemColors().getColor(stack, quad.getTintIndex()) : -1;
+            int colour = quad.isTinted() && parts != null ? parts.tint(quad.tintIndex()) : -1;
             float r = (colour >> 16 & 255) / 255.0F;
             float g = (colour >> 8 & 255) / 255.0F;
             float b = (colour & 255) / 255.0F;
-            int[] data = quad.getVertices();
-            int stride = data.length / 4;
             float top = -Float.MAX_VALUE;
             for (int v = 0; v < 4; v++) {
-                c[v].read(data, v * stride);
+                c[v].read(quad, v);
                 top = Math.max(top, c[v].y);
             }
-            Vector3f face = quad.getDirection().step();
+            Vector3f face = new Vector3f(quad.direction().getUnitVec3f());
             if (top <= BASE_Y || face.y != 0.0F) {
                 emit(out, matrix, normals, c[0], c[1], c[2], c[3], face, r, g, b, light, overlay);
                 continue;
@@ -220,14 +220,15 @@ final class RodBend {
         float v;
         int light;
 
-        /** Reads the corner at {@code offset} of a quad in the block format (position, colour, uv, light, normal). */
-        void read(int[] data, int offset) {
-            x = Float.intBitsToFloat(data[offset]) * 16.0F;
-            y = Float.intBitsToFloat(data[offset + 1]) * 16.0F;
-            z = Float.intBitsToFloat(data[offset + 2]) * 16.0F;
-            u = Float.intBitsToFloat(data[offset + 4]);
-            v = Float.intBitsToFloat(data[offset + 5]);
-            light = data[offset + 6];
+        /** Reads corner {@code index} of a quad: its place in pixels, its texture point, its own light. */
+        void read(BakedQuad quad, int index) {
+            x = quad.position(index).x() * 16.0F;
+            y = quad.position(index).y() * 16.0F;
+            z = quad.position(index).z() * 16.0F;
+            u = net.minecraft.client.model.geom.builders.UVPair.unpackU(quad.packedUV(index));
+            v = net.minecraft.client.model.geom.builders.UVPair.unpackV(quad.packedUV(index));
+            int emission = quad.lightEmission();
+            light = emission << 4 | emission << 20;
         }
 
         void lerp(Corner from, Corner to, float t) {

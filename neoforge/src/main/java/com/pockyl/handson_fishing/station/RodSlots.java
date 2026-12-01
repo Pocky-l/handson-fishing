@@ -1,8 +1,9 @@
 package com.pockyl.handson_fishing.station;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import com.pockyl.diegesis.api.state.SlotStorage;
 import com.pockyl.handson_fishing.registry.FishingItems;
@@ -120,8 +121,8 @@ public final class RodSlots {
                 return handler().getSlotLimit(index);
             }
 
-            private ItemStackHandler handler() {
-                return AquaFishingRodItem.getHandler(rod);
+            private RodTackle handler() {
+                return RodTackle.of(rod);
             }
         };
     }
@@ -131,7 +132,7 @@ public final class RodSlots {
      * hook and bobber on the line, bait on the hook; none of the three while a lure takes the line's end.
      */
     public static boolean carrierOn(ItemStack rod, int index) {
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        RodTackle tackle = RodTackle.of(rod);
         if (index != LINE && RodData.hasLure(rod)) {
             return false;
         }

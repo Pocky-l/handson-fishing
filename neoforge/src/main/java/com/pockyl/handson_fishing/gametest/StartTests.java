@@ -1,14 +1,14 @@
 package com.pockyl.handson_fishing.gametest;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
+
 import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -16,8 +16,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
@@ -62,12 +60,12 @@ public final class StartTests {
         Player player = Anglers.onBank(helper, false);
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, new ItemStack(line));
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
+        RodTackle.of(rod).setStackInSlot(RodSlots.LINE, new ItemStack(line));
+        RodTackle.of(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
-        InteractionResultHolder<ItemStack> cast = rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        net.minecraft.world.InteractionResult cast = rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         TackleEntity tackle = AnglerLink.of(player);
-        check(helper, cast.getResult().consumesAction() && tackle != null, "a rod of wood and string casts: " + cast.getResult());
+        check(helper, cast.consumesAction() && tackle != null, "a rod of wood and string casts: " + cast);
         tackle.discard();
         helper.succeed();
     }
@@ -92,10 +90,10 @@ public final class StartTests {
     }
 
     private static void woodAndString(GameTestHelper helper, String recipe, Item result, boolean book) {
-        Optional<? extends Recipe<?>> found = helper.getLevel().getRecipeManager().byKey(ResourceLocation.tryParse(recipe)).map(holder -> holder.value());
-        check(helper, found.isPresent() && found.get().getResultItem(helper.getLevel().registryAccess()).is(result), "no recipe " + recipe);
-        for (Ingredient ingredient : found.get().getIngredients()) {
-            for (ItemStack option : ingredient.getItems()) {
+        Optional<? extends Recipe<?>> found = Anglers.recipe(helper, Identifier.tryParse(recipe));
+        check(helper, found.isPresent() && Anglers.result(helper, found.get()).is(result), "no recipe " + recipe);
+        for (Ingredient ingredient : Anglers.ingredients(found.get())) {
+            for (ItemStack option : Anglers.options(ingredient)) {
                 boolean allowed = book && option.is(Items.BOOK) || WOOD_AND_STRING.stream().anyMatch(option::is);
                 check(helper, allowed, recipe + " needs " + option.getItem() + ", not wood or string");
             }

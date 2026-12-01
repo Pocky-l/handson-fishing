@@ -39,7 +39,7 @@ import com.pockyl.handson_fishing.life.LifeCommand;
 public final class HandsOnFishingForge {
     public HandsOnFishingForge(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         HandsOnFishing.init(ModList.get()::isLoaded, FMLPaths.CONFIGDIR.get());
-        FishingEntities.ENTITY_TYPES.register(modBus);
+        FishingEntities.register(modBus);
         FishingComponents.register(modBus);
         FishingItems.register(modBus);
         FishingSounds.register(modBus);
@@ -70,7 +70,8 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener(FishLife::onLeave);
         NeoForge.EVENT_BUS.addListener(FishLife::onLevelTick);
         NeoForge.EVENT_BUS.addListener(LifeCommand::onRegister);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
+        com.pockyl.handson_fishing.gametest.FishingGameTests.register(modBus);
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             FishingClient.init(modBus);
         }
     }
