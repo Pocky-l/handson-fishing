@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0+1.21.11] - Unreleased
+## [1.0.0+1.21.11] - 2026-12-02
 ### Added
 - Initial release for Minecraft 1.21.11 (NeoForge). An addon for Aquaculture 2 (2.8.10 or newer), which it requires.
 - Build your own rod: craft a Rod Blank, then Shift + right click with it and put on the reel, line, hook, float and bait piece by piece.
