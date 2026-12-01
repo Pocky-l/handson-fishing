@@ -69,13 +69,16 @@ public final class Attention {
         return on;
     }
 
-    /** Whether the fish considers new goals this tick (the goal selector's full tick); its running goals go on either way. */
+    /**
+     * Whether the fish considers new goals this tick (the goal selector's full tick); its running goals go on either way. Counted by the
+     * fish's own ticks, as vanilla picks a mob's full ticks: by the server's, a fish whose count is off by an odd number never thinks.
+     */
     public static boolean thinks(AbstractFish fish) {
         if (!on || !FishMind.has(fish) || !(fish.level() instanceof ServerLevel level)) {
             return true;
         }
         int every = tier(fish).every;
-        return every <= 2 || (level.getServer().getTickCount() + fish.getId()) % every == 0;
+        return every <= 2 || (fish.tickCount + fish.getId()) % every == 0;
     }
 
     /**
@@ -89,7 +92,7 @@ public final class Attention {
             return false;
         }
         int whole = tier(fish).whole;
-        if (whole <= 1 || (level.getServer().getTickCount() + fish.getId()) % whole == 0) {
+        if (whole <= 1 || (fish.tickCount + fish.getId()) % whole == 0) {
             return false;
         }
         Vec3 way = fish.getDeltaMovement();
@@ -130,7 +133,7 @@ public final class Attention {
             return true;
         }
         Tier tier = tier(fish);
-        return tier == Tier.NEAR || tier == Tier.SEEN && (level.getServer().getTickCount() + fish.getId()) % 4 == 0;
+        return tier == Tier.NEAR || tier == Tier.SEEN && (fish.tickCount + fish.getId()) % 4 == 0;
     }
 
     /**
