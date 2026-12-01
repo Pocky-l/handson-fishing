@@ -1,0 +1,296 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/oxidized_copper",
+    "t": "handson_fishing:item/rod/reel/oxidized_copper"
+  },
+  "elements": [
+    {
+      "name": "plate_l",
+      "from": [
+        6,
+        7,
+        1
+      ],
+      "to": [
+        6,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "plate_r",
+      "from": [
+        10,
+        7,
+        1
+      ],
+      "to": [
+        10,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            3.5,
+            0,
+            6.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            0,
+            6.5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "pillar_front",
+      "from": [
+        6,
+        9.5,
+        1
+      ],
+      "to": [
+        10,
+        10.5,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            3.5,
+            6,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            3.5,
+            8.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            9,
+            3.5,
+            11,
+            4
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            11.5,
+            3.5,
+            13.5,
+            4
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "pillar_bottom",
+      "from": [
+        6,
+        7,
+        3.5
+      ],
+      "to": [
+        10,
+        7.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            3.5,
+            16,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            2,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            6,
+            4.5,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            5,
+            6,
+            7,
+            6.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "pillar_top",
+      "from": [
+        6,
+        9.5,
+        6.5
+      ],
+      "to": [
+        10,
+        10.5,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.5,
+            6,
+            9.5,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            10,
+            6,
+            12,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            12.5,
+            6,
+            14.5,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            0,
+            7,
+            2,
+            7.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "reel_foot",
+      "from": [
+        6.97,
+        8.97,
+        5.97
+      ],
+      "to": [
+        9.03,
+        11.03,
+        8.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.5,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            7,
+            5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            4,
+            7,
+            5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            5.5,
+            7,
+            6.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            7,
+            7,
+            8,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

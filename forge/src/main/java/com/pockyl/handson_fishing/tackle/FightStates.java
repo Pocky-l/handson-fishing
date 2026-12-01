@@ -1,0 +1,390 @@
+package com.pockyl.handson_fishing.tackle;
+
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.rod.TackleStats;
+
+/**
+ * The catch on the line: the fight in the water (runs and rests, pumped in, the line out holding the fish, a tired fish at the
+ * top), then the lift out of it to the angler, the catch hung up to be looked at and taken off the hook.
+ */
+final class FightStates {
+    /** A reel's line: a running fish turns back before it takes more than this. */
+    static final double MAX_LINE = Cast.REEL_LINE;
+    /** How close (blocks, level) a tired fish comes to the angler before it shows at the surface. */
+    static final double LAND_REACH = 3.5D;
+    /** A tired fish this near the bank on the angler's side is in as far as it comes: it is lifted out from any distance. */
+    static final double BANK_NEAR = 2.0D;
+    /** Ticks a hooked fish stays on before it can be landed, and ticks it thrashes at the surface before one more turn lifts it. */
+    private static final int MIN_HOOKED = 10;
+    private static final int MIN_SURFACE = 8;
+    /** Share of the way a hooked fish's speed turns to what it wants each tick. */
+    private static final double FISH_INERTIA = 0.2D;
+    /** The same while it shakes its head: it whips about. */
+    private static final double SHAKE_INERTIA = 0.5D;
+    /** Blocks a tick a head shake throws the fish across the line. */
+    private static final double SHAKE_DART = 0.06D;
+    /** Share of the reel's pull a full line takes away (the crank turns heavy), and the share left while the fish shakes. */
+    private static final double REEL_LOAD = 0.35D;
+    private static final double SHAKE_STALL = 0.3D;
+    /** How fast a fish that got away bolts off. */
+    private static final double ESCAPE_SPEED = 0.6D;
+    /**
+     * Junk on the hook: blocks over the bottom the float is drawn down to (the leader and the junk lying under it), and how fast
+     * it sinks a tick (it comes up twice as fast).
+     */
+    static final double SINK_OVER = TackleEntity.JUNK_SINK_OVER;
+    private static final double SINK_SPEED = 0.03D;
+    /** How high the catch swings on its way out of the water. */
+    private static final double LIFT_ARC = 0.8D;
+    /** Where it hangs: blocks ahead of the eyes, level, and how far under them. */
+    private static final double SHOW_AHEAD = 1.0D;
+    private static final double SHOW_RAISE = -0.3D;
+
+    private FightStates() {
+    }
+
+    /**
+     * The fish is on: it runs and rests ({@link FishFight}) while the angler reels; the line out holds it, the drag slipping only at
+     * the top of a pull; tired and near, it comes up and thrashes, and one more turn lifts it out. A hooked fish is never lost.
+     */
+    static final class Fight implements TackleState.Behaviour {
+        private float heading;
+        private int hookedTicks;
+        private int surfaceTicks;
+        private boolean surfaced;
+        private Vec3 fishSpeed = Vec3.ZERO;
+        /** Blocks of line out to the fish (level, from the angler): it gets no further unless the drag slips. */
+        private double lineLength;
+        /** The reel's retrieve against a plain one's. */
+        private double retrieve;
+        /** How far under its rest junk has drawn the float. */
+        private double sunk;
+
+        @Override
+        public void enter(TackleEntity tackle) {
+            Player angler = tackle.angler();
+            heading = angler == null ? tackle.randomSource().nextFloat() * Mth.TWO_PI : tackle.onLine.awayFrom(angler);
+            hookedTicks = 0;
+            surfaceTicks = 0;
+            surfaced = false;
+            fishSpeed = Vec3.ZERO;
+            sunk = 0.0D;
+            lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, tackle.onLine.catchAt().subtract(angler.position()).horizontalDistance() + 0.5D);
+            retrieve = TackleStats.of(tackle.onLine.landedWith).retrieve();
+        }
+
+        @Override
+        public void tick(TackleEntity tackle) {
+            Player angler = tackle.angler();
+            FishFight fight = tackle.onLine.fight;
+            if (angler == null || fight == null) {
+                tackle.discard();
+                return;
+            }
+            hookedTicks++;
+            boolean reeling = tackle.reelTicks > 0;
+            if (tackle.onLine.fish != null && !tackle.onLine.fish.alive()) {
+                // Gone from the line (killed, or gone from the world): the only way a hooked fish is lost.
+                tackle.level().broadcastEntityEvent(tackle, TackleEntity.GONE_EVENT);
+                tackle.onLine.restart();
+                return;
+            }
+            fight.tick(reeling, tackle.randomSource());
+            if (fight.shookNow()) {
+                tackle.level().broadcastEntityEvent(tackle, TackleEntity.SHAKE_EVENT);
+            }
+            if (fight.escape() != null && Config.loseFish()) {
+                escape(tackle, angler, fight.escape());
+                return;
+            }
+            swim(tackle, angler, fight, reeling);
+            tackle.setTension(fight.tension());
+            byte flags = (byte) ((fight.running() ? TackleEntity.RUNNING : 0) | (tackle.onLine.fish != null ? TackleEntity.HOLDS : 0)
+                    | (fight.slipping() ? TackleEntity.SLIPPING : 0) | (fight.locked() ? TackleEntity.LOCKED : 0)
+                    | (surfaced ? TackleEntity.SURFACED : 0) | (tackle.flag(TackleEntity.REELING) ? TackleEntity.REELING : 0)
+                    | (fight.tear() >= FishFight.FORCE_WARN ? TackleEntity.TEARING : 0));
+            tackle.setFlags(flags);
+            if (!surfaced && fight.tired() && hookedTicks >= MIN_HOOKED && nearAngler(tackle, angler)) {
+                surfaced = true;
+                surfaceTicks = 0;
+            } else if (surfaced && ++surfaceTicks >= MIN_SURFACE && reeling) {
+                tackle.to(TackleState.LIFT);
+            }
+        }
+
+        /**
+         * The fish swims: away while it runs, a little while it rests, in toward the angler (head first, the hook in its mouth) while
+         * the line comes in. It runs deep, rests mid-water, comes up as it is reeled and thrashes at the top when tired. The float
+         * follows it on the line over it. Without a live fish (junk, a test's catch) the float itself is moved.
+         */
+        private void swim(TackleEntity tackle, Player angler, FishFight fight, boolean reeling) {
+            boolean pole = tackle.pole();
+            Vec3 at = tackle.onLine.catchAt();
+            Vec3 anchor = pole ? Cast.poleTip(angler) : angler.position();
+            Vec3 toward = new Vec3(anchor.x - at.x, 0.0D, anchor.z - at.z);
+            double distance = toward.length();
+            toward = distance > 1.0E-4D ? toward.scale(1.0D / distance) : Vec3.ZERO;
+            double vx = 0.0D;
+            double vz = 0.0D;
+            boolean gains = reeling && !fight.locked();
+            if (fight.running()) {
+                heading += (float) tackle.randomSource().triangle(0.0D, 0.08D);
+                double speed = fight.runSpeed();
+                if (gains) {
+                    // The reel's pull holds it back.
+                    speed *= 0.5D;
+                }
+                vx = Mth.cos(heading) * speed;
+                vz = Mth.sin(heading) * speed;
+                if (!pole && distance > MAX_LINE) {
+                    fight.endRun();
+                    heading = tackle.onLine.awayFrom(angler) + Mth.PI;
+                }
+            } else if (surfaced) {
+                // Thrashing at the top: it turns about and pulls a little.
+                heading += (float) tackle.randomSource().triangle(0.0D, 0.8D);
+                vx = Mth.cos(heading) * 0.015D;
+                vz = Mth.sin(heading) * 0.015D;
+            } else if (distance < (pole ? Cast.POLE_LINE + 1.0D : MAX_LINE)) {
+                // On the hook a fish never gives in: it panics and swims away from the angler in a zigzag, always pulling, harder
+                // while fresh. The reel gains on it only by what its pull leaves.
+                double away = Mth.atan2(-toward.z, -toward.x) + Mth.sin(hookedTicks * 0.12F) * 0.6D;
+                heading = (float) away;
+                double resist = (pole ? WaterStates.POLE_PULL : WaterStates.REEL_PULL) * fight.resist();
+                vx = Math.cos(away) * resist;
+                vz = Math.sin(away) * resist;
+            }
+            if (fight.shaking() && !surfaced) {
+                // A head shake: it whips side to side across the line.
+                heading += (float) tackle.randomSource().triangle(0.0D, 0.9D);
+                double side = Mth.sin(hookedTicks * 1.7F) * SHAKE_DART;
+                vx += -toward.z * side;
+                vz += toward.x * side;
+            }
+            if (gains && !surfaced && distance > 1.0D) {
+                // The reel turns heavier as the line tightens, and stalls while the fish shakes its head.
+                double load = (1.0D - REEL_LOAD * fight.tension()) * (fight.shaking() ? SHAKE_STALL : 1.0D);
+                double pull = (pole ? WaterStates.POLE_PULL : WaterStates.REEL_PULL * retrieve) * fight.gain() * load;
+                vx += toward.x * pull;
+                vz += toward.z * pull;
+            }
+            if (!pole) {
+                // The line out holds the fish: while the reel is not turned no line is given, and only the drag slipping lets it
+                // take more. Reeled in, the line out shortens with it.
+                double outward = -(vx * toward.x + vz * toward.z);
+                double room = fight.slipping() ? Double.MAX_VALUE : Math.max(0.0D, lineLength - distance);
+                if (outward > room) {
+                    vx += toward.x * (outward - room);
+                    vz += toward.z * (outward - room);
+                    if (fight.running()) {
+                        // Held on the line, a running fish turns about and pulls across.
+                        heading += (float) tackle.randomSource().triangle(0.0D, 0.6D);
+                    }
+                }
+            }
+            LiveFish fish = tackle.onLine.fish;
+            double middle = fish != null ? at.y + fish.entity().getBbHeight() * 0.5D : tackle.getY();
+            if (!WaterSurface.open(tackle.level(), at.x + vx * 2.0D, middle, at.z + vz * 2.0D)) {
+                // The bank or a block: the fish turns along it, the line brings it no further.
+                if (fight.running()) {
+                    heading += Mth.HALF_PI * (tackle.randomSource().nextBoolean() ? 1.0F : -1.0F);
+                }
+                vx = 0.0D;
+                vz = 0.0D;
+            }
+            if (fish != null) {
+                swimFish(tackle, angler, fish, fight, reeling, at, new Vec3(vx, 0.0D, vz));
+                holdOnLine(tackle, angler, fight, gains);
+                return;
+            }
+            // Dead weight (junk) or a fish with nothing to show: the float is what the line draws, a little under while it runs.
+            double offset = fight.running() ? -0.12D : -0.02D;
+            if (fight.power() <= 0) {
+                // Junk is heavy: it lies on the bottom and draws the float down to just over it, dragged along the bottom as it is
+                // reeled; by the bank it comes up under the float for the lift.
+                double want = surfaced ? -0.05D : Math.min(-0.15D, sinkDepth(tackle));
+                sunk += Mth.clamp(want - sunk, -SINK_SPEED, SINK_SPEED * 2.0D);
+                offset = sunk;
+            }
+            tackle.water.tick(tackle, new Vec3(vx, 0.0D, vz), 1.0D, offset);
+            holdOnLine(tackle, angler, fight, gains);
+            if (fight.running() || reeling) {
+                tackle.setYRot((float) (Mth.atan2(vx, vz) * Mth.RAD_TO_DEG));
+            }
+        }
+
+        private void swimFish(TackleEntity tackle, Player angler, LiveFish fish, FishFight fight, boolean reeling, Vec3 at, Vec3 flat) {
+            float height = fish.entity().getBbHeight();
+            double surface = WaterSurface.at(tackle.level(), at.add(0.0D, height + 0.2D, 0.0D));
+            if (Double.isNaN(surface)) {
+                surface = at.y + height;
+            }
+            double floor = WaterSurface.floor(tackle.level(), at.add(0.0D, height * 0.5D, 0.0D));
+            double depth;
+            if (surfaced) {
+                depth = height * 0.6D;
+            } else if (fight.running()) {
+                depth = height + 1.6D;
+            } else if (reeling) {
+                depth = height + 0.4D;
+            } else {
+                depth = height + 0.8D;
+            }
+            double targetY = Math.max(floor + 0.05D, surface - depth);
+            double vy = Mth.clamp((targetY - at.y) * 0.2D, -0.06D, 0.06D);
+            // It keeps its head away from the angler, pulling, and sways; reeled in, it is drawn back by the mouth, never spun about.
+            boolean whips = surfaced || fight.shaking();
+            float face = whips ? (float) (heading + Mth.sin(hookedTicks * 0.5F) * 0.8D) : heading;
+            // A fish has weight: it gathers way and loses it over a few ticks, never jumps from one way to another.
+            fishSpeed = fishSpeed.lerp(flat.add(0.0D, vy, 0.0D), fight.shaking() ? SHAKE_INERTIA : FISH_INERTIA);
+            fish.swimFacing(fishSpeed, (float) Math.cos(face), (float) Math.sin(face), surfaced ? 9.0F : whips ? 12.0F : 4.0F);
+            if (tackle.pole()) {
+                // The pole's line holds the fish: no further from the tip than the line and the float's drop.
+                Vec3 tip = Cast.poleTip(angler);
+                Vec3 out = fish.position().subtract(tip).multiply(1.0D, 0.0D, 1.0D);
+                double reach = Cast.POLE_LINE + tackle.depth();
+                if (out.length() > reach) {
+                    fish.shift(out.normalize().scale(reach - out.length()));
+                }
+            }
+            tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
+        }
+
+        /**
+         * The line out holds the catch where its own swimming would take it further (it keeps some way on): no further than the line,
+         * unless the drag slips and gives it more. Reeled in, the line out shortens with it.
+         */
+        private void holdOnLine(TackleEntity tackle, Player angler, FishFight fight, boolean gains) {
+            if (tackle.pole()) {
+                return;
+            }
+            Vec3 out = tackle.onLine.catchAt().subtract(angler.position()).multiply(1.0D, 0.0D, 1.0D);
+            double distance = out.length();
+            if (fight.slipping()) {
+                lineLength = Math.min(MAX_LINE, Math.max(lineLength, distance));
+            } else if (distance > lineLength && distance > 1.0E-4D) {
+                Vec3 back = out.scale((lineLength - distance) / distance);
+                LiveFish fish = tackle.onLine.fish;
+                if (fish != null) {
+                    fish.shift(back);
+                    tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
+                } else {
+                    // No fish to show (junk, dead weight): the float itself is what the line holds.
+                    tackle.setPos(tackle.getX() + back.x, tackle.getY(), tackle.getZ() + back.z);
+                }
+            } else if (gains) {
+                lineLength = Math.min(lineLength, Math.max(distance, 1.0D));
+            }
+        }
+
+        /**
+         * The fish got away by the angler's mistake: it bolts off free, the bait goes with it, and the empty float is back on the
+         * water. The first time, a hint says what went wrong.
+         */
+        private static void escape(TackleEntity tackle, Player angler, FishFight.Escape how) {
+            tackle.level().broadcastEntityEvent(tackle, how == FishFight.Escape.TORN ? TackleEntity.TORN_EVENT : TackleEntity.THROWN_EVENT);
+            Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
+            Hints.tell(angler, how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
+            tackle.onLine.restart(ESCAPE_SPEED);
+        }
+
+        /**
+         * How far under its rest the float sinks with junk on the hook: down to {@link #SINK_OVER} over the bottom, the junk lying on
+         * it; at the most the water allows.
+         */
+        private static double sinkDepth(TackleEntity tackle) {
+            double surface = WaterSurface.at(tackle.level(), tackle.position().add(0.0D, 0.3D, 0.0D));
+            if (Double.isNaN(surface)) {
+                return -0.02D;
+            }
+            double floor = WaterSurface.floor(tackle.level(), new Vec3(tackle.getX(), surface - 0.05D, tackle.getZ()));
+            return floor + SINK_OVER - (surface - TackleEntity.SIT);
+        }
+
+        /**
+         * Whether a tired fish is close enough to lift out: near the angler, on a pole's line, or brought in as far as the water lets
+         * it, the bank between it and the angler within {@link #BANK_NEAR}, however far back from the water the angler stands.
+         */
+        private static boolean nearAngler(TackleEntity tackle, Player angler) {
+            Vec3 at = tackle.onLine.catchAt();
+            double distance = at.subtract(angler.position()).horizontalDistance();
+            if (tackle.pole() || distance <= LAND_REACH) {
+                return true;
+            }
+            Vec3 step = new Vec3(angler.getX() - at.x, 0.0D, angler.getZ() - at.z).normalize();
+            for (double ahead = 0.5D; ahead <= BANK_NEAR; ahead += 0.5D) {
+                if (!WaterSurface.open(tackle.level(), at.x + step.x * ahead, tackle.getY(), at.z + step.z * ahead)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
+     * One more turn and the catch leaves the water: the live fish becomes the catch on the hook. It swings out on the line to
+     * just in front of the angler and hangs there, following where they look, while the free hand takes it off; then it is landed.
+     */
+    static final class Lift implements TackleState.Behaviour {
+        private int ticks;
+        private Vec3 from = Vec3.ZERO;
+
+        @Override
+        public void enter(TackleEntity tackle) {
+            ticks = 0;
+            // The line is in: the reel stops, whatever the hand still holds.
+            tackle.reelTicks = 0;
+            tackle.setFlags((byte) 0);
+            from = tackle.onLine.fish != null ? LiveFish.mouth(tackle.onLine.fish.entity(), 1.0F) : tackle.position();
+            tackle.onLine.liftFish();
+            tackle.setPos(from.x, from.y, from.z);
+        }
+
+        @Override
+        public void tick(TackleEntity tackle) {
+            Player angler = tackle.angler();
+            if (angler == null) {
+                tackle.discard();
+                return;
+            }
+            ticks++;
+            int swing = Catch.liftTicks(tackle.pole());
+            Vec3 to = showPoint(angler);
+            Vec3 now;
+            if (ticks <= swing) {
+                float t = (float) ticks / swing;
+                float eased = t * t * (3.0F - 2.0F * t);
+                now = from.lerp(to, eased).add(0.0D, Mth.sin(Mth.PI * t) * LIFT_ARC, 0.0D);
+                tackle.setTension(0.6F * (1.0F - t));
+            } else {
+                // Hanging: it trails the look a little, as a weight on a line does, and bobs gently.
+                float shown = ticks - swing;
+                now = tackle.position().lerp(to, 0.3D).add(0.0D, Mth.sin(shown * 0.25F) * 0.004D, 0.0D);
+            }
+            tackle.setPos(now.x, now.y, now.z);
+            if (ticks >= swing + tackle.hang() + Catch.UNHOOK) {
+                Landing.land(tackle, angler);
+            }
+        }
+
+        /** Ticks into the lift, for the tests. */
+        int ticks() {
+            return ticks;
+        }
+
+        /**
+         * Where the catch comes to hang while it is shown: about under the rod's tip, in front of the angler. A client hangs it from
+         * the tip it draws (its own swing); this is where the server keeps it, and where it lands from.
+         */
+        private static Vec3 showPoint(Player angler) {
+            Vec3 look = angler.getLookAngle().multiply(1.0D, 0.0D, 1.0D);
+            look = look.lengthSqr() < 1.0E-4D ? Vec3.ZERO : look.normalize();
+            return angler.getEyePosition().add(look.scale(SHOW_AHEAD)).add(0.0D, SHOW_RAISE, 0.0D);
+        }
+    }
+}

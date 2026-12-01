@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks",
+    "t": "handson_fishing:item/rod/hooks"
+  },
+  "elements": [
+    {
+      "name": "hook_nether_star",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4,
+            3,
+            7
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            3,
+            4,
+            5,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

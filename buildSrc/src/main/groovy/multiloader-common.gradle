@@ -1,4 +1,4 @@
-// Shared by common, forge and fabric: Java version, repositories, jar naming and contents.
+// Shared by common and forge: Java version, repositories, jar naming and contents.
 plugins {
     id 'java-library'
 }
@@ -36,7 +36,17 @@ repositories {
         )
         filter { includeGroup('org.parchmentmc.data') }
     }
-    // The fishing mods the stations are made for come from Modrinth.
+    // JEI's API, compile only: the retired rods are hidden from it.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared (JEI)'
+                url = 'https://maven.blamejared.com/'
+            }
+        }
+        filter { includeGroup('mezz.jei') }
+    }
+    // Aquaculture 2, the host, comes from Modrinth.
     exclusiveContent {
         forRepository {
             maven {

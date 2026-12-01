@@ -1,4 +1,4 @@
-// A loader project (forge, fabric): compiles the common sources and resources into its own jar and publishes it.
+// The loader project (forge): compiles the common sources and resources into its own jar and publishes it.
 plugins {
     id 'multiloader-common'
     id 'me.modmuss50.mod-publish-plugin'

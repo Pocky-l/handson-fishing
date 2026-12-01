@@ -1,0 +1,192 @@
+package com.pockyl.handson_fishing.client.journal;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+import com.pockyl.diegesis.api.client.book.PageCanvas;
+
+/**
+ * The journal's drawings in ink: dots a paper pixel square, so every line sits on the paper's own grid as a pen sketch would.
+ * Paths are dotted, arrows end in two short strokes, small pictures (a mouse, a key, a step's number) are pixel patterns.
+ */
+final class Ink {
+    /** The pen: the book's ink. Soft: labels and faint marks. Water: what is pressed or moving. Gold: what is done. */
+    static final int PEN = 0xFF4A3418;
+    static final int SOFT = 0xFF7A5C3A;
+    static final int FAINT = 0xFFB8A27E;
+    static final int WATER = 0xFF3C7A8A;
+    static final int GOLD = 0xFFC08A1E;
+    static final int RULE = 0x505A3C18;
+    static final int GROOVE = 0x3A5A3C18;
+    static final int WELL = 0x285A3C18;
+    /** Where the ribbon hangs on a right page: headings at its height stay left of it. */
+    static final float RIBBON_LEFT = 60.0F;
+
+    /** A mouse seen from above: {@code l} and {@code r} are its buttons, coloured when pressed. */
+    private static final String[] MOUSE = {
+            "..#####..",
+            ".#ll#rr#.",
+            "#lll#rrr#",
+            "#lll#rrr#",
+            "#########",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            ".#.....#.",
+            "..#####.."};
+    /** The ring a step's number stands in. */
+    private static final String[] RING = {
+            "..#####..",
+            ".#.....#.",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            ".#.....#.",
+            "..#####.."};
+
+    private Ink() {
+    }
+
+    /** One dot of ink, on the paper's grid. */
+    static void dot(PageCanvas canvas, float x, float y, int colour) {
+        canvas.rect(Math.round(x), Math.round(y), 1.0F, 1.0F, colour, 2);
+    }
+
+    /**
+     * A dotted path from ({@code x0}, {@code y0}) to ({@code x1}, {@code y1}), bowed through the control point ({@code cx},
+     * {@code cy}); {@code shown} 0 to 1 draws only that much of it from the start, so a path can be drawn on as a thing moves.
+     */
+    static void path(PageCanvas canvas, float x0, float y0, float cx, float cy, float x1, float y1, float shown, int colour) {
+        int dots = Math.max(2, (int) (length(x0, y0, cx, cy, x1, y1) / 2.5F));
+        int last = Math.round(dots * Mth.clamp(shown, 0.0F, 1.0F));
+        for (int i = 0; i <= last; i++) {
+            float t = (float) i / dots;
+            dot(canvas, bezier(x0, cx, x1, t), bezier(y0, cy, y1, t), colour);
+        }
+    }
+
+    /** A dotted path ending in an arrow's head at ({@code x1}, {@code y1}). */
+    static void arrow(PageCanvas canvas, float x0, float y0, float cx, float cy, float x1, float y1, int colour) {
+        path(canvas, x0, y0, cx, cy, x1, y1, 1.0F, colour);
+        // The head follows the path's last direction: from the control point to the end.
+        head(canvas, x1, y1, x1 - cx, y1 - cy, colour);
+    }
+
+    /** An arrow's head at the tip, pointing along ({@code dx}, {@code dy}): two strokes of three dots swept back. */
+    static void head(PageCanvas canvas, float x, float y, float dx, float dy, int colour) {
+        float length = Mth.sqrt(dx * dx + dy * dy);
+        if (length <= 0.0F) {
+            return;
+        }
+        float ux = dx / length;
+        float uy = dy / length;
+        for (int side = -1; side <= 1; side += 2) {
+            float cos = Mth.cos(0.7F);
+            float sin = Mth.sin(0.7F) * side;
+            float bx = -(ux * cos - uy * sin);
+            float by = -(ux * sin + uy * cos);
+            for (int i = 0; i <= 3; i++) {
+                dot(canvas, x + bx * i, y + by * i, colour);
+            }
+        }
+    }
+
+    /** A mouse, {@code 9 x 11}: the right button ({@code right}) or the left one pressed, in water. */
+    static void mouse(PageCanvas canvas, float x, float y, boolean right, boolean pressed) {
+        int lit = pressed ? WATER : 0;
+        pattern(canvas, MOUSE, x, y, '#', PEN);
+        pattern(canvas, MOUSE, x, y, right ? 'r' : 'l', lit);
+    }
+
+    /** A key cap with its name, 8 high: returns its width. */
+    static float key(PageCanvas canvas, Component name, float x, float y) {
+        float scale = 0.45F;
+        float wide = canvas.measure(name, scale) + 5.0F;
+        canvas.outline(x, y, wide, 8.0F, PEN, 1);
+        canvas.rect(x + 1.0F, y + 6.0F, wide - 2.0F, 1.0F, FAINT, 1);
+        canvas.text(name, x + 2.5F, y + 1.6F, scale);
+        return wide;
+    }
+
+    /** A plus between two things to press together, 5 x 5. */
+    static void plus(PageCanvas canvas, float x, float y) {
+        canvas.rect(x + 2.0F, y, 1.0F, 5.0F, PEN, 1);
+        canvas.rect(x, y + 2.0F, 5.0F, 1.0F, PEN, 1);
+    }
+
+    /** A step's number in its ring, 9 x 9. */
+    static void number(PageCanvas canvas, int number, float x, float y) {
+        pattern(canvas, RING, x, y, '#', SOFT);
+        Component digit = Component.literal(String.valueOf(number));
+        float scale = 0.6F;
+        canvas.text(digit, x + (9.0F - canvas.measure(digit, scale)) / 2.0F + 0.3F, y + 1.9F, scale);
+    }
+
+    /**
+     * A heading from {@code x}, made smaller when it would run past {@code right}: a left page's title after the corner's icon, a
+     * right page's clear of the ribbon at its top right.
+     */
+    static void heading(PageCanvas canvas, Component text, float x, float right, float y, float scale) {
+        float wide = canvas.measure(text, scale);
+        float room = right - x;
+        float drawn = wide > room ? scale * room / wide : scale;
+        canvas.text(text, x, y + (scale - drawn) * 4.0F, drawn);
+    }
+
+    /** A right page's heading, left of the ribbon. */
+    static void rightHeading(PageCanvas canvas, Component text, float y, float scale) {
+        heading(canvas, text, canvas.left() + 3.0F, RIBBON_LEFT, y, scale);
+    }
+
+    /** A thin rule across a page, from {@code x} for {@code wide}. */
+    static void rule(PageCanvas canvas, float x, float y, float wide) {
+        canvas.rect(x, y, wide, 0.6F, RULE, 0);
+    }
+
+    /** A bar: its groove, its fill to {@code share} over it. */
+    static void bar(PageCanvas canvas, float x, float y, float wide, float share, int fill) {
+        canvas.rect(x, y, wide, 3.0F, GROOVE, 0);
+        float filled = wide * Mth.clamp(share, 0.0F, 1.0F);
+        if (filled > 0.0F) {
+            canvas.rect(x, y, filled, 3.0F, fill, 1);
+        }
+    }
+
+    /** The cells of {@code rows} marked {@code mark}, in {@code colour} (0 draws nothing), each run of a row as one rectangle. */
+    static void pattern(PageCanvas canvas, String[] rows, float x, float y, char mark, int colour) {
+        if (colour == 0) {
+            return;
+        }
+        for (int row = 0; row < rows.length; row++) {
+            String line = rows[row];
+            int from = -1;
+            for (int column = 0; column <= line.length(); column++) {
+                boolean on = column < line.length() && line.charAt(column) == mark;
+                if (on && from < 0) {
+                    from = column;
+                } else if (!on && from >= 0) {
+                    canvas.rect(x + from, y + row, column - from, 1.0F, colour, 2);
+                    from = -1;
+                }
+            }
+        }
+    }
+
+    /** Smooth in and out over 0 to 1. */
+    static float ease(float t) {
+        float clamped = Mth.clamp(t, 0.0F, 1.0F);
+        return clamped * clamped * (3.0F - 2.0F * clamped);
+    }
+
+    static float bezier(float a, float control, float b, float t) {
+        float u = 1.0F - t;
+        return u * u * a + 2.0F * u * t * control + t * t * b;
+    }
+
+    private static float length(float x0, float y0, float cx, float cy, float x1, float y1) {
+        return Mth.sqrt((cx - x0) * (cx - x0) + (cy - y0) * (cy - y0)) + Mth.sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
+    }
+}

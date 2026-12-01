@@ -1,0 +1,136 @@
+{
+  "loader": "forge:composite",
+  "children": {
+    "reel": {
+      "parent": "handson_fishing:item/rod/reel/prismarine"
+    },
+    "crank": {
+      "parent": "handson_fishing:item/rod/reel/prismarine_crank"
+    }
+  },
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/prismarine"
+  },
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        120,
+        0
+      ],
+      "translation": [
+        5.25,
+        -1.25,
+        -5.75
+      ],
+      "scale": [
+        1.85,
+        1.85,
+        1.85
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        1,
+        1,
+        3
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        4.5,
+        -3,
+        -1.5
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        2.5,
+        0,
+        -1
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        2.5,
+        0,
+        -1
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        2.5,
+        1.5,
+        2
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        2.5,
+        1.5,
+        2
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
+}

@@ -1,19 +1,79 @@
 package com.pockyl.handson_fishing.forge;
 
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 
+import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.HandsOnFishing;
-import com.pockyl.handson_fishing.client.HandsOnFishingClient;
+import com.pockyl.handson_fishing.tackle.FishByHand;
+import com.pockyl.handson_fishing.tackle.LeavingFish;
+import com.pockyl.handson_fishing.tackle.LiveFish;
+import com.pockyl.handson_fishing.tackle.TackleNetwork;
+import com.pockyl.handson_fishing.client.FishingClient;
+import com.pockyl.handson_fishing.loot.RetiredRodsLoot;
+import com.pockyl.handson_fishing.registry.FishingEntities;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.registry.FishingParticles;
+import com.pockyl.handson_fishing.registry.FishingSounds;
+import com.pockyl.handson_fishing.rod.AquaLineColor;
+import com.pockyl.handson_fishing.rod.RetiredRods;
+import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.station.RodStation;
+import com.pockyl.handson_fishing.station.JournalStation;
+import com.pockyl.handson_fishing.angler.AnglerCommand;
+import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.angler.Release;
+import com.pockyl.handson_fishing.angler.AnglerNetwork;
+import com.pockyl.handson_fishing.life.Feed;
+import com.pockyl.handson_fishing.life.FishLife;
+import com.pockyl.handson_fishing.life.LifeCommand;
 
 /** Forge entry point. */
 @Mod(HandsOnFishing.MOD_ID)
 public final class HandsOnFishingForge {
     public HandsOnFishingForge() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         HandsOnFishing.init(ModList.get()::isLoaded, FMLPaths.CONFIGDIR.get());
-        DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> HandsOnFishingClient::init);
+        FishingEntities.ENTITY_TYPES.register(modBus);
+        FishingItems.register(modBus);
+        FishingSounds.register(modBus);
+        FishingParticles.register(modBus);
+        Config.register();
+        MinecraftForge.EVENT_BUS.addListener(LiveFish::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(LiveFish::onDespawn);
+        RetiredRodsLoot.register(modBus);
+        modBus.addListener(RetiredRods::hideFromTabs);
+        AquaLineColor.register(modBus);
+        RodStation.register();
+        JournalStation.register();
+        AnglerNetwork.register();
+        TackleNetwork.register();
+        MinecraftForge.EVENT_BUS.addListener(AnglerNetwork::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(AnglerNetwork::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(AnglerCommand::onRegister);
+        MinecraftForge.EVENT_BUS.addListener(Release::onUse);
+        MinecraftForge.EVENT_BUS.addListener(RodItem::onUse);
+        MinecraftForge.EVENT_BUS.addListener(Hints::onTick);
+        MinecraftForge.EVENT_BUS.addListener(FirstSteps::onCrafted);
+        MinecraftForge.EVENT_BUS.addListener(FirstSteps::onAdvancement);
+        MinecraftForge.EVENT_BUS.addListener(FishByHand::onAttack);
+        MinecraftForge.EVENT_BUS.addListener(FishByHand::onDrops);
+        MinecraftForge.EVENT_BUS.addListener(FishByHand::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        MinecraftForge.EVENT_BUS.addListener(FishLife::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(Feed::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(FishLife::onLeave);
+        MinecraftForge.EVENT_BUS.addListener(FishLife::onLevelTick);
+        MinecraftForge.EVENT_BUS.addListener(LifeCommand::onRegister);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            FishingClient.init(modBus);
+        }
     }
 }

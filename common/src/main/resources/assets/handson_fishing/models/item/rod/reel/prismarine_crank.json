@@ -1,0 +1,188 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/prismarine",
+    "t": "handson_fishing:item/rod/reel/prismarine"
+  },
+  "elements": [
+    {
+      "name": "crank_hub",
+      "from": [
+        5.92,
+        9.52,
+        3.52
+      ],
+      "to": [
+        9.38,
+        10.48,
+        4.48
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            3.5,
+            14.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            15,
+            3.5,
+            15.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            0.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            1,
+            5,
+            1.5,
+            5.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_arm",
+      "from": [
+        5.5,
+        9.5,
+        1.5
+      ],
+      "to": [
+        6,
+        10.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            5,
+            2.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            3,
+            5,
+            4.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            5.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            5,
+            7.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            5,
+            8.5,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            9,
+            5,
+            9.5,
+            6.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_knob",
+      "from": [
+        4.5,
+        9.5,
+        1.5
+      ],
+      "to": [
+        5.5,
+        10.5,
+        2.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            5,
+            10.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            11,
+            5,
+            11.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            12,
+            5,
+            12.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            13,
+            5,
+            13.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            14,
+            5,
+            14.5,
+            5.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

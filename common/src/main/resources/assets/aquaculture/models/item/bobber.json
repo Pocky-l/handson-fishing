@@ -1,0 +1,335 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "particle": "handson_fishing:item/aquaculture/bobber",
+    "t": "handson_fishing:item/aquaculture/bobber",
+    "d": "handson_fishing:item/aquaculture/bobber_dye"
+  },
+  "elements": [
+    {
+      "name": "float_cap",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            5,
+            3,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "float_body",
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            9,
+            2,
+            12,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            6,
+            2,
+            9,
+            4
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            2,
+            6,
+            4
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            4,
+            5,
+            7,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "float_antenna_dye",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            0,
+            14,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            13,
+            2,
+            14,
+            3
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            15,
+            0,
+            16,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            15,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            15,
+            2,
+            16,
+            3
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "float_cap_dye",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            12,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            9,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            6,
+            1
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            3,
+            8
+          ],
+          "texture": "#d",
+          "tintindex": 0
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "translation": [
+        1,
+        4,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "translation": [
+        1,
+        4,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "gui": {
+      "rotation": [
+        20,
+        -35,
+        0
+      ],
+      "translation": [
+        0,
+        3.5,
+        0
+      ],
+      "scale": [
+        2.2,
+        2.2,
+        2.2
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    }
+  }
+}

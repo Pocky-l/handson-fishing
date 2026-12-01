@@ -1,0 +1,194 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/prismarine",
+    "t": "handson_fishing:item/rod/reel/prismarine"
+  },
+  "elements": [
+    {
+      "name": "shell_l",
+      "from": [
+        6.5,
+        7,
+        1
+      ],
+      "to": [
+        6.5,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            0,
+            0,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "shell_r",
+      "from": [
+        9.5,
+        7,
+        1
+      ],
+      "to": [
+        9.5,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6.5,
+            0,
+            3.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            0,
+            6.5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "hinge",
+      "from": [
+        6.5,
+        9.5,
+        6
+      ],
+      "to": [
+        9.5,
+        10.5,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            3.5,
+            1.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            2,
+            3.5,
+            3.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            4,
+            3.5,
+            5.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            6,
+            3.5,
+            7.5,
+            4
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "reel_foot",
+      "from": [
+        6.97,
+        8.97,
+        5.97
+      ],
+      "to": [
+        9.03,
+        11.03,
+        8.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            3.5,
+            9,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            8,
+            3.5,
+            9,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            9.5,
+            3.5,
+            10.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            9.5,
+            3.5,
+            10.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            11,
+            3.5,
+            12,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12.5,
+            3.5,
+            13.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks",
+    "t": "handson_fishing:item/rod/hooks"
+  },
+  "elements": [
+    {
+      "name": "hook_double",
+      "from": [
+        6.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            4,
+            10,
+            7
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            10,
+            4,
+            13,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

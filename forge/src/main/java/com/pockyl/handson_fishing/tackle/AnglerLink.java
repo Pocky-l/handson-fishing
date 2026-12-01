@@ -1,0 +1,128 @@
+package com.pockyl.handson_fishing.tackle;
+
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.rod.RodParts;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Who has which tackle out, on each side: the server's tackles by their angler, and a client's by the angler each was cast by.
+ * This is what tells the rod, the hands and the hand curves that a line is out; vanilla's {@code player.fishing} is never set,
+ * so no other mod takes our tackle for a hook. It is also the one place a cast ends because of its angler: the rod it was cast
+ * from out of the hands, the angler too far, in another dimension, dead or gone.
+ */
+public final class AnglerLink {
+    /** Vanilla's reach of a line: further from the angler than this, the cast ends. */
+    private static final double MAX_DISTANCE = 32.0D;
+
+    private static final Map<UUID, TackleEntity> SERVER = new HashMap<>();
+    private static final Map<UUID, TackleEntity> CLIENT = new HashMap<>();
+
+    private AnglerLink() {
+    }
+
+    /** The tackle {@code player} has out on their side, or null. */
+    @Nullable
+    public static TackleEntity of(@Nullable Player player) {
+        if (player == null) {
+            return null;
+        }
+        TackleEntity tackle = map(player.level().isClientSide).get(player.getUUID());
+        if (tackle == null || tackle.isRemoved() || tackle.level() != player.level()) {
+            return null;
+        }
+        return tackle;
+    }
+
+    /** Whether {@code player} has a line out. */
+    public static boolean fishing(@Nullable Player player) {
+        return of(player) != null;
+    }
+
+    /** Every tackle a client knows, for its looks and cues. */
+    public static List<TackleEntity> clientTackles() {
+        return new ArrayList<>(CLIENT.values());
+    }
+
+    /** The server's tackle that leads {@code fish} (to the bait or on the hook), or null. */
+    @Nullable
+    public static TackleEntity leading(Entity fish) {
+        for (TackleEntity tackle : SERVER.values()) {
+            if (!tackle.isRemoved() && tackle.level() == fish.level() && tackle.fishId() == fish.getId()) {
+                return tackle;
+            }
+        }
+        return null;
+    }
+
+    static void link(TackleEntity tackle, UUID angler) {
+        TackleEntity before = map(tackle.level().isClientSide).put(angler, tackle);
+        if (before != null && before != tackle && !before.level().isClientSide && !before.isRemoved()) {
+            // One line per angler: a second cast takes the first back.
+            before.discard();
+        }
+    }
+
+    static void unlink(TackleEntity tackle, @Nullable UUID angler) {
+        if (angler != null) {
+            map(tackle.level().isClientSide).remove(angler, tackle);
+        }
+    }
+
+    /** A client left its world: none of its tackles is out any more. */
+    public static void clearClient() {
+        CLIENT.clear();
+    }
+
+    /**
+     * Whether the cast may go on for {@code angler}; ends it (discarded) when not. Out of the water with a catch on (the lift) the
+     * catch is theirs even with another item in hand.
+     */
+    static boolean keeps(TackleEntity tackle, @Nullable Player angler) {
+        boolean keeps = angler != null && !angler.isRemoved() && angler.isAlive() && angler.level() == tackle.level()
+                && tackle.distanceToSqr(angler) <= MAX_DISTANCE * MAX_DISTANCE
+                && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
+        if (!keeps && !tackle.isRemoved()) {
+            tackle.discard();
+        }
+        return keeps;
+    }
+
+    /**
+     * Whether {@code angler} still holds the rod the line was cast from: a rod with the same parts (another rod taken in hand takes
+     * the line in, as its own line is not the one out).
+     */
+    private static boolean holdsCastRod(Player angler, ItemStack cast) {
+        RodParts parts = RodParts.of(cast);
+        return parts != null && (parts.equals(RodParts.of(angler.getMainHandItem())) || parts.equals(RodParts.of(angler.getOffhandItem())));
+    }
+
+    /** The hand that holds one of our rods, the main hand first; null for none. */
+    @Nullable
+    public static InteractionHand rodHand(Player player) {
+        if (player.getMainHandItem().getItem() instanceof RodItem) {
+            return InteractionHand.MAIN_HAND;
+        }
+        return player.getOffhandItem().getItem() instanceof RodItem ? InteractionHand.OFF_HAND : null;
+    }
+
+    /** The rod in {@code player}'s hands, or empty. */
+    public static ItemStack rodInHand(Player player) {
+        InteractionHand hand = rodHand(player);
+        return hand == null ? ItemStack.EMPTY : player.getItemInHand(hand);
+    }
+
+    private static Map<UUID, TackleEntity> map(boolean client) {
+        return client ? CLIENT : SERVER;
+    }
+}

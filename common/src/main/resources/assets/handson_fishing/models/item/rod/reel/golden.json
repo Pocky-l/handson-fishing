@@ -1,0 +1,194 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/golden",
+    "t": "handson_fishing:item/rod/reel/golden"
+  },
+  "elements": [
+    {
+      "name": "plate_l",
+      "from": [
+        6.5,
+        7,
+        1.5
+      ],
+      "to": [
+        6.5,
+        13,
+        6.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "plate_r",
+      "from": [
+        9.5,
+        7,
+        1.5
+      ],
+      "to": [
+        9.5,
+        13,
+        6.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            0,
+            5.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            5.5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "pillar_bottom",
+      "from": [
+        6.5,
+        7,
+        3.5
+      ],
+      "to": [
+        9.5,
+        7.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            15.5,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            3.5,
+            1.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            2,
+            3.5,
+            3.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            4,
+            3.5,
+            5.5,
+            4
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "reel_foot",
+      "from": [
+        6.97,
+        8.97,
+        5.97
+      ],
+      "to": [
+        9.03,
+        11.03,
+        8.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            3.5,
+            7,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            3.5,
+            7,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            7.5,
+            3.5,
+            8.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            7.5,
+            3.5,
+            8.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            9,
+            3.5,
+            10,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            10.5,
+            3.5,
+            11.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

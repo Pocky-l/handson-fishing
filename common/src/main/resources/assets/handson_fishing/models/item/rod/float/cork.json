@@ -1,0 +1,439 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/cork",
+    "t": "handson_fishing:item/rod/float/cork",
+    "a0": "handson_fishing:item/rod/float/cork_light",
+    "a1": "handson_fishing:item/rod/float/cork_base",
+    "a2": "handson_fishing:item/rod/float/cork_shadow"
+  },
+  "elements": [
+    {
+      "name": "peg_top",
+      "from": [
+        7.5,
+        6,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1.5,
+            0,
+            2,
+            1
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            1.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0.5,
+            0,
+            1,
+            1
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            0,
+            3,
+            0.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "top",
+      "from": [
+        6,
+        5,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "barrel",
+      "from": [
+        5.5,
+        2,
+        5.5
+      ],
+      "to": [
+        10.5,
+        5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.5,
+            2.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            7.5,
+            2.5,
+            10,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            5,
+            2.5,
+            7.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            2.5,
+            2.5,
+            5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            10.5,
+            2.5,
+            13,
+            5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            13.5,
+            2.5,
+            16,
+            5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "bottom",
+      "from": [
+        6,
+        1,
+        6
+      ],
+      "to": [
+        10,
+        2,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5.5,
+            2,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            5.5,
+            8,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            5.5,
+            6,
+            6
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            2,
+            5.5,
+            4,
+            6
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            8.5,
+            5.5,
+            10.5,
+            7.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "peg_bottom",
+      "from": [
+        7.5,
+        0,
+        7.5
+      ],
+      "to": [
+        8.5,
+        1,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5.5,
+            11.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            12.5,
+            5.5,
+            13,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            5.5,
+            12.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            11.5,
+            5.5,
+            12,
+            6
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            13.5,
+            5.5,
+            14,
+            6
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "top_light",
+      "from": [
+        6,
+        5,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            7.5,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.5,
+            0,
+            7.5,
+            0.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "top_base",
+      "from": [
+        6,
+        5,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            0,
+            5.5,
+            0.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            9.5,
+            0,
+            11.5,
+            0.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            7.5,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            5.5,
+            0,
+            7.5,
+            0.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "top_shadow",
+      "from": [
+        6,
+        5,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            0,
+            5.5,
+            0.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            9.5,
+            0,
+            11.5,
+            0.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/copper_coil_light",
+    "a0": "handson_fishing:item/rod/reel/copper_coil_light",
+    "a1": "handson_fishing:item/rod/reel/copper_coil_base",
+    "a2": "handson_fishing:item/rod/reel/copper_coil_shadow"
+  },
+  "elements": [
+    {
+      "name": "coil_light",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            0,
+            8.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            10.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            11.5,
+            0,
+            13,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            13.5,
+            0,
+            15,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            3.5,
+            1.5,
+            5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "coil_base",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            0,
+            8.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            10.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            11.5,
+            0,
+            13,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            13.5,
+            0,
+            15,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            3.5,
+            1.5,
+            5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "down": {
+          "uv": [
+            2,
+            3.5,
+            3.5,
+            5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "coil_shadow",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            9,
+            0,
+            10.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            11.5,
+            0,
+            13,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "west": {
+          "uv": [
+            13.5,
+            0,
+            15,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "down": {
+          "uv": [
+            2,
+            3.5,
+            3.5,
+            5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

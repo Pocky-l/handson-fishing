@@ -1,0 +1,126 @@
+package com.pockyl.handson_fishing.client.rod;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import com.pockyl.handson_fishing.tackle.LiveFish;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * A caught fish drawn whole on the line: the model of the fish it is (vanilla's or Aquaculture's), hung by its mouth from the
+ * hook, head up, its side to the viewer, beating its tail. A stand-in entity of the catch's kind per bobber, never in the world:
+ * marked as in water, so every fish renderer draws it upright and swimming instead of lying on its side.
+ */
+final class HungFish {
+    private static final Map<Integer, Entity> FISH = new HashMap<>();
+
+    private HungFish() {
+    }
+
+    /**
+     * Draws the fish of {@code catchItem} hanging from {@code hook} (the pose's units, blocks) along {@code hangs} (unit, from the
+     * hook down the line), turned side on to {@code toViewer}, at {@code size} of its own; false when the catch has no fish to draw (junk, an unknown kind).
+     */
+    static boolean draw(int bobberId, Item catchItem, Level level, Vec3 world, PoseStack pose, MultiBufferSource buffers, int light,
+            Vec3 hook, Vector3f hangs, float size, Vec3 toViewer, float time, float partialTick) {
+        Entity fish = fish(bobberId, catchItem, level);
+        if (fish == null) {
+            return false;
+        }
+        EntityRenderer<? super Entity> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(fish);
+        if (renderer == null) {
+            return false;
+        }
+        // The fish's head points up the line; it faces across the view, so the viewer sees its side.
+        Vector3f upLine = new Vector3f(hangs).negate();
+        Vector3f across = new Vector3f((float) toViewer.z, 0.0F, (float) -toViewer.x);
+        if (across.lengthSquared() < 1.0E-6F) {
+            across.set(1.0F, 0.0F, 0.0F);
+        }
+        across.normalize();
+        float yaw = (float) (Mth.atan2(-across.x, across.z) * Mth.RAD_TO_DEG);
+        face(fish, yaw, world);
+        // Ticks drive the tail: twice as fast as it swims, a fish out of the water beats hard.
+        fish.tickCount = (int) (time * 2.0F);
+
+        Quaternionf hangUp = new Quaternionf().rotationTo(across, upLine);
+        Vector3f mouth = hangUp.transform(mouthOffset(fish, yaw));
+        pose.pushPose();
+        pose.translate(hook.x, hook.y, hook.z);
+        pose.scale(size, size, size);
+        pose.translate(-mouth.x, -mouth.y, -mouth.z);
+        pose.mulPose(hangUp);
+        renderer.render(fish, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
+        return true;
+    }
+
+    /** About how long the fish of bobber {@code bobberId} is, mouth to tail (blocks), as last drawn; a small fish's when unknown. */
+    static double length(int bobberId) {
+        Entity fish = FISH.get(bobberId);
+        return fish == null ? 0.35D : Math.max(0.25D, fish.getBbWidth() + 0.1D);
+    }
+
+    /** The stand-in is not needed any more: the catch landed, or the bobber has none. */
+    static void forget(int bobberId) {
+        FISH.remove(bobberId);
+    }
+
+    @Nullable
+    private static Entity fish(int bobberId, Item catchItem, Level level) {
+        Entity fish = FISH.get(bobberId);
+        if (fish != null && fish.level() == level && LiveFish.itemOf(fish).is(catchItem)) {
+            return fish;
+        }
+        if (FISH.size() > 16) {
+            FISH.clear();
+        }
+        EntityType<?> type = LiveFish.typeOf(catchItem).orElse(null);
+        fish = type == null ? null : type.create(level);
+        if (fish == null) {
+            FISH.remove(bobberId);
+            return null;
+        }
+        fish.wasTouchingWater = true;
+        FISH.put(bobberId, fish);
+        return fish;
+    }
+
+    /** The stand-in at the hook's place (for its light and level), facing {@code yaw}, still. */
+    private static void face(Entity fish, float yaw, Vec3 world) {
+        fish.setPos(world.x, world.y, world.z);
+        fish.xo = world.x;
+        fish.yo = world.y;
+        fish.zo = world.z;
+        fish.setYRot(yaw);
+        fish.yRotO = yaw;
+        fish.setXRot(0.0F);
+        fish.xRotO = 0.0F;
+        if (fish instanceof LivingEntity living) {
+            living.yBodyRot = yaw;
+            living.yBodyRotO = yaw;
+            living.yHeadRot = yaw;
+            living.yHeadRotO = yaw;
+        }
+    }
+
+    /** The mouth's place from the fish's own position, as {@link LiveFish#mouth} finds it on a live fish. */
+    private static Vector3f mouthOffset(Entity fish, float yaw) {
+        Vec3 mouth = LiveFish.mouth(fish, 1.0F).subtract(fish.position());
+        return new Vector3f((float) mouth.x, (float) mouth.y, (float) mouth.z);
+    }
+}

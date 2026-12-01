@@ -1,0 +1,135 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/neptunium_coil_light",
+    "a0": "handson_fishing:item/rod/reel/neptunium_coil_light",
+    "a1": "handson_fishing:item/rod/reel/neptunium_coil_base",
+    "a2": "handson_fishing:item/rod/reel/neptunium_coil_shadow"
+  },
+  "elements": [
+    {
+      "name": "coil_light",
+      "from": [
+        7,
+        12,
+        3
+      ],
+      "to": [
+        9,
+        13,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            2,
+            9,
+            2.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            12.5,
+            2,
+            13.5,
+            2.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "coil_base",
+      "from": [
+        7,
+        12,
+        3
+      ],
+      "to": [
+        9,
+        13,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            2,
+            9,
+            2.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            9.5,
+            2,
+            10.5,
+            2.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            11,
+            2,
+            12,
+            2.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            12.5,
+            2,
+            13.5,
+            2.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "coil_shadow",
+      "from": [
+        7,
+        12,
+        3
+      ],
+      "to": [
+        9,
+        13,
+        5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            9.5,
+            2,
+            10.5,
+            2.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            11,
+            2,
+            12,
+            2.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ plugins {
 
 legacyForge {
     version = "${minecraft_version}-${forge_version}"
+    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -55,6 +56,10 @@ configurations {
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
     devMods "com.pockyl.diegesis:forge:${diegesis_version}"
+    // Aquaculture 2, the host: required, so it is on every run (the game tests, the dev client).
+    modImplementation "maven.modrinth:aquaculture:${aquaculture_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 var syncDevMods = tasks.register('syncDevMods', Sync) {
@@ -83,6 +88,17 @@ var syncClientMods = tasks.register('syncClientMods', Sync) {
 }
 tasks.named('runClient') { dependsOn syncClientMods }
 
+// Refmaps translate the mixin targets to the SRG names Forge uses at runtime.
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+tasks.named('jar', Jar) {
+    // Forge 47 reads mixin configs from the manifest, not from mods.toml.
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
+}
+
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
             minecraft_version      : minecraft_version,
@@ -97,6 +113,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             mod_description        : mod_description,
             mod_url                : mod_url,
             diegesis_version_range : diegesis_version_range,
+            aquaculture_version_range : aquaculture_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

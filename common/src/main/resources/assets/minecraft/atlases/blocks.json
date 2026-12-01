@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "minecraft:entity/fish/pufferfish"
+    },
+    {
+      "type": "single",
+      "resource": "handson_fishing:entity/journal"
+    }
+  ]
+}

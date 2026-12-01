@@ -1,0 +1,74 @@
+{
+  "fishing.land": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.fishing_bobber.splash", "volume": 0.3, "pitch": 1.5}],
+    "subtitle": "subtitles.handson_fishing.fishing.land"
+  },
+  "fishing.nibble": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.fishing_bobber.splash", "volume": 0.15, "pitch": 1.9}],
+    "subtitle": "subtitles.handson_fishing.fishing.nibble"
+  },
+  "fishing.take": {
+    "sounds": [{"type": "event", "name": "minecraft:block.tripwire.attach", "volume": 0.45, "pitch": 0.75}],
+    "subtitle": "subtitles.handson_fishing.fishing.take"
+  },
+  "fishing.snag": {
+    "sounds": [{"type": "event", "name": "minecraft:block.tripwire.attach", "volume": 0.3, "pitch": 0.55}],
+    "subtitle": "subtitles.handson_fishing.fishing.snag"
+  },
+  "fishing.bait": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.slime.squish_small", "volume": 0.2, "pitch": 1.1}],
+    "subtitle": "subtitles.handson_fishing.fishing.bait"
+  },
+  "fishing.strike": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.player.attack.sweep", "volume": 0.25, "pitch": 1.6}],
+    "subtitle": "subtitles.handson_fishing.fishing.strike"
+  },
+  "fishing.drag": {
+    "sounds": [{"type": "event", "name": "minecraft:block.tripwire.click_on", "volume": 0.12, "pitch": 1.9}],
+    "subtitle": "subtitles.handson_fishing.fishing.drag"
+  },
+  "fishing.creak": {
+    "sounds": [{"type": "event", "name": "minecraft:block.bamboo.step", "volume": 0.3, "pitch": 1.0}],
+    "subtitle": "subtitles.handson_fishing.fishing.creak"
+  },
+  "fishing.thrash": {
+    "sounds": [{"type": "event", "name": "aquaculture:fish_flop", "volume": 0.45, "pitch": 1.0}],
+    "subtitle": "subtitles.handson_fishing.fishing.thrash"
+  },
+  "fishing.lost": {
+    "sounds": [{"type": "event", "name": "minecraft:block.tripwire.detach", "volume": 0.4, "pitch": 0.9}],
+    "subtitle": "subtitles.handson_fishing.fishing.lost"
+  },
+  "fishing.snap": {
+    "sounds": [{"type": "event", "name": "minecraft:item.crossbow.shoot", "volume": 0.6, "pitch": 1.7}],
+    "subtitle": "subtitles.handson_fishing.fishing.snap"
+  },
+  "fishing.sing": {
+    "sounds": [{"type": "event", "name": "minecraft:item.crossbow.loading_middle", "volume": 0.35, "pitch": 1.7}],
+    "subtitle": "subtitles.handson_fishing.fishing.sing"
+  },
+  "fishing.lift": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.generic.splash", "volume": 0.25, "pitch": 1.3}],
+    "subtitle": "subtitles.handson_fishing.fishing.lift"
+  },
+  "fishing.strain": {
+    "sounds": [{"type": "event", "name": "minecraft:item.crossbow.loading_middle", "volume": 0.5, "pitch": 0.6}],
+    "subtitle": "subtitles.handson_fishing.fishing.strain"
+  },
+  "fishing.ready": {
+    "sounds": [{"type": "event", "name": "minecraft:block.wooden_button.click_off", "volume": 0.35, "pitch": 1.6}],
+    "subtitle": "subtitles.handson_fishing.fishing.ready"
+  },
+  "fishing.unhook": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.item_frame.remove_item", "volume": 0.5, "pitch": 1.3}],
+    "subtitle": "subtitles.handson_fishing.fishing.unhook"
+  },
+  "fishing.trophy": {
+    "sounds": [{"type": "event", "name": "minecraft:entity.player.levelup", "volume": 0.25, "pitch": 1.3}],
+    "subtitle": "subtitles.handson_fishing.fishing.trophy"
+  },
+  "fishing.hit": {
+    "sounds": [{"type": "event", "name": "minecraft:block.wooden_button.click_on", "volume": 0.7, "pitch": 0.55}],
+    "subtitle": "subtitles.handson_fishing.fishing.hit"
+  }
+}

@@ -1,0 +1,543 @@
+{
+  "camera": {
+    "position": [
+      8,
+      10.6,
+      -3
+    ],
+    "target": [
+      8,
+      7.6,
+      8
+    ],
+    "fov": 50,
+    "orbit": {
+      "node": "rod_frame",
+      "zoom": [
+        0.6,
+        1.8
+      ]
+    },
+    "backdrop": {}
+  },
+  "work_plane": 4,
+  "inventory_drawer": {
+    "side": "bottom",
+    "style": "minimal",
+    "always_open": true,
+    "compact": true,
+    "background": "#00000000",
+    "slot_color": "#8C1E140C"
+  },
+  "carry_planes": [
+    {
+      "from": [
+        -24,
+        5.5
+      ],
+      "to": [
+        40,
+        12
+      ],
+      "height": 40,
+      "blend": 0.5
+    }
+  ],
+  "nodes": [
+    {
+      "id": "rod_frame",
+      "pos": [
+        8,
+        8,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        -60
+      ],
+      "scale": 0.42,
+      "children": [
+        {
+          "id": "rod",
+          "visual": {
+            "held": true,
+            "anchor": [
+              8,
+              13.5,
+              8
+            ],
+            "item_display": "none",
+            "emissive": true
+          },
+          "collider": {
+            "from": [
+              -1.2,
+              -13.5,
+              -1.2
+            ],
+            "to": [
+              1.2,
+              15.4,
+              1.2
+            ]
+          },
+          "children": [
+            {
+              "id": "blank",
+              "pos": [
+                0,
+                3.5,
+                0
+              ],
+              "collider": {
+                "from": [
+                  -1.6,
+                  -9,
+                  -1.6
+                ],
+                "to": [
+                  1.6,
+                  9,
+                  1.6
+                ]
+              },
+              "takes_items": true,
+              "hidden": true
+            },
+            {
+              "id": "reel",
+              "pos": [
+                0,
+                -3.5,
+                -4
+              ],
+              "collider": {
+                "from": [
+                  -5,
+                  -3,
+                  -3
+                ],
+                "to": [
+                  3,
+                  4,
+                  2
+                ]
+              },
+              "slot": {
+                "slot": "reel",
+                "display": "hidden",
+                "size": 4,
+                "counts": "never",
+                "highlight": false
+              }
+            },
+            {
+              "id": "reel_foot",
+              "pos": [
+                0,
+                -3.5,
+                -1
+              ],
+              "collider": {
+                "from": [
+                  -1.1,
+                  -1.1,
+                  -1.0
+                ],
+                "to": [
+                  1.1,
+                  1.1,
+                  1.0
+                ]
+              },
+              "slot": {
+                "slot": "reel",
+                "display": "hidden",
+                "size": 4,
+                "counts": "never",
+                "highlight": false
+              }
+            },
+            {
+              "id": "reel_crank",
+              "pos": [
+                -3,
+                -3.5,
+                -4.5
+              ],
+              "collider": {
+                "from": [
+                  -1.1,
+                  -0.6,
+                  -1.6
+                ],
+                "to": [
+                  1.1,
+                  0.6,
+                  0.6
+                ]
+              },
+              "slot": {
+                "slot": "reel",
+                "display": "hidden",
+                "size": 4,
+                "counts": "never",
+                "highlight": false
+              }
+            },
+            {
+              "id": "line",
+              "pos": [
+                0,
+                -3.5,
+                -4
+              ],
+              "collider": {
+                "from": [
+                  -5.1,
+                  -3.1,
+                  -3.1
+                ],
+                "to": [
+                  3.1,
+                  4.1,
+                  2.1
+                ]
+              },
+              "slot": {
+                "slot": "tackle[2]",
+                "display": "hidden",
+                "size": 4,
+                "counts": "never",
+                "highlight": false
+              }
+            },
+            {
+              "id": "reel_ghost",
+              "pos": [
+                0,
+                -5.5,
+                0
+              ],
+              "pickable": false,
+              "visual": {
+                "model": "handson_fishing:item/rod/reel/wooden",
+                "anchor": [
+                  8,
+                  8,
+                  8
+                ],
+                "tint": "#66FFFFFF",
+                "emissive": true
+              },
+              "children": [
+                {
+                  "id": "reel_ghost_crank",
+                  "pos": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "pickable": false,
+                  "visual": {
+                    "model": "handson_fishing:item/rod/reel/wooden_crank",
+                    "anchor": [
+                      8,
+                      8,
+                      8
+                    ],
+                    "tint": "#66FFFFFF",
+                    "emissive": true
+                  }
+                }
+              ]
+            },
+            {
+              "id": "coil_ghost",
+              "pos": [
+                0,
+                -5.5,
+                0
+              ],
+              "pickable": false,
+              "visual": {
+                "model": "handson_fishing:item/rod/reel/coil",
+                "anchor": [
+                  8,
+                  8,
+                  8
+                ],
+                "tint": "#66FFFFFF",
+                "emissive": true
+              }
+            }
+          ],
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            -45,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knot_ghost",
+      "pos": [
+        13.0,
+        10.7,
+        7.85
+      ],
+      "pickable": false,
+      "scale": 0.42,
+      "visual": {
+        "model": "handson_fishing:item/rod/line/knot",
+        "anchor": [
+          8,
+          8,
+          8
+        ],
+        "tint": "#66FFFFFF",
+        "emissive": true
+      }
+    },
+    {
+      "id": "bobber",
+      "pos": [
+        13.0,
+        7.55,
+        7.85
+      ],
+      "collider": {
+        "from": [
+          -0.9,
+          -1.3,
+          -0.9
+        ],
+        "to": [
+          0.9,
+          1.3,
+          0.9
+        ]
+      },
+      "slot": {
+        "slot": "tackle[3]",
+        "display": "hidden",
+        "size": 4,
+        "counts": "never",
+        "highlight": false
+      }
+    },
+    {
+      "id": "hook",
+      "pos": [
+        13.0,
+        5.66,
+        7.85
+      ],
+      "collider": {
+        "from": [
+          -0.7,
+          -0.9,
+          -0.5
+        ],
+        "to": [
+          0.7,
+          0.3,
+          0.5
+        ]
+      },
+      "slot": {
+        "slot": "tackle[0]",
+        "display": "hidden",
+        "size": 4,
+        "counts": "never",
+        "highlight": false
+      }
+    },
+    {
+      "id": "bait",
+      "pos": [
+        13.0,
+        4.66,
+        7.85
+      ],
+      "collider": {
+        "from": [
+          -0.7,
+          -0.7,
+          -0.5
+        ],
+        "to": [
+          0.7,
+          0.35,
+          0.5
+        ]
+      },
+      "slot": {
+        "slot": "tackle[1]",
+        "display": "hidden",
+        "size": 4,
+        "counts": "never",
+        "highlight": false
+      }
+    },
+    {
+      "id": "lure",
+      "pos": [
+        13.0,
+        7.25,
+        7.85
+      ],
+      "collider": {
+        "from": [
+          -0.8,
+          -1.5,
+          -0.5
+        ],
+        "to": [
+          0.8,
+          1.5,
+          0.5
+        ]
+      },
+      "slot": {
+        "slot": "lure[0]",
+        "display": "hidden",
+        "size": 4,
+        "counts": "never",
+        "highlight": false
+      }
+    },
+    {
+      "id": "float_ghost",
+      "pos": [
+        13.0,
+        8.6,
+        7.85
+      ],
+      "pickable": false,
+      "visual": {
+        "model": "handson_fishing:item/rod/float/aquaculture",
+        "anchor": [
+          8,
+          8,
+          8
+        ],
+        "tint": "#66FFFFFF",
+        "emissive": true
+      },
+      "scale": 0.42
+    },
+    {
+      "id": "hook_ghost",
+      "pos": [
+        13.0,
+        5.66,
+        7.85
+      ],
+      "pickable": false,
+      "visual": {
+        "model": "handson_fishing:item/rod/hook/iron",
+        "anchor": [
+          8,
+          8,
+          8
+        ],
+        "tint": "#66FFFFFF",
+        "emissive": true
+      },
+      "scale": 0.42
+    },
+    {
+      "id": "lure_ghost",
+      "pos": [
+        13.0,
+        8.6,
+        7.85
+      ],
+      "pickable": false,
+      "visual": {
+        "model": "handson_fishing:item/rod/lure/iron_spoon",
+        "anchor": [
+          8,
+          8,
+          8
+        ],
+        "tint": "#66FFFFFF",
+        "emissive": true
+      },
+      "scale": 0.42
+    },
+    {
+      "id": "home_0",
+      "pos": [
+        8,
+        8,
+        8
+      ],
+      "scale": 0.3,
+      "pickable": false,
+      "hidden": true,
+      "visual": {
+        "item": "minecraft:string",
+        "emissive": true
+      }
+    },
+    {
+      "id": "home_1",
+      "pos": [
+        8,
+        8,
+        8
+      ],
+      "scale": 0.3,
+      "pickable": false,
+      "hidden": true,
+      "visual": {
+        "item": "minecraft:string",
+        "emissive": true
+      }
+    },
+    {
+      "id": "home_2",
+      "pos": [
+        8,
+        8,
+        8
+      ],
+      "scale": 0.3,
+      "pickable": false,
+      "hidden": true,
+      "visual": {
+        "item": "minecraft:string",
+        "emissive": true
+      }
+    },
+    {
+      "id": "home_3",
+      "pos": [
+        8,
+        8,
+        8
+      ],
+      "scale": 0.3,
+      "pickable": false,
+      "hidden": true,
+      "visual": {
+        "item": "minecraft:string",
+        "emissive": true
+      }
+    }
+  ],
+  "feedback": {
+    "sounds": {
+      "put_down": false
+    }
+  }
+}

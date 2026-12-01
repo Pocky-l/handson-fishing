@@ -1,0 +1,311 @@
+package com.pockyl.handson_fishing.client.journal;
+
+import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.book.BookPage;
+import com.pockyl.diegesis.api.client.book.BookPageDrawer;
+import com.pockyl.diegesis.api.client.book.BookSource;
+import com.pockyl.diegesis.api.client.book.BookStyle;
+import com.pockyl.diegesis.api.client.book.PageCanvas;
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.AnglerProgress;
+import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.angler.LevelGates;
+import com.pockyl.handson_fishing.client.journal.GuideSpreads.Chapter;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.station.RodSlots;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The angler's journal, a book of spreads turned as a book is: the contents (the angler on the left, the guide's chapters as
+ * pictures on the right, a door to the fish), the guide a chapter a spread, the fish as a grid and a spread for each kind. Until
+ * the first fish is landed it opens at the chapter the angler needs now; after that where it was shut. All of it from the
+ * angler's own record ({@link AnglerProgress#client()}).
+ */
+public final class AnglerJournal implements BookSource {
+    /** The journal's leather and paper, in place of the library's green cloth book; no search: the fish are a grid. */
+    public static final BookStyle STYLE = BookStyle.DEFAULT.withTextures(HandsOnFishing.id("textures/entity/journal.png"),
+            HandsOnFishing.id("textures/entity/journal_paper.png")).withSearch(false);
+
+    private static final String KEY = HandsOnFishing.MOD_ID;
+    private static final String JOURNAL = "journal." + KEY + ".";
+    private static final String CONTENTS = "contents";
+    private static final ChatFormatting DONE = ChatFormatting.GOLD;
+    /** A chapter's tile on the contents: two across, five down. */
+    private static final float TILE_WIDE = 31.0F;
+    private static final float TILE_HIGH = 13.0F;
+    /** The shade of the fold on a left page, kept clear. */
+    private static final float FOLD = 5.0F;
+
+    /** What the pages were built from: the record (by identity: a new sync is a new tag), the language, the biome underfoot. */
+    private Object builtFrom;
+    private String builtIn;
+    private Object builtHere;
+    private List<BookPage> pages = List.of();
+    private final Map<Object, BookPageDrawer> lefts = new HashMap<>();
+    private final Map<Object, BookPageDrawer> rights = new HashMap<>();
+
+    @Override
+    public List<BookPage> pages(StationView view) {
+        AnglerProgress progress = AnglerProgress.client();
+        String language = Minecraft.getInstance().getLanguageManager().getSelected();
+        Object here = FishSpreads.here();
+        if (progress.data() == builtFrom && language.equals(builtIn) && here.equals(builtHere)) {
+            return pages;
+        }
+        builtFrom = progress.data();
+        builtIn = language;
+        builtHere = here;
+        lefts.clear();
+        rights.clear();
+        List<BookPage> built = new ArrayList<>();
+        List<Item> kinds = FishSpreads.ordered();
+        built.add(spread(CONTENTS, (canvas, page) -> contentsLeft(canvas, progress, kinds),
+                (canvas, page) -> contentsRight(canvas, progress)));
+        built.add(spread(Chapter.FIRST_ROD.pageKey(), (canvas, page) -> GuideSpreads.firstRodLeft(canvas),
+                (canvas, page) -> GuideSpreads.firstRodRight(canvas)));
+        built.add(spread(Chapter.BUILD.pageKey(), (canvas, page) -> GuideSpreads.buildLeft(canvas),
+                (canvas, page) -> GuideSpreads.buildRight(canvas)));
+        int perSpread = FishSpreads.PER_PAGE * 2;
+        int gridSpreads = (kinds.size() + perSpread - 1) / perSpread;
+        for (int spread = 0; spread < gridSpreads; spread++) {
+            int first = spread * perSpread;
+            built.add(spread(FishSpreads.gridKey(spread), (canvas, page) -> FishSpreads.grid(canvas, kinds, first, progress),
+                    (canvas, page) -> FishSpreads.grid(canvas, kinds, first + FishSpreads.PER_PAGE, progress)));
+        }
+        for (int i = 0; i < kinds.size(); i++) {
+            Item kind = kinds.get(i);
+            AnglerProgress.Record record = progress.record(kind);
+            int grid = i / perSpread;
+            built.add(spread(FishSpreads.key(kind), (canvas, page) -> FishSpreads.fishLeft(canvas, kind, record, grid),
+                    (canvas, page) -> FishSpreads.fishRight(canvas, kind)));
+        }
+        pages = List.copyOf(built);
+        return pages;
+    }
+
+    private BookPage spread(String key, BookPageDrawer left, BookPageDrawer right) {
+        lefts.put(key, left);
+        rights.put(key, right);
+        return new BookPage(key, new ItemStack(Items.PAPER), List.of());
+    }
+
+    @Override
+    public boolean spreads() {
+        return true;
+    }
+
+    @Override
+    public BookPageDrawer leftDrawer(BookPage page) {
+        return lefts.get(page.key());
+    }
+
+    @Override
+    public BookPageDrawer drawer(BookPage page) {
+        return rights.get(page.key());
+    }
+
+    @Override
+    public boolean marksReady() {
+        return false;
+    }
+
+    @Override
+    public boolean sorted() {
+        return false;
+    }
+
+    @Override
+    public String memory() {
+        return KEY + ":journal";
+    }
+
+    @Override
+    public boolean openByDefault() {
+        return true;
+    }
+
+    /**
+     * Until the first fish is landed, the chapter the angler needs now: no blank yet, the first rod; a blank and no rod with a line,
+     * building it. Then null: the book opens where it was shut.
+     */
+    @Override
+    public Object current(StationView view) {
+        AnglerProgress progress = AnglerProgress.client();
+        if (progress.catches() > 0 || progress.did(FirstSteps.CAST)) {
+            return null;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return null;
+        }
+        Inventory inventory = minecraft.player.getInventory();
+        boolean blank = false;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.is(FishingItems.ROD.get())) {
+                blank = true;
+                if (!AquaFishingRodItem.getHandler(stack).getStackInSlot(RodSlots.LINE).isEmpty()) {
+                    return null;
+                }
+            }
+        }
+        return (blank ? Chapter.BUILD : Chapter.FIRST_ROD).pageKey();
+    }
+
+    // ---- The contents ----
+
+    /** The journal in the top left corner of a spread: back to the contents. */
+    static void contentsLink(PageCanvas canvas) {
+        float size = 8.0F;
+        canvas.item(new ItemStack(FishingItems.JOURNAL.get()), 3.0F, 3.0F, size);
+        canvas.tooltip(3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "contents")));
+        canvas.link(3.0F, 3.0F, size, size, CONTENTS);
+    }
+
+    /** The angler: level and rank, the bar to the next level and what it wants, the tally; then the door to the fish. */
+    private static void contentsLeft(PageCanvas canvas, AnglerProgress progress, List<Item> kinds) {
+        int level = progress.level();
+        float x = 5.0F;
+        float wide = canvas.width() - FOLD - x - 3.0F;
+        canvas.item(new ItemStack(FishingItems.ROD.get()), x, 4.0F, 14.0F);
+        canvas.text(Component.translatable(JOURNAL + "level.title", level), x + 17.0F, 5.0F, 0.75F);
+        canvas.text(Component.translatable("rank." + KEY + "." + level).withStyle(ChatFormatting.DARK_AQUA), x + 17.0F, 13.0F, 0.55F);
+        rank(canvas, progress, x, 22.0F, wide);
+        Ink.rule(canvas, x, 44.0F, wide);
+        float y = 47.0F;
+        if (progress.catches() == 0) {
+            canvas.wrapped(Component.translatable(JOURNAL + "no_fish"), x, y + 1.0F, wide, 0.5F, 3);
+        } else {
+            tally(canvas, new ItemStack(Items.COD), Component.translatable(JOURNAL + "stat.caught", progress.catches()), x, y, wide);
+            tally(canvas, new ItemStack(Items.ANVIL), Component.translatable(JOURNAL + "stat.heaviest",
+                    FishSpreads.pounds(progress.heaviest())), x, y + 8.0F, wide);
+            if (progress.giants() > 0) {
+                tally(canvas, new ItemStack(Items.HEART_OF_THE_SEA), Component.translatable(JOURNAL + "stat.giants", progress.giants()),
+                        x, y + 16.0F, wide);
+            }
+        }
+        fishDoor(canvas, progress, kinds, x, 69.0F, wide);
+    }
+
+    /** The bar to the next level, and under it the one line that matters now: what the level still wants, else the experience. */
+    private static void rank(PageCanvas canvas, AnglerProgress progress, float x, float y, float wide) {
+        int level = progress.level();
+        boolean top = level >= AnglerProgress.MAX_LEVEL;
+        List<LevelGates.Need> needs = top ? List.of() : LevelGates.missing(progress, level + 1);
+        boolean waits = !needs.isEmpty() && progress.xp() >= AnglerProgress.xpFor(level + 1);
+        float share;
+        Component under;
+        if (waits) {
+            share = 1.0F;
+            under = LevelGates.text(needs.get(0)).copy().withStyle(style -> style.withColor(Ink.GOLD & 0xFFFFFF));
+        } else if (top && progress.xp() >= AnglerProgress.GIANT_XP_FULL) {
+            share = 1.0F;
+            under = Component.translatable(JOURNAL + "max").withStyle(DONE);
+        } else {
+            int from = AnglerProgress.xpFor(level);
+            int to = top ? AnglerProgress.GIANT_XP_FULL : AnglerProgress.xpFor(level + 1);
+            share = to > from ? (float) (progress.xp() - from) / (to - from) : 0.0F;
+            under = Component.translatable(JOURNAL + "xp", progress.xp(), to);
+        }
+        Ink.bar(canvas, x, y, wide, share, top ? Ink.GOLD : Ink.WATER);
+        List<Component> about = new ArrayList<>(List.of(Component.translatable(JOURNAL + "xp.name"),
+                Component.translatable(JOURNAL + "xp.how").withStyle(ChatFormatting.GRAY)));
+        if (!needs.isEmpty()) {
+            about.add(Component.translatable(JOURNAL + "needs", level + 1).withStyle(ChatFormatting.YELLOW));
+            needs.forEach(need -> about.add(LevelGates.text(need).copy().withStyle(ChatFormatting.GRAY)));
+        }
+        canvas.tooltip(x, y - 2.0F, wide, 7.0F, about);
+        canvas.wrapped(under, x, y + 5.0F, wide, 0.45F, 1);
+        // What bites now, in one line: the most the level keeps away.
+        canvas.wrapped(Component.translatable(JOURNAL + bites(level)), x, y + 11.0F, wide, 0.45F, 2);
+    }
+
+    private static String bites(int level) {
+        if (level < AnglerProgress.BIG_KINDS_LEVEL) {
+            return "comes.no_big_kinds";
+        }
+        if (level < AnglerProgress.BIGGEST_KINDS_LEVEL) {
+            return "comes.no_biggest_kinds";
+        }
+        double size = AnglerProgress.sizeShare(level);
+        return "comes." + (size < 0.5D ? "small" : size < 0.8D ? "medium" : size < 1.0D ? "large" : "any");
+    }
+
+    private static void tally(PageCanvas canvas, ItemStack icon, Component text, float x, float y, float wide) {
+        canvas.item(icon, x, y, 7.0F);
+        canvas.wrapped(text, x + 9.0F, y + 1.5F, wide - 9.0F, 0.5F, 1);
+    }
+
+    /** The door to the fish: three of them (caught ones in colour), the count, all of it a link to the grid. */
+    private static void fishDoor(PageCanvas canvas, AnglerProgress progress, List<Item> kinds, float x, float y, float wide) {
+        float high = 12.0F;
+        boolean under = canvas.hovered(x, y, wide, high);
+        canvas.rect(x, y, wide, high, under ? Ink.GROOVE : Ink.WELL, 0);
+        for (int i = 0; i < 3 && i < kinds.size(); i++) {
+            ItemStack fish = new ItemStack(kinds.get(i));
+            if (progress.record(kinds.get(i)) != null) {
+                canvas.item(fish, x + 1.5F + i * 9.0F, y + 2.0F, 8.0F);
+            } else {
+                canvas.silhouette(fish, x + 1.5F + i * 9.0F, y + 2.0F, 8.0F, 0xFF000000);
+            }
+        }
+        canvas.text(Component.translatable(JOURNAL + "fish.title", progress.kinds(), kinds.size()), x + 30.0F, y + 3.5F, 0.55F);
+        canvas.link(x, y, wide, high, FishSpreads.gridKey(0));
+    }
+
+    /** How to fish: the chapters as pictures, two across, a tick on what the angler has done; one not written yet is faint. */
+    private static void contentsRight(PageCanvas canvas, AnglerProgress progress) {
+        Ink.rightHeading(canvas, Component.translatable(JOURNAL + "guide"), 4.0F, 0.75F);
+        float x0 = canvas.left() + 2.0F;
+        Chapter[] chapters = Chapter.values();
+        for (int i = 0; i < chapters.length; i++) {
+            Chapter chapter = chapters[i];
+            float x = x0 + i % 2 * (TILE_WIDE + 1.0F);
+            float y = 14.0F + i / 2 * TILE_HIGH;
+            boolean under = chapter.drawn && canvas.hovered(x, y, TILE_WIDE, TILE_HIGH - 1.0F);
+            if (under) {
+                canvas.rect(x, y, TILE_WIDE, TILE_HIGH - 1.0F, Ink.WELL, 0);
+            }
+            ItemStack icon = chapter.icon.get();
+            if (chapter.drawn) {
+                canvas.item(icon, x + 1.0F, y + 1.0F, 10.0F);
+            } else {
+                canvas.silhouette(icon, x + 1.0F, y + 1.0F, 10.0F, Ink.FAINT);
+            }
+            MutableComponent name = chapter.title().copy();
+            if (!chapter.drawn) {
+                name = name.withStyle(style -> style.withColor(Ink.FAINT & 0xFFFFFF));
+            }
+            canvas.wrapped(name, x + 12.5F, y + 2.0F, TILE_WIDE - 13.0F, 0.45F, 2);
+            if (chapter.drawn && chapter.done.test(progress)) {
+                canvas.text(Component.literal("✔").withStyle(ChatFormatting.DARK_GREEN), x + 8.0F, y + 6.5F, 0.5F);
+            }
+            if (chapter.drawn) {
+                canvas.link(x, y, TILE_WIDE, TILE_HIGH - 1.0F, chapter.pageKey());
+            }
+        }
+    }
+
+    /** Stars as glyphs: the ones earned gold, up to four grey; a giant's fifth. */
+    public static MutableComponent stars(int stars) {
+        int shown = Math.max(4, stars);
+        MutableComponent line = Component.empty();
+        line.append(Component.literal("★".repeat(Math.max(0, stars))).withStyle(ChatFormatting.GOLD));
+        line.append(Component.literal("★".repeat(Math.max(0, shown - stars))).withStyle(ChatFormatting.DARK_GRAY));
+        return line;
+    }
+}

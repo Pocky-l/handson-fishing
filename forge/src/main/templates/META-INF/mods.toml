@@ -9,9 +9,10 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 displayURL="${mod_url}"
+logoFile="logo.png"
 description='''${mod_description}'''
-# Adds nothing to the registries: a client without the mod joins a server with it and keeps the usual fishing there.
-displayTest="IGNORE_ALL_VERSION"
+# Registers its own bobber entity: needed on both sides, with the same version.
+displayTest="MATCH_VERSION"
 
 [[dependencies.${mod_id}]]
     modId="forge"
@@ -31,5 +32,12 @@ displayTest="IGNORE_ALL_VERSION"
     modId="diegesis"
     mandatory=true
     versionRange="${diegesis_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="aquaculture"
+    mandatory=true
+    versionRange="${aquaculture_version_range}"
     ordering="AFTER"
     side="BOTH"

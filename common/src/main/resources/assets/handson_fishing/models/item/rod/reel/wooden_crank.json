@@ -1,0 +1,254 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/wooden",
+    "t": "handson_fishing:item/rod/reel/wooden"
+  },
+  "elements": [
+    {
+      "name": "crank_flange_front",
+      "from": [
+        6.5,
+        7,
+        1
+      ],
+      "to": [
+        6.5,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_flange_back",
+      "from": [
+        9.5,
+        7,
+        1
+      ],
+      "to": [
+        9.5,
+        13,
+        7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            3.5,
+            0,
+            6.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            0,
+            6.5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_hub",
+      "from": [
+        6,
+        9.5,
+        3.5
+      ],
+      "to": [
+        9.5,
+        10.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            5,
+            7.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            5,
+            8.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            9,
+            5,
+            9.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            10,
+            5,
+            10.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            11,
+            5,
+            11.5,
+            5.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_post",
+      "from": [
+        5.5,
+        11.5,
+        4
+      ],
+      "to": [
+        6.5,
+        12,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            5,
+            12.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            13,
+            5,
+            13.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            14,
+            5,
+            14.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            15,
+            5,
+            15.5,
+            5.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crank_knob",
+      "from": [
+        4.5,
+        11.5,
+        3.5
+      ],
+      "to": [
+        5.5,
+        12.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7,
+            0.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1,
+            7,
+            1.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            2,
+            7,
+            2.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            7,
+            3.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            4,
+            7,
+            4.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            5,
+            7,
+            5.5,
+            7.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

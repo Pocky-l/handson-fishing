@@ -1,0 +1,306 @@
+{
+  "textures": {
+    "particle": "minecraft:entity/fish/pufferfish",
+    "t": "minecraft:entity/fish/pufferfish"
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        8,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            15,
+            6,
+            16
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            3,
+            15,
+            4.5,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            15,
+            3,
+            16
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            15,
+            1.5,
+            16
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            3,
+            15,
+            1.5,
+            13.5
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            13.5,
+            3,
+            15
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "eye_right",
+      "from": [
+        8.5,
+        8,
+        8.5
+      ],
+      "to": [
+        9.5,
+        9,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13.5,
+            3.5,
+            14,
+            4
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            13,
+            3.5,
+            13.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12.5,
+            3.5,
+            13,
+            4
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            12,
+            3.5,
+            12.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            13,
+            3.5,
+            12.5,
+            3
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "eye_left",
+      "from": [
+        6.5,
+        8,
+        8.5
+      ],
+      "to": [
+        7.5,
+        9,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15.5,
+            3.5,
+            16,
+            4
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            15,
+            3.5,
+            15.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            14.5,
+            3.5,
+            15,
+            4
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            14,
+            3.5,
+            14.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            15,
+            3.5,
+            14.5,
+            3
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "fin_back",
+      "from": [
+        6.5,
+        7,
+        3.5
+      ],
+      "to": [
+        9.5,
+        7,
+        6.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            1.5,
+            0,
+            0
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            1.5,
+            0,
+            0,
+            1.5
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "fin_right",
+      "from": [
+        9.5,
+        7,
+        7.5
+      ],
+      "to": [
+        10.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            14,
+            1,
+            13.5,
+            0
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            13.5,
+            1
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "fin_left",
+      "from": [
+        5.5,
+        7,
+        7.5
+      ],
+      "to": [
+        6.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            14,
+            1,
+            13.5,
+            0
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            13.5,
+            1
+          ],
+          "rotation": 180,
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

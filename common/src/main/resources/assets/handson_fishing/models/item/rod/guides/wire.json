@@ -1,0 +1,128 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/guides/wire",
+    "t": "handson_fishing:item/rod/guides/wire"
+  },
+  "elements": [
+    {
+      "name": "guide_1",
+      "from": [
+        7.18,
+        14.18,
+        5.78
+      ],
+      "to": [
+        8.82,
+        14.82,
+        7.42
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            8,
+            1
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            9,
+            0,
+            11,
+            2
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "guide_2",
+      "from": [
+        7.35,
+        20.35,
+        6.25
+      ],
+      "to": [
+        8.65,
+        20.65,
+        7.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            2,
+            5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            4,
+            8,
+            5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            4,
+            5,
+            5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            9,
+            4,
+            11,
+            6
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12,
+            4,
+            14,
+            6
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

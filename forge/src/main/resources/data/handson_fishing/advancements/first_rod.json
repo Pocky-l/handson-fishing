@@ -1,0 +1,21 @@
+{
+  "criteria": {
+    "has_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "handson_fishing:rod"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "loot": [
+      "handson_fishing:gameplay/first_rod"
+    ]
+  }
+}

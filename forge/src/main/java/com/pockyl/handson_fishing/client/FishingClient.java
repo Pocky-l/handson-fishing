@@ -1,0 +1,68 @@
+package com.pockyl.handson_fishing.client;
+
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.rod.RodModels;
+import com.pockyl.handson_fishing.client.rod.SceneMotion;
+import com.pockyl.handson_fishing.client.rod.TackleRenderer;
+import com.pockyl.handson_fishing.client.station.RodBehavior;
+import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
+import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
+import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.registry.FishingEntities;
+import com.pockyl.handson_fishing.registry.FishingParticles;
+import com.pockyl.handson_fishing.tackle.TackleEntity;
+
+/** Client setup: the rods' composed models, their colours, the tackle drawn the mod's way, the rod's held scene, and the tackle's stats in tooltips and beside the rod being built. */
+public final class FishingClient {
+    private FishingClient() {
+    }
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener(RodModels::registerAdditional);
+        modBus.addListener(RodModels::modifyBakingResult);
+        modBus.addListener(RodModels::registerItemColors);
+        modBus.addListener(FishingClient::registerRenderers);
+        modBus.addListener(FishingClient::setup);
+        modBus.addListener(FishingClient::registerParticles);
+        // Last, so a fish another mod does not draw is never left tilted.
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishPose::onPre);
+        MinecraftForge.EVENT_BUS.addListener(FishPose::onPost);
+        MinecraftForge.EVENT_BUS.addListener(TackleView::onTick);
+        MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onTick);
+        MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
+        MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onKey);
+        MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onUse);
+        TackleEntity.cues(WaterCues::onEvent);
+        MinecraftForge.EVENT_BUS.addListener(SceneMotion::onTick);
+        modBus.addListener(TackleTooltips::registerFactories);
+        MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
+        MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onGather);
+        MinecraftForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
+        MinecraftForge.EVENT_BUS.addListener(FishLook::onPre);
+        MinecraftForge.EVENT_BUS.addListener(FishLook::onPost);
+        MinecraftForge.EVENT_BUS.addListener(FishLook::onTooltip);
+    }
+
+    private static void setup(FMLClientSetupEvent event) {
+        DiegesisClient.registerBehavior(HandsOnFishing.id("rod"), view -> new RodBehavior());
+        DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
+    }
+
+    private static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(FishingParticles.RING.get(), RingParticle.Provider::new);
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(FishingEntities.TACKLE.get(), TackleRenderer::new);
+    }
+}

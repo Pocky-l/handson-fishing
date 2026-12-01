@@ -23,7 +23,7 @@ public final class HandsOnFishing {
         return new ResourceLocation(MOD_ID, path);
     }
 
-    /** Whether the mod with this id is installed: a fishing mod the stations are made for brings its stations with it. */
+    /** Whether the mod with this id is installed. */
     public static boolean has(String modId) {
         return modLoaded.test(modId);
     }

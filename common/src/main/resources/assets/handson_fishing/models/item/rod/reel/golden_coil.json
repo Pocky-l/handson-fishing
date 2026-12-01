@@ -1,0 +1,145 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/reel/golden_coil_light",
+    "a0": "handson_fishing:item/rod/reel/golden_coil_light",
+    "a1": "handson_fishing:item/rod/reel/golden_coil_base",
+    "a2": "handson_fishing:item/rod/reel/golden_coil_shadow"
+  },
+  "elements": [
+    {
+      "name": "coil_light",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "coil_base",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            13.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "coil_shadow",
+      "from": [
+        6.5,
+        8.5,
+        2.5
+      ],
+      "to": [
+        9.5,
+        11.5,
+        5.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            13.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

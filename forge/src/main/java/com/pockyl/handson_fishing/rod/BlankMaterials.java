@@ -1,0 +1,119 @@
+package com.pockyl.handson_fishing.rod;
+
+import com.teammetallurgy.aquaculture.api.AquacultureAPI;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.crafting.Ingredient;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.look.RodMaterial;
+
+/**
+ * What each blank material does for our rod, as Aquaculture's rods of that material did: uses, enchantability, the anvil's
+ * repair material, and what the player carries to the blank to install it (as many as Aquaculture's rod recipe took).
+ */
+public final class BlankMaterials {
+    /** How many of the material installing a blank takes: Aquaculture's rod recipes use three. */
+    public static final int COST = 3;
+
+    @SuppressWarnings("removal")
+    private static final TagKey<Item> NEPTUNIUM_INGOTS = ItemTags.create(new ResourceLocation("forge", "ingots/neptunium"));
+
+    private BlankMaterials() {
+    }
+
+    /** Uses before the rod breaks: vanilla's rod for wood, Aquaculture's rods for the rest. */
+    public static int uses(RodMaterial material) {
+        return switch (material) {
+            case WOODEN -> 64;
+            case IRON -> 125;
+            case GOLD -> 55;
+            case DIAMOND -> 450;
+            case NEPTUNIUM -> 1000;
+        };
+    }
+
+    /** Enchantability: vanilla's rod for wood, the tier's for the rest (as Aquaculture's rods). */
+    public static int enchantability(RodMaterial material) {
+        return material == RodMaterial.WOODEN ? 1 : tier(material).getEnchantmentValue();
+    }
+
+    /** What repairs it at an anvil. */
+    public static Ingredient repair(RodMaterial material) {
+        return material == RodMaterial.WOODEN ? Ingredient.of(ItemTags.PLANKS) : tier(material).getRepairIngredient();
+    }
+
+    private static Tier tier(RodMaterial material) {
+        return switch (material) {
+            case WOODEN -> Tiers.WOOD;
+            case IRON -> Tiers.IRON;
+            case GOLD -> Tiers.GOLD;
+            case DIAMOND -> Tiers.DIAMOND;
+            case NEPTUNIUM -> AquacultureAPI.MATS.NEPTUNIUM;
+        };
+    }
+
+    /** What the player carries to the blank to install this material; null for wood, which only the crafted blank is. */
+    @Nullable
+    public static TagKey<Item> installedWith(RodMaterial material) {
+        return switch (material) {
+            case WOODEN -> null;
+            case IRON -> net.minecraftforge.common.Tags.Items.INGOTS_IRON;
+            case GOLD -> net.minecraftforge.common.Tags.Items.INGOTS_GOLD;
+            case DIAMOND -> net.minecraftforge.common.Tags.Items.GEMS_DIAMOND;
+            case NEPTUNIUM -> NEPTUNIUM_INGOTS;
+        };
+    }
+
+    /** The material a carried stack installs; null when it installs none. */
+    @Nullable
+    public static RodMaterial installedBy(ItemStack stack) {
+        for (RodMaterial material : RodMaterial.values()) {
+            TagKey<Item> tag = installedWith(material);
+            if (tag != null && stack.is(tag)) {
+                return material;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * How far up a material is: a blank only goes up or sideways (iron and gold), so a diamond or neptunium blank is never
+     * turned into a lesser one by a stack of ingots carried to it.
+     */
+    private static int rank(RodMaterial material) {
+        return switch (material) {
+            case WOODEN -> 0;
+            case IRON, GOLD -> 1;
+            case DIAMOND -> 2;
+            case NEPTUNIUM -> 3;
+        };
+    }
+
+    /** Whether {@code carried} installs on {@code rod}: enough of a material other than the blank's own, and not a lesser one. */
+    public static boolean installs(ItemStack rod, ItemStack carried) {
+        RodMaterial material = installedBy(carried);
+        RodMaterial current = RodData.material(rod);
+        return material != null && carried.getCount() >= COST && material != current && rank(material) >= rank(current);
+    }
+
+    /**
+     * Installs the material {@code carried} is, taking {@link #COST} of it: the blank is new, so its wear starts at zero, while
+     * its enchantments, name and parts stay. Returns false (and takes nothing) when it does not {@linkplain #installs install}.
+     */
+    public static boolean install(ItemStack rod, ItemStack carried) {
+        RodMaterial material = installedBy(carried);
+        if (material == null || !installs(rod, carried)) {
+            return false;
+        }
+        carried.shrink(COST);
+        RodData.setMaterial(rod, material);
+        rod.setDamageValue(0);
+        return true;
+    }
+}

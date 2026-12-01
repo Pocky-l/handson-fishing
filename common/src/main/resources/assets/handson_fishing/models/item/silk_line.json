@@ -1,0 +1,421 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/line/silk_line",
+    "t": "handson_fishing:item/rod/line/silk_line",
+    "a0": "handson_fishing:item/rod/line/silk_line_light",
+    "a1": "handson_fishing:item/rod/line/silk_line_base",
+    "a2": "handson_fishing:item/rod/line/silk_line_shadow"
+  },
+  "elements": [
+    {
+      "name": "flange_top",
+      "from": [
+        6,
+        11,
+        6
+      ],
+      "to": [
+        10,
+        12,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            8,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            6,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            4,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8.5,
+            0,
+            10.5,
+            2
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            11,
+            0,
+            13,
+            2
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "flange_bottom",
+      "from": [
+        6,
+        4,
+        6
+      ],
+      "to": [
+        10,
+        5,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            2.5,
+            8.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            12.5,
+            2.5,
+            14.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            10.5,
+            2.5,
+            12.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            8.5,
+            2.5,
+            10.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            2,
+            8
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            2.5,
+            6,
+            4.5,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "line_light",
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        11,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.5,
+            1.5,
+            5.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            4.5,
+            2.5,
+            6,
+            5.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            2.5,
+            4.5,
+            5.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            1.5,
+            2.5,
+            3,
+            5.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "line_base",
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        11,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.5,
+            1.5,
+            5.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            4.5,
+            2.5,
+            6,
+            5.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            3,
+            2.5,
+            4.5,
+            5.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            1.5,
+            2.5,
+            3,
+            5.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "line_shadow",
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        11,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.5,
+            1.5,
+            5.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            4.5,
+            2.5,
+            6,
+            5.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            3,
+            2.5,
+            4.5,
+            5.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "west": {
+          "uv": [
+            1.5,
+            2.5,
+            3,
+            5.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ],
+  "gui_light": "front",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "translation": [
+        1,
+        2,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "translation": [
+        1,
+        2,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "gui": {
+      "rotation": [
+        25,
+        -35,
+        0
+      ],
+      "translation": [
+        0,
+        0.5,
+        0
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    "fixed": {
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    }
+  }
+}

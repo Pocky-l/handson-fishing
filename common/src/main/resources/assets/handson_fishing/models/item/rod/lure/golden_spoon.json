@@ -1,0 +1,163 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/lure/golden_spoon",
+    "m": "handson_fishing:item/rod/lure/golden_spoon",
+    "a0": "handson_fishing:item/rod/lure/spoon_light",
+    "a1": "handson_fishing:item/rod/lure/spoon_base",
+    "a2": "handson_fishing:item/rod/lure/spoon_shadow"
+  },
+  "elements": [
+    {
+      "name": "spoon_front",
+      "from": [
+        6.5,
+        3,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            5
+          ],
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "name": "spoon_paint_light",
+      "from": [
+        6.5,
+        3,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            7,
+            5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "spoon_paint_base",
+      "from": [
+        6.5,
+        3,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            7,
+            5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "spoon_paint_shadow",
+      "from": [
+        6.5,
+        3,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            7,
+            5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "name": "hook",
+      "from": [
+        7.5,
+        1,
+        8
+      ],
+      "to": [
+        9.5,
+        3,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            8,
+            2
+          ],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#m"
+        }
+      }
+    }
+  ]
+}

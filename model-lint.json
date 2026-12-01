@@ -1,0 +1,111 @@
+{
+  "mc": "1.20.1",
+  "allow": [
+    {
+      "model": "handson_fishing:item/rod/*",
+      "flags": [
+        "I002"
+      ],
+      "why": "rod part models never render alone: the code composes them and takes the display from item/rod/display.json"
+    },
+    {
+      "model": "handson_fishing:item/rod",
+      "flags": [
+        "I002"
+      ],
+      "why": "the rod item's model is replaced by the composed rod on every resource load; this one is only its stand-in"
+    },
+    {
+      "model": "handson_fishing:item/rod/reel/coil",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "holes",
+        "island"
+      ],
+      "why": "tone masks: each tone covers only its pixels of a face, the rest is transparent by design"
+    },
+    {
+      "model": "handson_fishing:item/rod/float/*",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "holes",
+        "island"
+      ],
+      "why": "tone masks: each tone covers only its pixels of a face, the rest is transparent by design"
+    },
+    {
+      "model": "handson_fishing:item/*_float",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "holes",
+        "island"
+      ],
+      "why": "the float items show the float's part model, whose tone masks cover only their own pixels of a face"
+    },
+    {
+      "model": "handson_fishing:item/*_line",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "holes",
+        "island"
+      ],
+      "why": "tone masks of the wound line: each tone covers only its pixels of a face, the rest is transparent by design"
+    },
+    {
+      "model": "handson_fishing:item/rod/reel/*_coil",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "holes",
+        "island"
+      ],
+      "why": "tone masks: each tone covers only its pixels of a face, the rest is transparent by design"
+    },
+    {
+      "model": "handson_fishing:item/rod/reel/*",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "Z002",
+        "H002"
+      ],
+      "why": "reel flanges, side plates, bails and fins are zero-thickness planes seen from outside and from between the plates; frame bars pass through them as opaque joints"
+    },
+    {
+      "model": "handson_fishing:item/angler_journal",
+      "flags": [
+        "T004"
+      ],
+      "why": "the journal item is the closed book of its scene: it takes the scene book's own cover texture, 64 x 32 in the entity book layout"
+    },
+    {
+      "model": "handson_fishing:item/rod/body/*",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "density",
+        "hidden",
+        "intersect",
+        "offgrid",
+        "stretch",
+        "two-sided"
+      ],
+      "why": "the three sections taper by inflate (-0.2 and -0.38 px) over whole-texel islands of their 2 px base; each material's decorations sit sunk into the rod (collars, caps, a leaf and a fin seen from both sides)"
+    },
+    {
+      "model": "handson_fishing:item/rod/guides/*",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "offgrid",
+        "stretch",
+        "density"
+      ],
+      "why": "flat guides drawn smaller by inflate (-0.18, -0.35) over whole-texel islands of their 2 px base, to fit the thinned sections"
+    }
+  ]
+}

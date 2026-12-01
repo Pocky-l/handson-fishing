@@ -1,0 +1,430 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/aquaculture_light",
+    "light": "handson_fishing:item/rod/float/aquaculture_light",
+    "base": "handson_fishing:item/rod/float/aquaculture_base",
+    "shadow": "handson_fishing:item/rod/float/aquaculture_shadow"
+  },
+  "elements": [
+    {
+      "name": "float_antenna_light",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            15,
+            0,
+            16,
+            1
+          ],
+          "texture": "#light",
+          "tintindex": 0,
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            15,
+            1
+          ],
+          "texture": "#light",
+          "tintindex": 0,
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "up": {
+          "uv": [
+            15,
+            2,
+            16,
+            3
+          ],
+          "texture": "#light",
+          "tintindex": 0,
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    },
+    {
+      "name": "float_cap_light",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6,
+            0,
+            9,
+            1
+          ],
+          "texture": "#light",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            6,
+            1
+          ],
+          "texture": "#light",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            3,
+            8
+          ],
+          "texture": "#light",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "float_antenna_base",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            0,
+            14,
+            1
+          ],
+          "texture": "#base",
+          "tintindex": 1,
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "east": {
+          "uv": [
+            13,
+            2,
+            14,
+            3
+          ],
+          "texture": "#base",
+          "tintindex": 1,
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    },
+    {
+      "name": "float_cap_base",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#base",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            12,
+            1
+          ],
+          "texture": "#base",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            9,
+            1
+          ],
+          "texture": "#base",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            6,
+            1
+          ],
+          "texture": "#base",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            3,
+            8
+          ],
+          "texture": "#base",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "float_cap_shadow",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#shadow",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            12,
+            1
+          ],
+          "texture": "#shadow",
+          "tintindex": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            3,
+            8
+          ],
+          "texture": "#shadow",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "name": "float_body_light",
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6,
+            2,
+            9,
+            4
+          ],
+          "texture": "#light",
+          "tintindex": 3
+        },
+        "west": {
+          "uv": [
+            3,
+            2,
+            6,
+            4
+          ],
+          "texture": "#light",
+          "tintindex": 3
+        }
+      }
+    },
+    {
+      "name": "float_body_base",
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "texture": "#base",
+          "tintindex": 4
+        },
+        "east": {
+          "uv": [
+            9,
+            2,
+            12,
+            4
+          ],
+          "texture": "#base",
+          "tintindex": 4
+        },
+        "south": {
+          "uv": [
+            6,
+            2,
+            9,
+            4
+          ],
+          "texture": "#base",
+          "tintindex": 4
+        },
+        "west": {
+          "uv": [
+            3,
+            2,
+            6,
+            4
+          ],
+          "texture": "#base",
+          "tintindex": 4
+        },
+        "down": {
+          "uv": [
+            4,
+            5,
+            7,
+            8
+          ],
+          "texture": "#base",
+          "tintindex": 4
+        }
+      }
+    },
+    {
+      "name": "float_body_shadow",
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "texture": "#shadow",
+          "tintindex": 5
+        },
+        "east": {
+          "uv": [
+            9,
+            2,
+            12,
+            4
+          ],
+          "texture": "#shadow",
+          "tintindex": 5
+        },
+        "south": {
+          "uv": [
+            6,
+            2,
+            9,
+            4
+          ],
+          "texture": "#shadow",
+          "tintindex": 5
+        },
+        "west": {
+          "uv": [
+            3,
+            2,
+            6,
+            4
+          ],
+          "texture": "#shadow",
+          "tintindex": 5
+        },
+        "down": {
+          "uv": [
+            4,
+            5,
+            7,
+            8
+          ],
+          "texture": "#shadow",
+          "tintindex": 5
+        }
+      }
+    }
+  ]
+}

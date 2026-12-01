@@ -4,7 +4,32 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
 ## [1.0.0] - Unreleased
 
 ### Added
-- Initial release.
+- An addon for Aquaculture 2, which it requires.
+- Build your own rod: craft a Rod Blank, then Shift + right click with it and put on the reel, line, hook, float and bait piece by piece.
+- The rod turns in your hands while you build it, each part goes on with its own motion and sound, and the line and float can be dyed right on the rod.
+- Rod blanks from wood to neptunium, six reels, three lines, six floats and three spoons, each with a look of its own.
+- Every part changes how the rod fishes, over ten stats shown in tooltips and in a strip beside the rod while you build.
+- The rod is a 3D spinning rod in the hand, in slots, on the ground and in item frames, with a line that hangs and swings from its tip.
+- Without a reel the rod swings the float out a few blocks; with one it casts over the shoulder, and holding the button casts further.
+- Real fish come to the bait: the float twitches as one nibbles and dives as it takes, and you strike. No bar on the screen.
+- A hooked fish fights by its weight: it runs, shakes its head and tires, the rod bends toward it and the line reddens as it strains.
+- A fish played badly can get away. A server config turns that off.
+- A landed fish hangs from the rod's tip until your free hand takes it off the hook.
+- Spoons fly further than a float and catch predators only while you reel them in.
+- Every fish has stars and a weight and looks as big as it weighs. Experienced anglers meet giants, up to twelve blocks long.
+- Angler experience and ten levels: a beginner meets small fish, an old hand meets big ones.
+- The Angler's Journal: your level, a guide to fishing in moving pictures, and every fish you caught. Your first Rod Blank brings one.
+- Fish live in the water: they swim in schools, gulp air, feed on the bottom, leap, hunt smaller fish and come up to bread thrown in.
+- Let a fish go with Shift + right click on water. Bigger fish give more fillets.
+- Rings, drips, splashes and sounds on the water, and in first person the view follows the rod a little.
+- Short hints the first time something matters, and the /angler command.
+
+### Changed
+- Aquaculture's and vanilla's fishing rods are no longer crafted and are hidden from creative tabs and JEI. Loot gives a Rod Blank instead, and rods you have keep working.
+- Rods never wear out.
+- Other fishing mods leave this rod alone. Vanilla's and Aquaculture's rods work with them as before.
+- The mod's items are in Aquaculture's creative tab.
