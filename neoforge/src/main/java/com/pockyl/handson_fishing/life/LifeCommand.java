@@ -35,10 +35,10 @@ public final class LifeCommand {
                 .then(Commands.literal("life")
                         .then(Commands.literal("gulp").executes(context -> ask(context, "gulp", fish -> true, FishMind::wantGulp)))
                         .then(Commands.literal("feed").executes(context -> ask(context, "feed",
-                                fish -> fish.getType().is(FishMind.BOTTOM_FEEDERS), FishMind::wantFeed)))
+                                fish -> fish.getType().builtInRegistryHolder().is(FishMind.BOTTOM_FEEDERS), FishMind::wantFeed)))
                         .then(Commands.literal("leap").executes(context -> ask(context, "leap", fish -> true, FishMind::wantLeap)))
                         .then(Commands.literal("hunt").executes(context -> ask(context, "hunt",
-                                fish -> fish.getType().is(FishMind.PREDATORS), FishMind::wantHunt)))));
+                                fish -> fish.getType().builtInRegistryHolder().is(FishMind.PREDATORS), FishMind::wantHunt)))));
     }
 
     private static int ask(CommandContext<CommandSourceStack> context, String what, Predicate<AbstractFish> which,

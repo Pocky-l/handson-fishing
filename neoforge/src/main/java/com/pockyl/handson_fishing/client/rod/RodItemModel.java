@@ -2,7 +2,7 @@ package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -48,24 +48,22 @@ final class RodItemModel implements ItemModel {
         try {
             boolean bends = rod.bends(context);
             ItemStackRenderState.LayerRenderState body = output.newLayer();
-            body.setRenderType(Sheets.cutoutBlockSheet());
             // Lit as flat items are in the inventory: the faces turned to the player at full light.
             body.setUsesBlockLight(false);
-            body.setTransform(rod.transforms.getTransform(context));
-            body.setParticleIcon(rod.particle);
+            body.setItemTransform(rod.transforms.getTransform(context));
+            body.setParticleMaterial(rod.particle);
             Vector3fc[] extents = extents(rod);
             body.setExtents(() -> extents);
             if (!bends) {
                 // Bent under a catch, the rod is drawn by RodExtras through RodBend instead.
                 body.prepareQuadList().addAll(rod.drawn());
             }
-            int[] tints = body.prepareTintLayers(RodTints.COUNT);
             for (int i = 0; i < RodTints.COUNT; i++) {
-                tints[i] = 0xFF000000 | parts.tint(i);
+                body.tintLayers().add(0xFF000000 | parts.tint(i));
             }
             ItemStackRenderState.LayerRenderState extras = output.newLayer();
-            extras.setTransform(rod.transforms.getTransform(context));
-            extras.setupSpecialModel(RodExtras.RENDERER, new RodExtras.Args(stack.copy(), parts, rod, holder, bends));
+            extras.setItemTransform(rod.transforms.getTransform(context));
+            extras.setupSpecialModel(RodExtras.RENDERER, new RodExtras.Args(stack.copy(), parts, rod, holder, bends, context));
         } finally {
             RodExtras.holder(null);
         }

@@ -2,7 +2,6 @@ package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -17,7 +16,8 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 public final class FishingRenderTypes {
     static final RenderPipeline LINE_PIPELINE = RenderPipelines.LEASH.toBuilder()
             .withLocation(HandsOnFishing.id("pipeline/line"))
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP)
+            .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)
             .build();
     static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.builder(LINE_PIPELINE).useLightmap().createRenderSetup());
 

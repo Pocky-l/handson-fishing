@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -87,7 +87,7 @@ final class RodBend {
         if (Hanging.shadowPass() || tackle == null) {
             return last != null ? new Vector3f(last) : new Vector3f(GUIDES_SIDE);
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vec3 at = tackle.getPosition(partialTick).subtract(camera.position());
         Vector3f inView = Hanging.worldToView(camera).transform(new Vector3f((float) at.x, (float) at.y, (float) at.z));
         Vector3f way = toModel.transformPosition(inView).sub(RodLayout.TIP[0], RodLayout.TIP[1], RodLayout.TIP[2]);
@@ -153,13 +153,14 @@ final class RodBend {
      * Draws {@code quads} (a composed rod's, in block units) bent, with the pose in model pixels; tinted quads take the item's
      * colours as the item renderer gives them.
      */
-    void draw(PoseStack pose, VertexConsumer out, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
+    void draw(PoseStack pose, RodBuffers buffers, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
         Matrix4f matrix = pose.last().pose();
         Matrix3f normals = pose.last().normal();
         Corner[] c = {new Corner(), new Corner(), new Corner(), new Corner()};
         RodParts parts = RodParts.of(stack);
         for (BakedQuad quad : quads) {
-            int colour = quad.isTinted() && parts != null ? parts.tint(quad.tintIndex()) : -1;
+            VertexConsumer out = buffers.getBuffer(quad.materialInfo().itemRenderType());
+            int colour = quad.materialInfo().isTinted() && parts != null ? parts.tint(quad.materialInfo().tintIndex()) : -1;
             float r = (colour >> 16 & 255) / 255.0F;
             float g = (colour >> 8 & 255) / 255.0F;
             float b = (colour & 255) / 255.0F;
@@ -227,7 +228,7 @@ final class RodBend {
             z = quad.position(index).z() * 16.0F;
             u = net.minecraft.client.model.geom.builders.UVPair.unpackU(quad.packedUV(index));
             v = net.minecraft.client.model.geom.builders.UVPair.unpackV(quad.packedUV(index));
-            int emission = quad.lightEmission();
+            int emission = quad.materialInfo().lightEmission();
             light = emission << 4 | emission << 20;
         }
 

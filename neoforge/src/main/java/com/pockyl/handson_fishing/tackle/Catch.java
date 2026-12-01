@@ -234,7 +234,7 @@ public final class Catch {
         if (forced == null && tackle.randomSource().nextFloat() < NEAR_FIRST) {
             // A predator already near the spoon, of whatever kind, darts at it first.
             found = LiveFish.seekAny(server, spoon, LiveFish.DASH_NOTICE,
-                    item -> LiveFish.typeOf(item).map(type -> type.is(FishMind.PREDATORS)).orElse(false) && CatchRoll.comes(item, holder));
+                    item -> LiveFish.typeOf(item).map(type -> type.builtInRegistryHolder().is(FishMind.PREDATORS)).orElse(false) && CatchRoll.comes(item, holder));
             if (found != null) {
                 rolled = withFirst(rolled, found.item());
                 kind = rolled.get(0).getItem();

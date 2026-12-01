@@ -62,38 +62,38 @@ public final class CatchWeights {
             // The journal knows this one: counted, nothing paid, and letting it go once more pays nothing either.
             Catches.markAgain(fish);
             progress.add(fish.getItem(), weighed.weight(), weighed.stars(), weighed.power(), length, false, time);
-            player.displayClientMessage(Component.translatable(MESSAGE + "again", fish.getHoverName(), pounds), true);
+            player.sendOverlayMessage(Component.translatable(MESSAGE + "again", fish.getHoverName(), pounds));
             AnglerNetwork.sync(player);
             return;
         }
         int xpBefore = progress.xp();
         AnglerProgress.Landed landed = progress.add(fish.getItem(), weighed.weight(), weighed.stars(), weighed.power(), length, true, time);
         if (weighed.giant()) {
-            player.displayClientMessage(Component.translatable(MESSAGE + "giant", fish.getHoverName(), pounds)
-                    .withStyle(ChatFormatting.GOLD), false);
+            player.sendSystemMessage(Component.translatable(MESSAGE + "giant", fish.getHoverName(), pounds)
+                    .withStyle(ChatFormatting.GOLD));
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                     SoundSource.PLAYERS, 0.6F, 1.0F);
         }
         if (landed.levelAfter() > landed.levelBefore()) {
             int level = landed.levelAfter();
-            player.displayClientMessage(Component.translatable(MESSAGE + "level_up", level,
-                    Component.translatable("rank." + HandsOnFishing.MOD_ID + "." + level)).withStyle(ChatFormatting.AQUA), false);
+            player.sendSystemMessage(Component.translatable(MESSAGE + "level_up", level,
+                    Component.translatable("rank." + HandsOnFishing.MOD_ID + "." + level)).withStyle(ChatFormatting.AQUA));
             Component opens = opens(landed.levelBefore(), level);
             if (opens != null) {
-                player.displayClientMessage(opens.copy().withStyle(ChatFormatting.GRAY), false);
+                player.sendSystemMessage(opens.copy().withStyle(ChatFormatting.GRAY));
             }
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS,
                     0.5F, 1.2F);
         } else if (landed.newKind()) {
             // A kind new to the journal: its name and weight, a chime and the journal's page turning as it is written in.
-            player.displayClientMessage(Component.translatable(MESSAGE + "new_kind", fish.getHoverName(), pounds), true);
+            player.sendOverlayMessage(Component.translatable(MESSAGE + "new_kind", fish.getHoverName(), pounds));
             chime(player, 1.2F);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS,
                     0.7F, 1.0F);
         } else if (landed.newBest()) {
             // Heavier than any of its kind before: the same, a higher chime answering the first.
-            player.displayClientMessage(Component.translatable(MESSAGE + "record", fish.getHoverName(), pounds)
-                    .withStyle(ChatFormatting.YELLOW), true);
+            player.sendOverlayMessage(Component.translatable(MESSAGE + "record", fish.getHoverName(), pounds)
+                    .withStyle(ChatFormatting.YELLOW));
             chime(player, 1.2F);
             chime(player, 1.8F);
         } else if (!weighed.giant()) {
@@ -101,7 +101,7 @@ public final class CatchWeights {
             Component paid = landed.freshness() < TIRED
                     ? Component.translatable(MESSAGE + "xp_tired", landed.xp(), fish.getHoverName())
                     : Component.translatable(MESSAGE + "xp", landed.xp());
-            player.displayClientMessage(paid, true);
+            player.sendOverlayMessage(paid);
         }
         gate(player, progress, landed, xpBefore);
         if (Fillets.cut(fish.getItem())) {
@@ -121,8 +121,8 @@ public final class CatchWeights {
         }
         List<LevelGates.Need> needs = LevelGates.missing(progress, next);
         if (!needs.isEmpty()) {
-            player.displayClientMessage(Component.translatable(MESSAGE + "gate", next, LevelGates.text(needs.get(0)))
-                    .withStyle(ChatFormatting.GRAY), false);
+            player.sendSystemMessage(Component.translatable(MESSAGE + "gate", next, LevelGates.text(needs.get(0)))
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 

@@ -110,7 +110,7 @@ final class RodTests {
     }
 
     private static ItemStack dyed(Item item, DyeColor color) {
-        return com.pockyl.handson_fishing.rod.Dyes.dye(new ItemStack(item), List.of(DyeItem.byColor(color)));
+        return com.pockyl.handson_fishing.rod.Dyes.dye(new ItemStack(item), List.of(color));
     }
 
     @SuppressWarnings("removal")

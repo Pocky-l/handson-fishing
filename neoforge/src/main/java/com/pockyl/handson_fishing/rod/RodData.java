@@ -62,8 +62,8 @@ public final class RodData {
         if (reel == null) {
             return null;
         }
-        for (ItemStack on : reel.nonEmptyItems()) {
-            String path = BuiltInRegistries.ITEM.getKey(on.getItem()).getPath();
+        for (net.minecraft.world.item.ItemStackTemplate on : reel.nonEmptyItems()) {
+            String path = BuiltInRegistries.ITEM.getKey(on.item().value()).getPath();
             return path.endsWith(REEL_SUFFIX) ? path.substring(0, path.length() - REEL_SUFFIX.length()) : path;
         }
         return null;

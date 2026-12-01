@@ -32,8 +32,8 @@ public final class RetiredRodsLoot extends LootModifier {
         SERIALIZERS.register("retired_rods", CODEC);
     }
 
-    public RetiredRodsLoot(LootItemCondition[] conditions) {
-        super(conditions);
+    public RetiredRodsLoot(LootItemCondition[] conditions, int priority) {
+        super(conditions, priority);
     }
 
     public static void register(IEventBus modBus) {

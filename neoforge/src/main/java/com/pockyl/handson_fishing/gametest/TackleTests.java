@@ -71,7 +71,7 @@ final class TackleTests {
         check(helper, com.pockyl.handson_fishing.rod.Dyes.color(aquaLine) == com.pockyl.handson_fishing.rod.AquaLineColor.UNDYED,
                 "Aquaculture's undyed line is light");
         ItemStack lime = com.pockyl.handson_fishing.rod.Dyes.dye(new ItemStack(FishingItems.BRAIDED_LINE.get()),
-                List.of(DyeItem.byColor(DyeColor.LIME)));
+                List.of(DyeColor.LIME));
         check(helper, LineItem.styleOf(lime) == LineStyle.BRAIDED && com.pockyl.handson_fishing.rod.Dyes.color(lime)
                 == DyeRamps.dyeColor(DyeColor.LIME), "a braided line dyes lime and stays braided");
         for (DeferredHolder<Item, FloatItem> item : FishingItems.FLOATS) {
@@ -115,7 +115,7 @@ final class TackleTests {
             matching.forEach(match -> ids.add(match.id().identifier()));
             check(helper, ids.equals(List.of(key)), key + " is the only recipe of its grid: " + ids);
             if (!name.endsWith("_on_a_stick")) {
-                check(helper, recipe.assemble(grid, helper.getLevel().registryAccess()).is(
+                check(helper, recipe.assemble(grid).is(
                         BuiltInRegistries.ITEM.getValue(key)), key + " makes its item");
             }
             String folder = name.endsWith("_on_a_stick") ? "transportation" : "equipment";

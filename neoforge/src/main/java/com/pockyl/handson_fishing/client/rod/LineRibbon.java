@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -41,7 +41,7 @@ final class LineRibbon {
         this.out = out;
         this.pose = pose;
         this.eye = eye;
-        this.light = style.fullBright() ? LightTexture.FULL_BRIGHT : light;
+        this.light = style.fullBright() ? LightCoordsUtil.FULL_BRIGHT : light;
         this.ramp = ramp;
         this.style = style;
         this.rgb = rgb;

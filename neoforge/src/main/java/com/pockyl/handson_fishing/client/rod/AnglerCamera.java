@@ -24,6 +24,13 @@ import com.pockyl.handson_fishing.tackle.TackleState;
  */
 @EventBusSubscriber(modid = HandsOnFishing.MOD_ID, value = Dist.CLIENT)
 public final class AnglerCamera {
+    /** 26.x line: whether the camera is working out the hands' field of view now ({@code mixin.client.CameraMixin}). */
+    private static boolean hudPass;
+
+    public static void hudPass(boolean hud) {
+        hudPass = hud;
+    }
+
     /** The share of the rod's own pitch, yaw and roll in the hand that the view follows; the roll kept small, as it unsettles. */
     private static final float FOLLOW_PITCH = 0.07F;
     private static final float FOLLOW_YAW = 0.07F;
@@ -101,10 +108,6 @@ public final class AnglerCamera {
 
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
-        if (!event.usedConfiguredFov()) {
-            // The hand's own pass keeps its field of view: the rod stays where it is held.
-            return;
-        }
         LocalPlayer player = firstPersonAngler();
         TackleEntity tackle = player == null ? null : AnglerLink.of(player);
         float target = tackle != null && tackle.state() == TackleState.FIGHT ? TackleView.of(tackle).tension((float) event.getPartialTick()) : 0.0F;
@@ -114,6 +117,10 @@ public final class AnglerCamera {
         focus += (target - focus) * (1.0F - (float) Math.exp(-frame / FOCUS_EASE));
         if (focus < 1.0E-3F && target <= 0.0F) {
             focus = 0.0F;
+            return;
+        }
+        if (hudPass) {
+            // The hand's own pass keeps its field of view: the rod stays where it is held.
             return;
         }
         float scale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();

@@ -3,7 +3,7 @@ package com.pockyl.handson_fishing.client.stats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -131,7 +131,7 @@ public final class RodStatsPanel {
     private record Row(Stat stat, int now, int then, int max) {
     }
 
-    private static void draw(GuiGraphics graphics, ItemStack rod, ItemStack part, TackleStats stats, TackleStats then, int mouseX, int mouseY,
+    private static void draw(GuiGraphicsExtractor graphics, ItemStack rod, ItemStack part, TackleStats stats, TackleStats then, int mouseX, int mouseY,
                              long now) {
         Font font = Minecraft.getInstance().font;
         float e = ease(open);
@@ -180,13 +180,13 @@ public final class RodStatsPanel {
 
         if (words) {
             int headY = rowsTop - PAD - headH + 6;
-            graphics.renderItem(rod, left, headY);
+            graphics.item(rod, left, headY);
             int textX = left + 20;
-            graphics.drawString(font, font.plainSubstrByWidth(rod.getHoverName().getString(), inner - 20), textX, headY, alpha(NAME, textAlpha));
+            graphics.text(font, font.plainSubstrByWidth(rod.getHoverName().getString(), inner - 20), textX, headY, alpha(NAME, textAlpha));
             boolean holdsChange = then.holdsUpTo() != stats.holdsUpTo();
             int holdsColor = !holdsChange ? DIM : then.holdsUpTo() > stats.holdsUpTo() ? GOOD : BAD;
             for (int i = 0; i < holdsLines.size(); i++) {
-                graphics.drawString(font, holdsLines.get(i), textX, headY + 10 + 10 * i, alpha(holdsColor, textAlpha));
+                graphics.text(font, holdsLines.get(i), textX, headY + 10 + 10 * i, alpha(holdsColor, textAlpha));
             }
             graphics.fill(left, rowsTop - PAD - 1, right - PAD, rowsTop - PAD, alpha(RULE, textAlpha));
         }
@@ -201,7 +201,7 @@ public final class RodStatsPanel {
             graphics.enableScissor(left, rowsTop - 1, barX - 3, rowsTop + rowsH + 1);
             int labelY = rowsTop;
             for (Row row : rows) {
-                graphics.drawString(font, row.stat().title(), left + StatIcons.SIZE + 4, labelY + 1, alpha(LABEL, textAlpha));
+                graphics.text(font, row.stat().title(), left + StatIcons.SIZE + 4, labelY + 1, alpha(LABEL, textAlpha));
                 labelY += ROW;
             }
             graphics.disableScissor();
@@ -210,7 +210,7 @@ public final class RodStatsPanel {
             StatIcons.draw(graphics, row.stat(), left, rowY);
             if (words) {
                 int color = row.then() == row.now() ? PLAIN : row.then() > row.now() ? GOOD : BAD;
-                graphics.drawString(font, String.valueOf(row.then()), right - PAD - font.width(String.valueOf(row.then())), rowY + 1,
+                graphics.text(font, String.valueOf(row.then()), right - PAD - font.width(String.valueOf(row.then())), rowY + 1,
                         alpha(color, textAlpha));
             }
             segments(graphics, row, barX, rowY + 2, pulse);
@@ -226,7 +226,7 @@ public final class RodStatsPanel {
             if (!features.isEmpty()) {
                 footY += 1;
                 for (FormattedCharSequence line : features) {
-                    graphics.drawString(font, line, left, footY, alpha(DIM, textAlpha));
+                    graphics.text(font, line, left, footY, alpha(DIM, textAlpha));
                     footY += 10;
                 }
             }
@@ -234,8 +234,8 @@ public final class RodStatsPanel {
                 footY += 1;
                 graphics.fill(left, footY, right - PAD, footY + 1, alpha(RULE, textAlpha));
                 footY += 4;
-                graphics.renderItem(part, left, footY);
-                graphics.drawString(font, font.plainSubstrByWidth(part.getHoverName().getString(), inner - 20), left + 20, footY + 4,
+                graphics.item(part, left, footY);
+                graphics.text(font, font.plainSubstrByWidth(part.getHoverName().getString(), inner - 20), left + 20, footY + 4,
                         alpha(PART, textAlpha));
             }
         }
@@ -269,7 +269,7 @@ public final class RodStatsPanel {
     }
 
     /** One stat's bar: plain segments, gold over plain, dark red where it falls short of plain; the part's change pulsing. */
-    private static void segments(GuiGraphics graphics, Row row, int x, int y, float pulse) {
+    private static void segments(GuiGraphicsExtractor graphics, Row row, int x, int y, float pulse) {
         int plain = row.stat().bonus() ? 0 : Stat.NEUTRAL;
         for (int i = 0; i < row.max(); i++) {
             boolean had = i < row.now();
@@ -294,7 +294,7 @@ public final class RodStatsPanel {
     }
 
     /** A soft card, its corners cut: see-through at rest, darker open. */
-    private static void card(GuiGraphics graphics, int x0, int y0, int x1, int y1, float e) {
+    private static void card(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float e) {
         int body = lerpColor(BODY, BODY_OPEN, e);
         graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, body);
         graphics.fill(x0 + 2, y0, x1 - 2, y0 + 1, BORDER);

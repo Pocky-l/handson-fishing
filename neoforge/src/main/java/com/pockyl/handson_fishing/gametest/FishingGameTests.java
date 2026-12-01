@@ -36,6 +36,8 @@ public final class FishingGameTests {
     private static final List<Class<?>> CLASSES = List.of(ByHandTests.class, CastTests.class, CatchChanceTests.class,
             ExperienceTests.class, FightTests.class, FilletTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class,
             SizeTests.class, SpoonTests.class, StartTests.class);
+    /** Blocks kept clear round each test's structure: a cast flies far, and must not come down in another test. */
+    private static final int PADDING = 12;
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,
             HandsOnFishing.MOD_ID);
 
@@ -89,14 +91,14 @@ public final class FishingGameTests {
     }
 
     private static void registerTests(RegisterGameTestsEvent event) {
-        Map<String, Holder<TestEnvironmentDefinition>> batches = new HashMap<>();
+        Map<String, Holder<TestEnvironmentDefinition<?>>> batches = new HashMap<>();
         for (Test test : TESTS) {
-            Holder<TestEnvironmentDefinition> environment = batches.computeIfAbsent(test.spec().batch(),
+            Holder<TestEnvironmentDefinition<?>> environment = batches.computeIfAbsent(test.spec().batch(),
                     batch -> event.registerEnvironment(HandsOnFishing.id("batch_" + batch),
                             new TestEnvironmentDefinition.AllOf(List.of())));
             Identifier id = HandsOnFishing.id(test.name());
-            TestData<Holder<TestEnvironmentDefinition>> data = new TestData<>(environment, HandsOnFishing.id(test.spec().template()),
-                    test.spec().timeoutTicks(), 0, test.spec().required(), Rotation.NONE, false, 1, 1, true);
+            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment, HandsOnFishing.id(test.spec().template()),
+                    test.spec().timeoutTicks(), 0, test.spec().required(), Rotation.NONE, false, 1, 1, true, PADDING);
             event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), data));
         }
     }

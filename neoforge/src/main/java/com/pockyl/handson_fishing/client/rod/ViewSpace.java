@@ -20,6 +20,6 @@ final class ViewSpace {
         if (screen) {
             return new Matrix4f(pose);
         }
-        return new Matrix4f().rotation(Hanging.worldToView(Minecraft.getInstance().gameRenderer.getMainCamera())).mul(pose);
+        return new Matrix4f().rotation(Hanging.worldToView(Minecraft.getInstance().gameRenderer.mainCamera())).mul(pose);
     }
 }

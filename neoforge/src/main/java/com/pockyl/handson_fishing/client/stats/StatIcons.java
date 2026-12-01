@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.client.stats;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
@@ -21,14 +21,14 @@ public final class StatIcons {
     private StatIcons() {
     }
 
-    public static void draw(GuiGraphics graphics, Stat stat, int x, int y) {
+    public static void draw(GuiGraphicsExtractor graphics, Stat stat, int x, int y) {
         if (stat == Stat.TROPHY) {
             TextureAtlasSprite pufferfish = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS)
                     .getSprite(Identifier.fromNamespaceAndPath("minecraft", "item/pufferfish"));
             graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pufferfish, x, y, SIZE, SIZE, -1);
             return;
         }
-        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Gui.getMobEffectSprite(effect(stat)),
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Hud.getMobEffectSprite(effect(stat)),
                 x, y, SIZE, SIZE);
     }
 

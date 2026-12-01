@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,7 +13,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -151,7 +150,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         buffers.submitTo(nodes);
     }
 
-    private void draw(TackleEntity bobber, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    private void draw(TackleEntity bobber, float partialTick, PoseStack pose, RodBuffers buffers, int light) {
         Player angler = bobber.angler();
         if (angler == null || CastMotion.onRod(bobber)) {
             // While the rod swings back the float is still on its line in the hand, drawn with the rod.
@@ -168,7 +167,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         // hangs from the tip (CatchSwing).
         Vec3 carried = CastMotion.carried(bobber, partialTick);
         Vec3 self = bobber.getPosition(partialTick);
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         Vec3 hangFrom = hangFrom(angler, tipWorld, camera);
         if (phase == TackleState.LIFT && view.liftAge() >= Catch.liftTicks(cast.pole())) {
             Vec3 tie = CatchSwing.hang(bobber.getId(), self.add(0.0D, RIDE / 16.0D, 0.0D), hangFrom);
@@ -304,7 +303,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
                 line.segment(bottom, eyelet);
             }
         }
-        VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        RodBuffers out = buffers;
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (look.floats) {
             Hanging.draw(pose, out, library.floatModel(look.floatKind), attach, up, eye, DyeRamps.of(look.cap), DyeRamps.of(look.body),
@@ -467,7 +466,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         return 16.0D;
     }
 
-    private static void catchOnHook(TackleEntity bobber, TackleState phase, PoseStack pose, MultiBufferSource buffers, int light,
+    private static void catchOnHook(TackleEntity bobber, TackleState phase, PoseStack pose, RodBuffers buffers, int light,
             Vec3 hook, Vec3 world, Vector3f hangs, float size, float time, float partialTick, Vec3 toViewer) {
         ItemStack caught = bobber.caught();
         if (caught.isEmpty()) {

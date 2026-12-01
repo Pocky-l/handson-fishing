@@ -64,7 +64,7 @@ public final class FilletTests {
         // 1.21.1: the last cut leaves the bones in the fish's own slot (the recipe sees no empty one).
         while (!grid.getItem(0).isEmpty() && !grid.getItem(0).is(AquaItems.FISH_BONES.get()) && cuts < 10) {
             CraftingRecipe recipe = recipe(helper, grid);
-            int fillets = recipe.assemble(grid.asCraftInput(), helper.getLevel().registryAccess()).getCount();
+            int fillets = recipe.assemble(grid.asCraftInput()).getCount();
             check(helper, fillets == Math.min(Fillets.PER_CUT, all - got), "cut " + cuts + " gives " + fillets);
             got += fillets;
             cuts++;
@@ -96,7 +96,7 @@ public final class FilletTests {
     /** The fillets one cut of {@code fish} with a wooden knife gives. */
     private static int cut(GameTestHelper helper, ItemStack fish) {
         CraftingContainer grid = grid(fish, new ItemStack(AquaItems.WOODEN_FILLET_KNIFE.get()));
-        return recipe(helper, grid).assemble(grid.asCraftInput(), helper.getLevel().registryAccess()).getCount();
+        return recipe(helper, grid).assemble(grid.asCraftInput()).getCount();
     }
 
     private static CraftingContainer grid(ItemStack fish, ItemStack knife) {

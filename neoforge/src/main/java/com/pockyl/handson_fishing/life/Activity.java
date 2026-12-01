@@ -27,7 +27,7 @@ public final class Activity {
         if (!level.dimensionType().hasSkyLight()) {
             return 1.0F;
         }
-        int day = (int) (level.getDayTime() % 24000L);
+        int day = (int) (level.getOverworldClockTime() % 24000L);
         boolean night = day > 13500 && day < 22500;
         float twilight = Math.max(near(day, DAWN), near(day, DUSK));
         float time = (night ? NIGHT : 1.0F) + TWILIGHT_GAIN * twilight;
@@ -49,7 +49,7 @@ public final class Activity {
         if (level.isRaining()) {
             return RAINING;
         }
-        ServerLevelData data = level.getServer().getWorldData().overworldData();
+        net.minecraft.world.level.saveddata.WeatherData data = level.getServer().getWeatherData();
         // A clear spell set by a command holds the rain off: its rain clock then means nothing.
         boolean comes = data.getClearWeatherTime() <= 0 && data.getRainTime() > 0 && data.getRainTime() < BEFORE_RAIN;
         return comes ? RAIN_COMING : 1.0F;

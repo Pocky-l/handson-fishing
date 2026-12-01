@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import org.jetbrains.annotations.Nullable;
 
 /** The quads of several part models put together as they are, with their tint indices moved into the rod's. */
@@ -28,13 +28,15 @@ final class QuadSet {
     }
 
     private static BakedQuad retint(BakedQuad quad, IntUnaryOperator tint) {
-        int index = quad.isTinted() ? tint.applyAsInt(quad.tintIndex()) : -1;
-        if (index == quad.tintIndex()) {
+        BakedQuad.MaterialInfo info = quad.materialInfo();
+        int index = info.isTinted() ? tint.applyAsInt(info.tintIndex()) : -1;
+        if (index == info.tintIndex()) {
             return quad;
         }
         return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), quad.packedUV0(), quad.packedUV1(),
-                quad.packedUV2(), quad.packedUV3(), index, quad.direction(), quad.sprite(), quad.shade(), quad.lightEmission(),
-                quad.bakedNormals(), quad.bakedColors(), quad.hasAmbientOcclusion());
+                quad.packedUV2(), quad.packedUV3(), quad.direction(), new BakedQuad.MaterialInfo(info.sprite(), info.layer(),
+                info.itemRenderType(), index, info.shade(), info.lightEmission(), info.ambientOcclusion()), quad.bakedNormals(),
+                quad.bakedColors());
     }
 
     /** A part that is not dyed: whatever tint its model asks for is dropped. */

@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.client.stats;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -62,7 +62,7 @@ public record StatTip(List<Entry> entries, boolean chips) implements TooltipComp
         }
 
         @Override
-        public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics graphics) {
+        public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
             for (int i = 0; i < tip.entries.size(); i++) {
                 Entry entry = tip.entries.get(i);
                 if (tip.chips) {
@@ -70,11 +70,11 @@ public record StatTip(List<Entry> entries, boolean chips) implements TooltipComp
                     int cy = y + 1 + i / PER_ROW * CHIP_ROW;
                     StatIcons.draw(graphics, entry.stat(), cx, cy);
                     int color = entry.tone() > 0 ? GOOD : entry.tone() < 0 ? BAD : PLAIN;
-                    graphics.drawString(font, String.valueOf(entry.value()), cx + StatIcons.SIZE + 2, cy + 1, color);
+                    graphics.text(font, String.valueOf(entry.value()), cx + StatIcons.SIZE + 2, cy + 1, color);
                 } else {
                     int ry = y + 1 + i * ROW;
                     StatIcons.draw(graphics, entry.stat(), x, ry);
-                    graphics.drawString(font, rowText(entry), x + StatIcons.SIZE + 3, ry + 1, entry.value() > 0 ? UP : DOWN);
+                    graphics.text(font, rowText(entry), x + StatIcons.SIZE + 3, ry + 1, entry.value() > 0 ? UP : DOWN);
                 }
             }
         }

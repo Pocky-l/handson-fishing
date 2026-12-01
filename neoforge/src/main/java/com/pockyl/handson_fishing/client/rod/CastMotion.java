@@ -260,7 +260,7 @@ public final class CastMotion {
             if (fishing == null && angler.retrieveTick >= 0L && time - angler.retrieveTick == angler.reelInTicks) {
                 // Reeled all the way up: the float swings to the tip and taps it.
                 level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundSource.PLAYERS,
-                        0.12F, 1.8F + level.random.nextFloat() * 0.1F, false);
+                        0.12F, 1.8F + level.getRandom().nextFloat() * 0.1F, false);
             }
         }
         angler.crank += turn;

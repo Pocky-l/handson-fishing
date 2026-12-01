@@ -81,8 +81,8 @@ public final class Release {
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.25F, 1.4F);
         if (stars >= STARS_FOR_XP && !again) {
             int xp = AnglerProgress.of(angler).release(fish.getItem(), stars, Catches.weight(fish), angler.level().getGameTime());
-            angler.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", swimmer.getName(), xp)
-                    .withStyle(ChatFormatting.AQUA), true);
+            angler.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", swimmer.getName(), xp)
+                    .withStyle(ChatFormatting.AQUA));
             AnglerNetwork.sync(angler);
         }
     }

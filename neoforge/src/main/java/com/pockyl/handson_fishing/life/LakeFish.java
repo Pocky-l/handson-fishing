@@ -67,7 +67,7 @@ public final class LakeFish {
     }
 
     private static void look(ServerLevel level, ServerPlayer player) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         float angle = random.nextFloat() * Mth.TWO_PI;
         double distance = NEAR + random.nextDouble() * (FAR - NEAR);
         BlockPos top = top(level, BlockPos.containing(player.getX() + Mth.cos(angle) * distance, player.getY(),
@@ -91,7 +91,7 @@ public final class LakeFish {
             return false;
         }
         EntityType<?> kind = kind(level, top);
-        return kind != null && spawn(level, kind, top, level.random) > 0;
+        return kind != null && spawn(level, kind, top, level.getRandom()) > 0;
     }
 
     /** The top block of water in the column at {@code pos}, from a little over the player down; null when there is none. */
@@ -139,7 +139,7 @@ public final class LakeFish {
         for (int i = 0; i < ROLLS; i++) {
             for (ItemStack stack : table.getRandomItems(params)) {
                 Optional<EntityType<?>> type = LiveFish.typeOf(stack.getItem());
-                if (type.isPresent() && type.get().is(FishMind.LIVELY)) {
+                if (type.isPresent() && type.get().builtInRegistryHolder().is(FishMind.LIVELY)) {
                     return type.get();
                 }
             }
@@ -148,7 +148,7 @@ public final class LakeFish {
     }
 
     private static int spawn(ServerLevel level, EntityType<?> kind, BlockPos top, RandomSource random) {
-        int count = kind.is(FishMind.SCHOOLS) ? 3 + random.nextInt(3) : 1;
+        int count = kind.builtInRegistryHolder().is(FishMind.SCHOOLS) ? 3 + random.nextInt(3) : 1;
         int made = 0;
         double depth = 1.5D + random.nextDouble() * (DEEP - 2.0D);
         for (int i = 0; i < count; i++) {

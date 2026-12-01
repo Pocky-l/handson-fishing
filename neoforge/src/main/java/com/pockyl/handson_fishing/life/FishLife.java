@@ -56,7 +56,7 @@ public final class FishLife {
             return;
         }
         FishMind.of(fish);
-        boolean schools = fish.getType().is(FishMind.SCHOOLS);
+        boolean schools = fish.getType().builtInRegistryHolder().is(FishMind.SCHOOLS);
         if (fish instanceof AbstractSchoolingFish schooling) {
             // Our schools instead of vanilla's and Aquaculture's: larger, each fish in its own place, bursting and gathering.
             if (schooling.isFollower()) {
@@ -76,10 +76,10 @@ public final class FishLife {
         fish.goalSelector.addGoal(1, new LeapGoal(fish));
         fish.goalSelector.addGoal(2, new GulpGoal(fish));
         fish.goalSelector.addGoal(2, new FeedGoal(fish));
-        if (fish.getType().is(FishMind.BOTTOM_FEEDERS)) {
+        if (fish.getType().builtInRegistryHolder().is(FishMind.BOTTOM_FEEDERS)) {
             fish.goalSelector.addGoal(2, new BottomFeedGoal(fish));
         }
-        if (fish.getType().is(FishMind.PREDATORS)) {
+        if (fish.getType().builtInRegistryHolder().is(FishMind.PREDATORS)) {
             fish.goalSelector.addGoal(2, new HuntGoal(fish));
         }
         if (schools) {

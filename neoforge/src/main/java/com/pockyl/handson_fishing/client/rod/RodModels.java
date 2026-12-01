@@ -45,7 +45,7 @@ public final class RodModels {
         for (Identifier id : RodAssets.all()) {
             if (resources.getResource(id.withPath(path -> "models/" + path + ".json")).isPresent()) {
                 StandaloneModelKey<Part> key = new StandaloneModelKey<>(id::toString);
-                event.register(key, new SimpleUnbakedStandaloneModel<>(id, Part::bake));
+                event.register(key, new SimpleUnbakedStandaloneModel<>(id, (model, baker, name) -> Part.bake(model, baker)));
                 found.put(id, key);
             }
         }

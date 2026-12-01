@@ -76,7 +76,7 @@ public final class RodLogic implements StationLogic {
         if (!(carried.getItem() instanceof DyeItem dye) || !Dyes.dyeable(tackle)) {
             return;
         }
-        state.setItem(ref, Dyes.dye(tackle, List.of(dye)));
+        state.setItem(ref, Dyes.dye(tackle, List.of(carried.get(net.minecraft.core.component.DataComponents.DYE))));
         if (!player.getAbilities().instabuild) {
             carried.shrink(1);
             player.inventoryMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);

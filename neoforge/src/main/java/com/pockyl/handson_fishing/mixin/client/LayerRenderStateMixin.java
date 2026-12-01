@@ -22,9 +22,10 @@ abstract class LayerRenderStateMixin {
     @Final
     ItemStackRenderState this$0;
 
-    @Inject(method = "submit", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-            target = "Lnet/minecraft/client/renderer/block/model/ItemTransform;apply(ZLcom/mojang/blaze3d/vertex/PoseStack$Pose;)V"))
-    private void handsonFishing$weighs(PoseStack pose, SubmitNodeCollector nodes, int light, int overlay, int outline, CallbackInfo callback) {
+    // 26.x: the display transform is applied in applyTransform, before the layer's local transform.
+    @Inject(method = "applyTransform", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/resources/model/cuboid/ItemTransform;apply(ZLcom/mojang/blaze3d/vertex/PoseStack$Pose;)V"))
+    private void handsonFishing$weighs(PoseStack.Pose pose, CallbackInfo callback) {
         float scale = ((FishLook.Weighed) this$0).handsonFishing$scale();
         if (scale != 1.0F) {
             pose.translate(0.5F, 0.5F, 0.5F);

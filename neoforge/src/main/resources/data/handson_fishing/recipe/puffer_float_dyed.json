@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_tackle",
+  "result": {
+    "id": "handson_fishing:puffer_float"
+  },
+  "target": "handson_fishing:puffer_float"
+}

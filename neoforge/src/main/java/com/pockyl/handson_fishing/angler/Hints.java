@@ -75,6 +75,6 @@ public final class Hints {
     }
 
     private static void show(ServerPlayer player, String hint) {
-        player.displayClientMessage(Component.translatable("hint." + HandsOnFishing.MOD_ID + "." + hint), true);
+        player.sendOverlayMessage(Component.translatable("hint." + HandsOnFishing.MOD_ID + "." + hint));
     }
 }

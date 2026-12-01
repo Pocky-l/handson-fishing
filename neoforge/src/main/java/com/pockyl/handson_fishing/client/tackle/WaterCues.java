@@ -69,7 +69,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         if (id == TackleEntity.NIBBLE_EVENT) {
             int sensitivity = Math.max(0, tackle.stats().get(Stat.SENSITIVITY) - Stat.NEUTRAL);
             ring(tackle, 5 + sensitivity, 0.08D, 0.03D, ParticleTypes.SPLASH);
@@ -210,7 +210,7 @@ public final class WaterCues {
 
     /** The catch is taken off the hook: the hook's click, and a fish's last flop in the hand that takes it. */
     public static void unhooked(TackleEntity tackle) {
-        RandomSource random = tackle.level().random;
+        RandomSource random = tackle.level().getRandom();
         sound(tackle.position(), FishingSounds.UNHOOK.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         if (tackle.fishWeight() > 0.0F) {
             sound(tackle.position(), FishingSounds.THRASH.get(), 0.35F, 1.25F + random.nextFloat() * 0.1F);
@@ -236,7 +236,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         TackleState state = tackle.state();
         Player holder = tackle.angler();
         if (state == TackleState.WIND_UP && holder != null && Cast.charging(holder)
@@ -408,7 +408,7 @@ public final class WaterCues {
     private static void ring(TackleEntity tackle, int count, double radius, double speed, ParticleOptions particle) {
         ClientLevel level = (ClientLevel) tackle.level();
         double y = surface(level, tackle.position(), tackle.getY());
-        float start = level.random.nextFloat() * Mth.TWO_PI;
+        float start = level.getRandom().nextFloat() * Mth.TWO_PI;
         for (int i = 0; i < count; i++) {
             float angle = start + Mth.TWO_PI * i / count;
             double x = Mth.cos(angle);

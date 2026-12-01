@@ -4,9 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -81,7 +80,7 @@ final class Hanging {
      * pixels of {@code toView}. Without a float the hook hangs at the line's end; without either the line's end hangs free. A spoon
      * hangs at the line's end in place of all three.
      */
-    static void dangle(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, @Nullable LivingEntity holder,
+    static void dangle(PoseStack pose, RodBuffers buffers, LineRibbon line, RodParts parts, @Nullable LivingEntity holder,
             ItemDisplayContext context, ItemStack stack, Matrix4f toView, Matrix4f toModel, Vector3f tip, Vector3f eye, int light,
             int overlay) {
         RodLibrary library = RodLibrary.current();
@@ -111,7 +110,7 @@ final class Hanging {
             eyelet = floats ? new Vector3f(down).mul(RodLayout.HOOK_DROP).add(bottom) : attach;
             hookUp = up;
         } else {
-            Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
             Quaternionf toCameraView = worldToView(camera);
             Quaternionf fromCameraView = new Quaternionf(toCameraView).conjugate();
             float pixel = toView.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F)).length();
@@ -178,7 +177,7 @@ final class Hanging {
         if (floats && hook != null) {
             line.segment(bottom, eyelet);
         }
-        VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        RodBuffers out = buffers;
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (floats) {
             draw(pose, out, library.floatModel(parts.floatKind()), attach, up, eye, DyeRamps.of(parts.bobberColor()),
@@ -258,13 +257,13 @@ final class Hanging {
      * that up; all in pixels of the pose. Tint indices 0-2 take the first ramp's tones, 3-5 the second's. Through
      * {@code putBulkData}, so a model's own baked light (a glowing antenna) stays.
      */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
+    static void draw(PoseStack pose, RodBuffers out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
             Ramp second, int light, int overlay) {
         draw(pose, out, model, at, up, eye, 0.0F, first, second, light, overlay);
     }
 
     /** As {@link #draw}, rolled {@code roll} degrees about its up from facing the eye: a spoon wobbling as it is drawn in. */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
+    static void draw(PoseStack pose, RodBuffers out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
             Ramp first, Ramp second, int light, int overlay) {
         if (model == null) {
             return;
@@ -289,14 +288,11 @@ final class Hanging {
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : model.quads()) {
             int rgb = 0xFFFFFF;
-            if (quad.isTinted()) {
-                int index = quad.tintIndex();
+            if (quad.materialInfo().isTinted()) {
+                int index = quad.materialInfo().tintIndex();
                 rgb = index < 3 ? first.tone(index) : second.tone(Math.min(index - 3, 2));
             }
-            float red = (rgb >> 16 & 0xFF) / 255.0F;
-            float green = (rgb >> 8 & 0xFF) / 255.0F;
-            float blue = (rgb & 0xFF) / 255.0F;
-            out.putBulkData(pose.last(), quad, red, green, blue, 1.0F, light, overlay);
+            out.quad(pose.last(), quad, rgb, light, overlay);
         }
         pose.popPose();
     }
@@ -306,7 +302,7 @@ final class Hanging {
     private static final float AXLE_Z = 4.0F;
 
     /** The reel's crank turned {@code degrees} about its axle, in the rod's model pixels. */
-    static void crank(PoseStack pose, VertexConsumer out, @Nullable Part crank, float degrees, int light, int overlay) {
+    static void crank(PoseStack pose, RodBuffers out, @Nullable Part crank, float degrees, int light, int overlay) {
         if (crank == null) {
             return;
         }
@@ -316,7 +312,7 @@ final class Hanging {
         pose.translate(0.0F, -AXLE_Y, -AXLE_Z);
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : crank.quads()) {
-            out.putBulkData(pose.last(), quad, 1.0F, 1.0F, 1.0F, 1.0F, light, overlay);
+            out.quad(pose.last(), quad, 0xFFFFFF, light, overlay);
         }
         pose.popPose();
     }

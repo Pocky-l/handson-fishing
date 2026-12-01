@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_tackle",
+  "result": {
+    "id": "handson_fishing:golden_spoon"
+  },
+  "target": "handson_fishing:golden_spoon"
+}

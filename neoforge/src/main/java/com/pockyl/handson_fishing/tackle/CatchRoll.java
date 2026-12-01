@@ -365,7 +365,7 @@ public final class CatchRoll {
         private final boolean open;
 
         Probe(Level level, Vec3 at, boolean open) {
-            super(EntityType.FISHING_BOBBER, level);
+            super(net.minecraft.world.entity.EntityTypes.FISHING_BOBBER, level);
             this.open = open;
             setPos(at.x, at.y, at.z);
         }

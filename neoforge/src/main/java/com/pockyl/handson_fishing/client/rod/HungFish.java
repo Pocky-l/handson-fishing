@@ -2,7 +2,6 @@ package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -37,7 +36,7 @@ final class HungFish {
      */
     static boolean draw(int bobberId, Item catchItem, Level level, Vec3 world, PoseStack pose,
             @Nullable net.minecraft.client.renderer.SubmitNodeCollector collector,
-            @Nullable net.minecraft.client.renderer.state.CameraRenderState camera, int light,
+            @Nullable net.minecraft.client.renderer.state.level.CameraRenderState camera, int light,
             Vec3 hook, Vector3f hangs, float size, Vec3 toViewer, float time, float partialTick) {
         Entity fish = fish(bobberId, catchItem, level);
         if (fish == null) {

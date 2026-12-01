@@ -2,7 +2,6 @@ package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,7 +22,6 @@ import java.util.Arrays;
 @EventBusSubscriber(modid = HandsOnFishing.MOD_ID, value = Dist.CLIENT)
 public final class LateLines {
     private static final Recorder RECORDER = new Recorder();
-    private static final MultiBufferSource.BufferSource OWN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(1024));
     /** Each vertex: x, y, z (in view) here, its colour and light in {@link #data}. */
     private static float[] places = new float[3 * 256];
     private static int[] data = new int[2 * 256];
@@ -36,39 +34,13 @@ public final class LateLines {
 
     /** Whether the line over the water goes here this frame instead of to the entity's buffers. */
     static boolean active() {
-        return stageCame && Hanging.shaderPack() && !Hanging.shadowPass();
+        // 26.x line: no buffer of our own to draw it late with; the line is drawn with the rest.
+        return false;
     }
 
     /** Where a line drawn late is written. */
     static VertexConsumer consumer() {
         return RECORDER;
-    }
-
-    @SubscribeEvent
-    public static void onSky(RenderLevelStageEvent.AfterSky event) {
-        if (count > 0) {
-            // Recorded last frame and never drawn: this setup has no late stage.
-            stageCame = false;
-            count = 0;
-        }
-    }
-
-    @SubscribeEvent
-    public static void onParticles(RenderLevelStageEvent.AfterParticles event) {
-        if (count == 0) {
-            return;
-        }
-        VertexConsumer out = OWN.getBuffer(FishingRenderTypes.LINE);
-        for (int i = 0; i < count; i++) {
-            int color = data[i * 2];
-            int light = data[i * 2 + 1];
-            out.addVertex(places[i * 3], places[i * 3 + 1], places[i * 3 + 2])
-                    .setColor(color >>> 24, color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF)
-                    .setUv2(light & 0xFFFF, light >>> 16);
-        }
-        count = 0;
-        // Our own buffer source: with Oculus the game's endBatch(type) does nothing.
-        OWN.endBatch();
     }
 
     /**

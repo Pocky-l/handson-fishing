@@ -2,7 +2,6 @@ package com.pockyl.handson_fishing.mixin;
 
 import com.teammetallurgy.aquaculture.item.crafting.FishFilletRecipe;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,9 +19,9 @@ import com.pockyl.handson_fishing.angler.Fillets;
  */
 @Mixin(FishFilletRecipe.class)
 abstract class FishFilletRecipeMixin {
-    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)"
-            + "Lnet/minecraft/world/item/ItemStack;", at = @At("HEAD"), cancellable = true)
-    private void handsonFishing$bySize(CraftingInput grid, HolderLookup.Provider access, CallbackInfoReturnable<ItemStack> callback) {
+    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;", at = @At("HEAD"),
+            cancellable = true)
+    private void handsonFishing$bySize(CraftingInput grid, CallbackInfoReturnable<ItemStack> callback) {
         ItemStack fillets = Fillets.assemble(grid);
         if (fillets != null) {
             callback.setReturnValue(fillets);

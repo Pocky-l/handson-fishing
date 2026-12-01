@@ -50,7 +50,7 @@ public final class RodTips {
             }
             return;
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vector3f world = Hanging.worldToView(camera).conjugate().transform(view);
         Vec3 at = holder.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
         Vec3 offset = camera.position().add(world.x, world.y, world.z).subtract(at);
@@ -73,7 +73,7 @@ public final class RodTips {
 
     private static Vec3 find(Player angler, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        Camera camera = minecraft.gameRenderer.getMainCamera();
+        Camera camera = minecraft.gameRenderer.mainCamera();
         boolean firstPerson = angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         Tip tip = TIPS.get(angler.getId());
         if (tip != null && System.nanoTime() - tip.time < FRESH_NANOS && tip.firstPerson == firstPerson) {
@@ -93,13 +93,13 @@ public final class RodTips {
     @Nullable
     private static Vector3f onSightLine(float screenX, float screenY, float distance) {
         Matrix4f unproject = FrameMatrices.level().invert();
-        Vector4f near = unproject.transform(new Vector4f(screenX, screenY, -1.0F, 1.0F));
-        Vector4f far = unproject.transform(new Vector4f(screenX, screenY, 1.0F, 1.0F));
-        if (Math.abs(near.w) < 1.0e-8F || Math.abs(far.w) < 1.0e-8F) {
+        // 26.x line: a depth in the middle of the range, inside the view with the reversed depth of 26.2 and up as with the old one;
+        // the eye is at the origin of the view, so the ray runs through that point.
+        Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.5F, 1.0F));
+        if (Math.abs(seen.w) < 1.0e-8F) {
             return null;
         }
-        Vector3f direction = new Vector3f(far.x / far.w, far.y / far.w, far.z / far.w)
-                .sub(near.x / near.w, near.y / near.w, near.z / near.w);
+        Vector3f direction = new Vector3f(seen.x / seen.w, seen.y / seen.w, seen.z / seen.w);
         return direction.lengthSquared() < 1.0e-12F ? null : direction.normalize(distance);
     }
 
@@ -114,7 +114,7 @@ public final class RodTips {
         Vec3 at = angler.getPosition(partialTick);
         if (firstPerson) {
             double scale = 960.0D / minecraft.options.fov().get();
-            Vec3 point = minecraft.gameRenderer.getMainCamera().getNearPlane().getPointOnPlane(side * 0.525F, -0.1F)
+            Vec3 point = minecraft.gameRenderer.mainCamera().getNearPlane(minecraft.options.fov().get().floatValue()).getPointOnPlane(side * 0.525F, -0.1F)
                     .scale(scale).yRot(swing * 0.5F).xRot(-swing * 0.7F);
             return at.add(point).add(0.0D, angler.getEyeHeight(), 0.0D);
         }

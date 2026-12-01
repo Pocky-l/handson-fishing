@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
@@ -85,7 +84,7 @@ public final class Unhook {
     /** Whether the angler's own hand takes the catch on this screen: their own rod, first person, hands shown. */
     static boolean ownHand(Player angler) {
         Minecraft minecraft = Minecraft.getInstance();
-        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui;
+        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.gui.hud.isHidden();
     }
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */
@@ -121,7 +120,7 @@ public final class Unhook {
         if (view == null) {
             return null;
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vector3f world = RodTips.viewToWorld(camera).transform(view);
         held = camera.position().add(world.x, world.y, world.z);
         return held;
@@ -257,7 +256,8 @@ public final class Unhook {
     @Nullable
     private static Vector3f onSightLine(float screenX, float screenY, float distance, Matrix4f projection) {
         Matrix4f unproject = projection.invert();
-        Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.0F, 1.0F));
+        // 26.x line: a depth inside the view with the reversed depth of 26.2 and up as with the old one.
+        Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.5F, 1.0F));
         if (Math.abs(seen.w) < 1.0E-8F) {
             return null;
         }

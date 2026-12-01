@@ -2,7 +2,6 @@ package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import java.util.function.Consumer;
 
@@ -46,7 +45,7 @@ public final class RodExtras {
     }
 
     /** What the rod's item model hands over for one drawing of a rod: the stack, its parts, the composed rod and its holder. */
-    record Args(ItemStack stack, RodParts parts, ComposedRod rod, @Nullable LivingEntity holder, boolean bends) {
+    record Args(ItemStack stack, RodParts parts, ComposedRod rod, @Nullable LivingEntity holder, boolean bends, ItemDisplayContext context) {
     }
 
     /**
@@ -55,8 +54,8 @@ public final class RodExtras {
      */
     static final SpecialModelRenderer<Args> RENDERER = new SpecialModelRenderer<>() {
         @Override
-        public void submit(@Nullable Args args, ItemDisplayContext context, PoseStack pose, SubmitNodeCollector collector, int light,
-                int overlay, boolean foil, int outline) {
+        public void submit(@Nullable Args args, PoseStack pose, SubmitNodeCollector collector, int light, int overlay, boolean foil,
+                int outline) {
             if (args == null) {
                 return;
             }
@@ -64,7 +63,7 @@ public final class RodExtras {
             LivingEntity was = holder;
             holder = args.holder();
             try {
-                afterModel(args.stack(), context, pose, buffers, light, overlay, args.rod(), args.parts(), args.bends());
+                afterModel(args.stack(), args.context(), pose, buffers, light, overlay, args.rod(), args.parts(), args.bends());
             } finally {
                 holder = was;
             }
@@ -83,7 +82,7 @@ public final class RodExtras {
     };
 
     /** With the pose in the model's space (its display transform applied). */
-    static void afterModel(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+    static void afterModel(ItemStack stack, ItemDisplayContext context, PoseStack pose, RodBuffers buffers, int light, int overlay,
             ComposedRod rod, RodParts parts, boolean bends) {
         boolean gui = context == ItemDisplayContext.GUI;
         RodBend bend = null;
@@ -93,7 +92,7 @@ public final class RodExtras {
             bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), gui).invert(),
                     Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             if (bend != null) {
-                bend.draw(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.drawn(), stack, light, overlay);
+                bend.draw(pose, buffers, rod.drawn(), stack, light, overlay);
             }
             pose.popPose();
         }
@@ -102,7 +101,7 @@ public final class RodExtras {
             if (rod.crankApart()) {
                 pose.pushPose();
                 pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-                Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank,
+                Hanging.crank(pose, buffers, rod.crank,
                         CastMotion.crank(holder, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)), light, overlay);
                 pose.popPose();
             }
@@ -146,7 +145,7 @@ public final class RodExtras {
             Hanging.dangle(pose, buffers, line, parts, gui ? null : holder, context, stack, toView, toModel, tip, eye, light, overlay);
         }
         if (rod.crankApart()) {
-            Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank, CastMotion.crank(holder, partialTick), light,
+            Hanging.crank(pose, buffers, rod.crank, CastMotion.crank(holder, partialTick), light,
                     overlay);
         }
         pose.popPose();

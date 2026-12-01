@@ -7,7 +7,6 @@ import java.util.Map;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -16,7 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
  * rod): since 1.21.9 the look is submitted while the frame is gathered and drawn after it, so what is written here is kept per
  * render type and handed over as pieces of custom geometry ({@link #submitTo}). The vertices stand where the pose put them.
  */
-public final class SubmittedBuffers implements MultiBufferSource {
+public final class SubmittedBuffers implements RodBuffers {
     private final Map<RenderType, Recorder> recorders = new LinkedHashMap<>();
 
     @Override

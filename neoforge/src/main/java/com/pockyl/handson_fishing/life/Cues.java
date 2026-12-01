@@ -46,7 +46,7 @@ final class Cues {
 
     /** A mouth touching the surface: a small ring, a bloop, two or three bubbles bursting and a few under it. */
     static void gulp(ServerLevel level, Vec3 mouth, double surface, float size) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         ring(level, mouth.x, surface, mouth.z, 0.35D + 0.15D * size + random.nextDouble() * 0.1D);
         send(level, ParticleTypes.BUBBLE_POP, mouth.x, surface + 0.02D, mouth.z, 2 + random.nextInt(2), 0.08D, 0.0D, 0.08D, 0.0D);
         send(level, ParticleTypes.BUBBLE, mouth.x, surface - 0.2D, mouth.z, 3, 0.08D, 0.05D, 0.08D, 0.02D);
@@ -56,7 +56,7 @@ final class Cues {
 
     /** One more sip of air while a fish hangs at the surface: a smaller ring, a soft bloop, a bubble or two bursting. */
     static void sip(ServerLevel level, Vec3 mouth, double surface, float size) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         ring(level, mouth.x, surface, mouth.z, 0.22D + 0.1D * size + random.nextDouble() * 0.06D);
         send(level, ParticleTypes.BUBBLE_POP, mouth.x, surface + 0.02D, mouth.z, 1 + random.nextInt(2), 0.05D, 0.0D, 0.05D, 0.0D);
         float pitch = 1.6F - 0.25F * Math.min(size, 2.0F) + random.nextFloat() * 0.25F;
@@ -65,7 +65,7 @@ final class Cues {
 
     /** A fish nipping at food floating on the water: a small ring, a splash drop or two, a soft smack. */
     static void nip(ServerLevel level, Vec3 at, double surface, float size) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         ring(level, at.x, surface, at.z, 0.25D + 0.12D * size + random.nextDouble() * 0.08D);
         send(level, ParticleTypes.SPLASH, at.x, surface + 0.05D, at.z, 2 + random.nextInt(2), 0.06D, 0.0D, 0.06D, 0.05D);
         float pitch = 1.7F - 0.3F * Math.min(size, 2.0F) + random.nextFloat() * 0.2F;
@@ -78,7 +78,7 @@ final class Cues {
             send(level, new BlockParticleOption(ParticleTypes.BLOCK, bed), mouth.x, floor + 0.08D, mouth.z, 6, 0.15D, 0.04D, 0.15D,
                     0.05D);
         }
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         for (int i = 0; i < 2; i++) {
             // Count 0: the speeds are the bubble's own way, straight up.
             send(level, ParticleTypes.BUBBLE_COLUMN_UP, mouth.x + (random.nextDouble() - 0.5D) * 0.15D, mouth.y + 0.1D,
@@ -88,7 +88,7 @@ final class Cues {
 
     /** Bubbles from a fish below reaching the surface: they burst, now and then with a small ring. */
     static void bubblesUp(ServerLevel level, double x, double surface, double z) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         send(level, ParticleTypes.BUBBLE_POP, x, surface + 0.02D, z, 2 + random.nextInt(2), 0.15D, 0.0D, 0.15D, 0.0D);
         if (random.nextBoolean()) {
             ring(level, x, surface, z, 0.25D + random.nextDouble() * 0.1D);

@@ -3,8 +3,8 @@ package com.pockyl.handson_fishing.client.rod;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.jetbrains.annotations.Nullable;
@@ -26,10 +26,10 @@ final class ComposedRod {
     @Nullable
     final Part crank;
     final ItemTransforms transforms;
-    final TextureAtlasSprite particle;
+    final net.minecraft.client.resources.model.sprite.Material.Baked particle;
 
     ComposedRod(RodMaterial material, boolean cast, QuadSet quads, QuadSet withoutCrank, @Nullable Part crank, ItemTransforms transforms,
-            TextureAtlasSprite particle) {
+            net.minecraft.client.resources.model.sprite.Material.Baked particle) {
         this.material = material;
         this.cast = cast;
         this.all = List.copyOf(quads.all());

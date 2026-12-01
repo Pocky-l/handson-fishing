@@ -100,7 +100,7 @@ public final class RodItem extends AquaFishingRodItem {
         Component missing = RodData.missing(stack);
         if (missing != null) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(missing, true);
+                player.sendOverlayMessage(missing);
             }
             return InteractionResult.FAIL;
         }

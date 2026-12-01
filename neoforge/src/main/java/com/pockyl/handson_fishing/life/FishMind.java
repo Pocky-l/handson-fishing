@@ -136,7 +136,7 @@ public final class FishMind {
 
     /** Whether a fish of this kind lives in the water as ours do. */
     public static boolean lively(AbstractFish fish) {
-        return fish.getType().is(LIVELY);
+        return fish.getType().builtInRegistryHolder().is(LIVELY);
     }
 
     /** Free to live: alive, its own mind on, not led by a tackle, not one that swam in for a bait. */
