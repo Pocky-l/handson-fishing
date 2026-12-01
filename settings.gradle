@@ -12,8 +12,8 @@ plugins {
 rootProject.name = 'handson_fishing'
 
 // common: what needs no loader API (dye ramps, the rod's layout), compiled against plain Minecraft and the Diegesis API;
-// forge: everything else and the jar. Forge only: Aquaculture 2, the host, has no Fabric build.
-include 'common', 'forge'
+// neoforge: everything else and the jar. NeoForge only: Aquaculture 2, the host, has no Fabric build.
+include 'common', 'neoforge'
 
 // The Diegesis library comes from its working copy while both are developed together.
 includeBuild('../diegesis')

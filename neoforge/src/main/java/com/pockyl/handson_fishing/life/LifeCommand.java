@@ -1,0 +1,55 @@
+package com.pockyl.handson_fishing.life;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+/**
+ * {@code /angler life gulp|feed|leap|hunt}: the living fish within 16 blocks do it at their next chance, so a tester sees a rare
+ * leap or hunt without waiting for it. Operators only; added to the {@code /angler} command.
+ */
+public final class LifeCommand {
+    private static final double NEAR = 16.0D;
+
+    private LifeCommand() {
+    }
+
+    public static void onRegister(RegisterCommandsEvent event) {
+        register(event.getDispatcher());
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("angler").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("life")
+                        .then(Commands.literal("gulp").executes(context -> ask(context, "gulp", fish -> true, FishMind::wantGulp)))
+                        .then(Commands.literal("feed").executes(context -> ask(context, "feed",
+                                fish -> fish.getType().is(FishMind.BOTTOM_FEEDERS), FishMind::wantFeed)))
+                        .then(Commands.literal("leap").executes(context -> ask(context, "leap", fish -> true, FishMind::wantLeap)))
+                        .then(Commands.literal("hunt").executes(context -> ask(context, "hunt",
+                                fish -> fish.getType().is(FishMind.PREDATORS), FishMind::wantHunt)))));
+    }
+
+    private static int ask(CommandContext<CommandSourceStack> context, String what, Predicate<AbstractFish> which,
+            Consumer<FishMind> want) {
+        CommandSourceStack source = context.getSource();
+        Vec3 at = source.getPosition();
+        List<AbstractFish> fish = source.getLevel().getEntitiesOfClass(AbstractFish.class, new AABB(at, at).inflate(NEAR),
+                one -> FishMind.has(one) && FishMind.free(one) && which.test(one));
+        fish.forEach(one -> want.accept(FishMind.of(one)));
+        String key = "commands." + HandsOnFishing.MOD_ID + ".life." + (fish.isEmpty() ? "none" : what);
+        source.sendSuccess(() -> Component.translatable(key, fish.size()), true);
+        return fish.size();
+    }
+}

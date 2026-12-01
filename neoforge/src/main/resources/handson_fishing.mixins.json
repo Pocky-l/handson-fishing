@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.pockyl.handson_fishing.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FishFilletRecipeMixin",
+    "GoalSelectorMixin",
+    "LivingEntityMixin"
+  ],
+  "client": [
+    "client.EntityRendererMixin",
+    "client.FishMountRendererMixin",
+    "client.ItemRendererMixin",
+    "client.LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

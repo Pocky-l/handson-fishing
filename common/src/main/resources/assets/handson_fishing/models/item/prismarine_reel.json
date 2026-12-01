@@ -1,5 +1,5 @@
 {
-  "loader": "forge:composite",
+  "loader": "neoforge:composite",
   "children": {
     "reel": {
       "parent": "handson_fishing:item/rod/reel/prismarine"

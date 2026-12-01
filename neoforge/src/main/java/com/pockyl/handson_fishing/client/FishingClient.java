@@ -1,0 +1,70 @@
+package com.pockyl.handson_fishing.client;
+
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+
+import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.rod.RodModels;
+import com.pockyl.handson_fishing.client.rod.SceneMotion;
+import com.pockyl.handson_fishing.client.rod.TackleRenderer;
+import com.pockyl.handson_fishing.client.station.RodBehavior;
+import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
+import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
+import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.registry.FishingEntities;
+import com.pockyl.handson_fishing.registry.FishingParticles;
+import com.pockyl.handson_fishing.tackle.TackleEntity;
+
+/** Client setup: the rods' composed models, their colours, the tackle drawn the mod's way, the rod's held scene, and the tackle's stats in tooltips and beside the rod being built. */
+public final class FishingClient {
+    private FishingClient() {
+    }
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener(RodModels::registerAdditional);
+        modBus.addListener(RodModels::modifyBakingResult);
+        modBus.addListener(RodModels::registerItemColors);
+        modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
+                event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));
+        modBus.addListener(FishingClient::registerRenderers);
+        modBus.addListener(FishingClient::setup);
+        modBus.addListener(FishingClient::registerParticles);
+        // Last, so a fish another mod does not draw is never left tilted.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishPose::onPre);
+        NeoForge.EVENT_BUS.addListener(FishPose::onPost);
+        NeoForge.EVENT_BUS.addListener(TackleView::onTick);
+        NeoForge.EVENT_BUS.addListener(SpoonStrike::onTick);
+        NeoForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
+        NeoForge.EVENT_BUS.addListener(SpoonStrike::onKey);
+        NeoForge.EVENT_BUS.addListener(SpoonStrike::onUse);
+        TackleEntity.cues(WaterCues::onEvent);
+        NeoForge.EVENT_BUS.addListener(SceneMotion::onTick);
+        modBus.addListener(TackleTooltips::registerFactories);
+        NeoForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
+        NeoForge.EVENT_BUS.addListener(TackleTooltips::onGather);
+        NeoForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
+        NeoForge.EVENT_BUS.addListener(FishLook::onPre);
+        NeoForge.EVENT_BUS.addListener(FishLook::onPost);
+        NeoForge.EVENT_BUS.addListener(FishLook::onTooltip);
+    }
+
+    private static void setup(FMLClientSetupEvent event) {
+        DiegesisClient.registerBehavior(HandsOnFishing.id("rod"), view -> new RodBehavior());
+        DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
+    }
+
+    private static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(FishingParticles.RING.get(), RingParticle.Provider::new);
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(FishingEntities.TACKLE.get(), TackleRenderer::new);
+    }
+}

@@ -1,0 +1,77 @@
+package com.pockyl.handson_fishing.forge;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
+
+import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.tackle.FishByHand;
+import com.pockyl.handson_fishing.tackle.LeavingFish;
+import com.pockyl.handson_fishing.tackle.LiveFish;
+import com.pockyl.handson_fishing.tackle.TackleNetwork;
+import com.pockyl.handson_fishing.client.FishingClient;
+import com.pockyl.handson_fishing.loot.RetiredRodsLoot;
+import com.pockyl.handson_fishing.registry.FishingComponents;
+import com.pockyl.handson_fishing.registry.FishingEntities;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.registry.FishingParticles;
+import com.pockyl.handson_fishing.registry.FishingSounds;
+import com.pockyl.handson_fishing.rod.RetiredRods;
+import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.station.RodStation;
+import com.pockyl.handson_fishing.station.JournalStation;
+import com.pockyl.handson_fishing.angler.AnglerCommand;
+import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.angler.Release;
+import com.pockyl.handson_fishing.angler.AnglerNetwork;
+import com.pockyl.handson_fishing.life.Feed;
+import com.pockyl.handson_fishing.life.FishLife;
+import com.pockyl.handson_fishing.life.LifeCommand;
+
+/** NeoForge entry point. */
+@Mod(HandsOnFishing.MOD_ID)
+public final class HandsOnFishingForge {
+    public HandsOnFishingForge(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        HandsOnFishing.init(ModList.get()::isLoaded, FMLPaths.CONFIGDIR.get());
+        FishingEntities.ENTITY_TYPES.register(modBus);
+        FishingComponents.register(modBus);
+        FishingItems.register(modBus);
+        FishingSounds.register(modBus);
+        FishingParticles.register(modBus);
+        Config.register(container);
+        NeoForge.EVENT_BUS.addListener(LiveFish::onJoin);
+        NeoForge.EVENT_BUS.addListener(LiveFish::onDespawn);
+        RetiredRodsLoot.register(modBus);
+        modBus.addListener(RetiredRods::hideFromTabs);
+        RodStation.register();
+        JournalStation.register();
+        AnglerNetwork.register(modBus);
+        TackleNetwork.register(modBus);
+        NeoForge.EVENT_BUS.addListener(AnglerNetwork::onLogin);
+        NeoForge.EVENT_BUS.addListener(AnglerNetwork::onRespawn);
+        NeoForge.EVENT_BUS.addListener(AnglerCommand::onRegister);
+        NeoForge.EVENT_BUS.addListener(Release::onUse);
+        NeoForge.EVENT_BUS.addListener(RodItem::onUse);
+        NeoForge.EVENT_BUS.addListener(Hints::onTick);
+        NeoForge.EVENT_BUS.addListener(FirstSteps::onCrafted);
+        NeoForge.EVENT_BUS.addListener(FirstSteps::onAdvancement);
+        NeoForge.EVENT_BUS.addListener(FishByHand::onAttack);
+        NeoForge.EVENT_BUS.addListener(FishByHand::onDrops);
+        NeoForge.EVENT_BUS.addListener(FishByHand::onJoin);
+        NeoForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        NeoForge.EVENT_BUS.addListener(FishLife::onJoin);
+        NeoForge.EVENT_BUS.addListener(Feed::onJoin);
+        NeoForge.EVENT_BUS.addListener(FishLife::onLeave);
+        NeoForge.EVENT_BUS.addListener(FishLife::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(LifeCommand::onRegister);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            FishingClient.init(modBus);
+        }
+    }
+}

@@ -22,7 +22,7 @@ public enum RodMaterial {
     @SuppressWarnings("removal")
     RodMaterial(String modelName, String namespace, String path) {
         this.modelName = modelName;
-        this.item = new ResourceLocation(namespace, path);
+        this.item = ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
 
     /** The name its models go by: {@code item/rod/body/<name>}. */

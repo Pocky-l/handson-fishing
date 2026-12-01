@@ -55,12 +55,8 @@ public final class DyeRamps {
 
     /** The colour leather and Aquaculture's line and bobber get from one dye on an undyed item. */
     public static int dyeColor(DyeColor dye) {
-        // The same float maths as DyeableLeatherItem.dyeArmor, so that the key matches what the item really carries.
-        float[] parts = dye.getTextureDiffuseColors();
-        int red = (int) (parts[0] * 255.0F);
-        int green = (int) (parts[1] * 255.0F);
-        int blue = (int) (parts[2] * 255.0F);
-        return red << 16 | green << 8 | blue;
+        // DyedItemColor.applyDyes with one dye keeps the dye's colour as it is.
+        return dye.getTextureDiffuseColor() & 0xFFFFFF;
     }
 
     /** The ramp by the rule alone, for any colour. */

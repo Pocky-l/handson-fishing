@@ -1,0 +1,104 @@
+package com.pockyl.handson_fishing.client.rod;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.look.DyeRamps;
+import com.pockyl.handson_fishing.look.Ramp;
+import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.rod.Dyes;
+import com.pockyl.handson_fishing.rod.RodParts;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Puts the composed rod in place of the rod items' models on every resource load, and colours its dyed parts. */
+public final class RodModels {
+    /** The part models the loaded resource packs have. */
+    private static final Set<ResourceLocation> PRESENT = ConcurrentHashMap.newKeySet();
+
+    private RodModels() {
+    }
+
+    /** Asks for the part models, those that exist only: a missing one is a part not drawn yet, not an error to log. */
+    public static void registerAdditional(ModelEvent.RegisterAdditional event) {
+        ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        PRESENT.clear();
+        for (ResourceLocation id : RodAssets.all()) {
+            if (resources.getResource(id.withPath(path -> "models/" + path + ".json")).isPresent()) {
+                PRESENT.add(id);
+                event.register(ModelResourceLocation.standalone(id));
+            }
+        }
+    }
+
+    public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        Map<ModelResourceLocation, BakedModel> models = event.getModels();
+        RodLibrary library = RodLibrary.bake(id -> PRESENT.contains(id) ? models.get(ModelResourceLocation.standalone(id)) : null);
+        int composed = 0;
+        // Our rod: the bare blank until the stack says more.
+        composed += replace(models, FishingItems.ROD.getId(), library.composed(new RodLibrary.Look(RodMaterial.WOODEN, null, false, false)),
+                library);
+        // The retired rods keep the full look phase 1 gave them.
+        for (RodMaterial material : RodMaterial.values()) {
+            composed += replace(models, material.item(), library.composed(new RodLibrary.Look(material, "wooden", true, false)), library);
+        }
+        HandsOnFishing.LOGGER.debug("Composed {} rod models from {} part models", composed, PRESENT.size());
+    }
+
+    private static int replace(Map<ModelResourceLocation, BakedModel> models, ResourceLocation item, @Nullable ComposedRod plain,
+            RodLibrary library) {
+        ModelResourceLocation key = ModelResourceLocation.inventory(item);
+        if (plain == null || !models.containsKey(key)) {
+            return 0;
+        }
+        models.put(key, new RodModel(library, plain));
+        return 1;
+    }
+
+    /**
+     * The rods' tint indices take the stack's ramps: the line on the reel, the bands, the icon's line and float. The line and float
+     * items take their own colour's.
+     */
+    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        ItemColor color = (stack, index) -> {
+            RodParts parts = index < 0 ? null : RodParts.of(stack);
+            return parts == null ? -1 : 0xFF000000 | parts.tint(index);
+        };
+        event.register(color, FishingItems.ROD.get());
+        for (RodMaterial material : RodMaterial.values()) {
+            Item item = BuiltInRegistries.ITEM.get(material.item());
+            if (item != null && item != Items.AIR) {
+                event.register(color, item);
+            }
+        }
+        // The part items in slots: a float's painted zone (0-2) in its colour, its body (3-5) cream; a line's spool (0-2) in its colour.
+        ItemColor tackle = (stack, index) -> {
+            if (index < 0 || !Dyes.dyeable(stack)) {
+                return -1;
+            }
+            Ramp ramp = DyeRamps.of(index < 3 ? Dyes.color(stack) : DyeRamps.FLOAT_BODY);
+            return 0xFF000000 | ramp.tone(index % 3);
+        };
+        FishingItems.LINES.forEach(line -> event.register(tackle, line.get()));
+        FishingItems.FLOATS.forEach(item -> event.register(tackle, item.get()));
+        // A spoon's painted back (0-2) in its colour.
+        FishingItems.SPOONS.forEach(item -> event.register(tackle, item.get()));
+        // Aquaculture's line, undyed a light monofilament (AquaLineColor): registered after Aquaculture's own handler, so it wins.
+        event.register((stack, index) -> index > 0 ? -1 : 0xFF000000 | Dyes.color(stack),
+                com.teammetallurgy.aquaculture.init.AquaItems.FISHING_LINE.get());
+    }
+}
