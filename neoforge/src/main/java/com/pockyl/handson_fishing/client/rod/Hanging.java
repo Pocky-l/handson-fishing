@@ -110,7 +110,7 @@ final class Hanging {
             eyelet = floats ? new Vector3f(down).mul(RodLayout.HOOK_DROP).add(bottom) : attach;
             hookUp = up;
         } else {
-            Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+            Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             Quaternionf toCameraView = worldToView(camera);
             Quaternionf fromCameraView = new Quaternionf(toCameraView).conjugate();
             float pixel = toView.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F)).length();

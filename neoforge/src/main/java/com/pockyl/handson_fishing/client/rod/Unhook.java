@@ -84,7 +84,7 @@ public final class Unhook {
     /** Whether the angler's own hand takes the catch on this screen: their own rod, first person, hands shown. */
     static boolean ownHand(Player angler) {
         Minecraft minecraft = Minecraft.getInstance();
-        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.gui.hud.isHidden();
+        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui;
     }
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */
@@ -120,7 +120,7 @@ public final class Unhook {
         if (view == null) {
             return null;
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vector3f world = RodTips.viewToWorld(camera).transform(view);
         held = camera.position().add(world.x, world.y, world.z);
         return held;

@@ -16,8 +16,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 public final class FishingRenderTypes {
     static final RenderPipeline LINE_PIPELINE = RenderPipelines.LEASH.toBuilder()
             .withLocation(HandsOnFishing.id("pipeline/line"))
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP)
-            .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS)
             .build();
     static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.builder(LINE_PIPELINE).useLightmap().createRenderSetup());
 

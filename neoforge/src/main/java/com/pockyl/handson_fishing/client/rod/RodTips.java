@@ -50,7 +50,7 @@ public final class RodTips {
             }
             return;
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vector3f world = Hanging.worldToView(camera).conjugate().transform(view);
         Vec3 at = holder.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
         Vec3 offset = camera.position().add(world.x, world.y, world.z).subtract(at);
@@ -73,7 +73,7 @@ public final class RodTips {
 
     private static Vec3 find(Player angler, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        Camera camera = minecraft.gameRenderer.mainCamera();
+        Camera camera = minecraft.gameRenderer.getMainCamera();
         boolean firstPerson = angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         Tip tip = TIPS.get(angler.getId());
         if (tip != null && System.nanoTime() - tip.time < FRESH_NANOS && tip.firstPerson == firstPerson) {
@@ -114,7 +114,7 @@ public final class RodTips {
         Vec3 at = angler.getPosition(partialTick);
         if (firstPerson) {
             double scale = 960.0D / minecraft.options.fov().get();
-            Vec3 point = minecraft.gameRenderer.mainCamera().getNearPlane(minecraft.options.fov().get().floatValue()).getPointOnPlane(side * 0.525F, -0.1F)
+            Vec3 point = minecraft.gameRenderer.getMainCamera().getNearPlane(minecraft.options.fov().get().floatValue()).getPointOnPlane(side * 0.525F, -0.1F)
                     .scale(scale).yRot(swing * 0.5F).xRot(-swing * 0.7F);
             return at.add(point).add(0.0D, angler.getEyeHeight(), 0.0D);
         }

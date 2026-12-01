@@ -28,7 +28,7 @@ public final class StatIcons {
             graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pufferfish, x, y, SIZE, SIZE, -1);
             return;
         }
-        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Hud.getMobEffectSprite(effect(stat)),
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Gui.getMobEffectSprite(effect(stat)),
                 x, y, SIZE, SIZE);
     }
 

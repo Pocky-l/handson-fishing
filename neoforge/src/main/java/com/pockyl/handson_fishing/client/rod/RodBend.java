@@ -87,7 +87,7 @@ final class RodBend {
         if (Hanging.shadowPass() || tackle == null) {
             return last != null ? new Vector3f(last) : new Vector3f(GUIDES_SIDE);
         }
-        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 at = tackle.getPosition(partialTick).subtract(camera.position());
         Vector3f inView = Hanging.worldToView(camera).transform(new Vector3f((float) at.x, (float) at.y, (float) at.z));
         Vector3f way = toModel.transformPosition(inView).sub(RodLayout.TIP[0], RodLayout.TIP[1], RodLayout.TIP[2]);

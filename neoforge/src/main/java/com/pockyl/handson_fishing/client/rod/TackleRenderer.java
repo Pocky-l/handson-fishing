@@ -167,7 +167,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         // hangs from the tip (CatchSwing).
         Vec3 carried = CastMotion.carried(bobber, partialTick);
         Vec3 self = bobber.getPosition(partialTick);
-        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         Vec3 hangFrom = hangFrom(angler, tipWorld, camera);
         if (phase == TackleState.LIFT && view.liftAge() >= Catch.liftTicks(cast.pole())) {
             Vec3 tie = CatchSwing.hang(bobber.getId(), self.add(0.0D, RIDE / 16.0D, 0.0D), hangFrom);

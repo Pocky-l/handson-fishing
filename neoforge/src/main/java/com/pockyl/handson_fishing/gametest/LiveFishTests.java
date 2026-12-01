@@ -188,7 +188,7 @@ public final class LiveFishTests {
     @GameTest(template = "pool", timeoutTicks = 140)
     public static void lakeFishStaysWhenLineGoes(GameTestHelper helper) {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, false, true);
-        Cod cod = net.minecraft.world.entity.EntityTypes.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        Cod cod = net.minecraft.world.entity.EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
         cod.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         // A wild fish despawns at once with the nearest player (of another test) over 128 blocks away.
@@ -212,7 +212,7 @@ public final class LiveFishTests {
     public static void lakeFishComes(GameTestHelper helper) {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
         TackleEntity tackle = angler.tackle();
-        Cod cod = net.minecraft.world.entity.EntityTypes.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        Cod cod = net.minecraft.world.entity.EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
         cod.snapTo(at.x, at.y, at.z);
         // A wild fish despawns at once with the nearest player (of another test) over 128 blocks away.
@@ -247,7 +247,7 @@ public final class LiveFishTests {
     @GameTest(template = "pool", timeoutTicks = 100)
     public static void nearFishTakesTheBite(GameTestHelper helper) {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
-        Cod cod = net.minecraft.world.entity.EntityTypes.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        Cod cod = net.minecraft.world.entity.EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
         cod.snapTo(at.x, at.y, at.z);
         cod.setPersistenceRequired();

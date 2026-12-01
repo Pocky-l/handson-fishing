@@ -170,7 +170,7 @@ public final class RodBehavior implements StationBehavior {
     public void frame(StationView view, float deltaSeconds) {
         // Drawn every frame (a paused game too), so the rod's parts keep comparing against it, and its panel is drawn over it.
         buildingAt = System.currentTimeMillis();
-        buildingScreen = Minecraft.getInstance().gui.screen();
+        buildingScreen = Minecraft.getInstance().screen;
         hang(view);
         preview(view, deltaSeconds);
         ratchet(view);
