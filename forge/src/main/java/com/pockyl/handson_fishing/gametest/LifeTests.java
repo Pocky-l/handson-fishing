@@ -47,6 +47,8 @@ public final class LifeTests {
     @GameTest(template = "pool", timeoutTicks = 240, batch = BATCH)
     public static void schoolStaysTogether(GameTestHelper helper) {
         deepPool(helper);
+        // Fish far from every player hardly think (Attention): a watcher keeps them awake.
+        ServerPlayer player = watcher(helper, new Vec3(5.5D, 2.0D, -10.0D));
         List<AbstractFish> perch = new ArrayList<>();
         perch.add(fish(helper, "perch", 2.5D, 2.5D));
         perch.add(fish(helper, "perch", 8.5D, 2.5D));
@@ -59,6 +61,7 @@ public final class LifeTests {
                 check(helper, FishMind.of(one).school() == school, "a perch swims apart");
                 check(helper, one.distanceTo(school.leader()) < 3.0D, "a follower is still far: " + one.distanceTo(school.leader()));
             }
+            leave(helper, player);
         });
     }
 
