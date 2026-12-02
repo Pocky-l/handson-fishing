@@ -25,6 +25,12 @@ import com.pockyl.handson_fishing.tackle.AnglerLink;
  */
 public final class RodHands implements IClientItemExtensions {
     public static final RodHands EXTENSIONS = new RodHands();
+    /**
+     * Made with this class, when the rod item registers. Forge grows the enum at runtime, but HumanoidModel's switch over arm
+     * poses keeps the size the enum had when that switch first ran: a pose made later (on the first cast) crashed every
+     * render of a fishing player with an ArrayIndexOutOfBoundsException once anything humanoid had been drawn before.
+     */
+    private static final HumanoidModel.ArmPose CAST = Pose.CAST;
     /** Where the rod turns in first person, below the item's centre: about the grip. */
     private static final float GRIP_BELOW = 0.3F;
 
@@ -70,10 +76,10 @@ public final class RodHands implements IClientItemExtensions {
         if (!AnglerLink.fishing(player) && CastMotion.pose(player, Minecraft.getInstance().getFrameTime()) == null) {
             return null;
         }
-        return Pose.CAST;
+        return CAST;
     }
 
-    /** The arm's pose for a cast, made once on first use. */
+    /** The arm's pose for a cast, made with {@link RodHands}. */
     private static final class Pose {
         /** How much further forward than the rod's arm the free arm reaches (radians), and how far in across the body. */
         private static final float FREE_FORWARD = 0.5F;
