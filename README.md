@@ -17,7 +17,7 @@
 
 <p align="center"><img src="docs/showcase/build.gif" alt="A rod blank turned in front of the player while a reel, a line and a float are put on it" width="720"></p>
 
-<p align="center"><img src="docs/showcase/fight.gif" alt="A hooked fish pulling the float under while the rod bends and the line is reeled in" width="720"></p>
+<p align="center"><img src="docs/showcase/fight.gif" alt="A strike from the bank: the rod bends deep and the line strains as the fish pulls" width="720"></p>
 
 <p align="center"><b>No minigame</b>, the float and the rod show everything &middot; <b>Real fish</b> of the lake take the bait &middot; <b>Every part</b> changes how the rod fishes &middot; <b>Rods never break</b></p>
 
