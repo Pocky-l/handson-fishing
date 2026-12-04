@@ -58,7 +58,7 @@ final class LeapGoal extends Goal {
         }
         boolean asked = mind.wantLeap;
         if (!asked) {
-            int every = fish.getType().is(FishMind.PREDATORS) ? PREDATOR_EVERY : EVERY;
+            int every = mind.predator ? PREDATOR_EVERY : EVERY;
             if (mind.startled(now) || now < mind.nextLeap || fish.getRandom().nextFloat() >= Activity.of(level) * Attention.pace(fish) / reducedTickDelay(every)) {
                 return false;
             }

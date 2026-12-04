@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -21,7 +21,7 @@ final class Swim {
     }
 
     /** Swims {@code fish} by {@code step} this tick, turning toward the way it goes at most {@code turn} degrees. */
-    static void step(AbstractFish fish, Vec3 step, float turn) {
+    static void step(WaterAnimal fish, Vec3 step, float turn) {
         fish.getNavigation().stop();
         fish.setDeltaMovement(step);
         if (step.horizontalDistanceSqr() > 1.0E-5D) {
@@ -30,7 +30,7 @@ final class Swim {
     }
 
     /** Swims {@code fish} by {@code step} as {@link #step}, and slants it with the way it goes: nose up rising, down diving. */
-    static void glide(AbstractFish fish, Vec3 step, float turn) {
+    static void glide(WaterAnimal fish, Vec3 step, float turn) {
         step(fish, step, turn);
         if (step.lengthSqr() > 1.0E-6D) {
             FishMind.tilt(fish, pitchOf(step));
@@ -43,7 +43,7 @@ final class Swim {
     }
 
     /** Turns {@code fish} toward {@code yaw}, at most {@code turn} degrees. */
-    static void face(AbstractFish fish, float yaw, float turn) {
+    static void face(WaterAnimal fish, float yaw, float turn) {
         float now = Mth.approachDegrees(fish.getYRot(), yaw, turn);
         fish.setYRot(now);
         fish.setYBodyRot(now);
@@ -61,12 +61,12 @@ final class Swim {
     }
 
     /** How big a fish is beside a cod: its cues grow with it. */
-    static float size(AbstractFish fish) {
+    static float size(WaterAnimal fish) {
         return Mth.clamp(fish.getBbWidth() / 0.5F, 0.6F, 2.5F);
     }
 
     /** The front of its body, halfway up. */
-    static Vec3 mouth(AbstractFish fish) {
+    static Vec3 mouth(WaterAnimal fish) {
         return fish.position().add(ahead(fish.getYRot()).scale(fish.getBbWidth() * 0.5D)).add(0.0D, fish.getBbHeight() * 0.5D, 0.0D);
     }
 

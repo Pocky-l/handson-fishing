@@ -53,7 +53,8 @@ public final class Startle extends Goal {
     static void one(AbstractFish fish, Vec3 from, long until) {
         FishMind mind = FishMind.of(fish);
         long now = fish.level().getGameTime();
-        if (!FishMind.free(fish) || mind.startled(now) || now - mind.lastStartle < CALM) {
+        // The calm counts from a real fright: a fish never startled (a world's first ticks) can be.
+        if (!FishMind.free(fish) || mind.startled(now) || mind.lastStartle > 0L && now - mind.lastStartle < CALM) {
             return;
         }
         mind.startledUntil = until + fish.getRandom().nextInt(8);

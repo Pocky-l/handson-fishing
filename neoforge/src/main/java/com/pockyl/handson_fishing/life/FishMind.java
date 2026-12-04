@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +23,10 @@ import java.util.WeakHashMap;
  * and what it did last. Kept beside the entity, never saved: a fish loaded again simply starts afresh.
  */
 public final class FishMind {
-    /** Fish that live in the water: they gulp air, leap, flee in bursts. Vanilla's and Aquaculture's fish. */
+    /**
+     * Fish that live in the water: they gulp air, leap, flee in bursts. Vanilla's, Aquaculture's, Tide's water fish and
+     * Starcatcher's stand-in; Tide's big swimmers in it that are no {@code AbstractFish} only hunt ({@link FishLife}).
+     */
     public static final TagKey<EntityType<?>> LIVELY = TagKey.create(Registries.ENTITY_TYPE, HandsOnFishing.id("lively"));
     /** Lively kinds that swim in schools of their own kind. The rest of the lively ones are loners. */
     public static final TagKey<EntityType<?>> SCHOOLS = TagKey.create(Registries.ENTITY_TYPE, HandsOnFishing.id("schools"));
@@ -31,9 +35,9 @@ public final class FishMind {
     /** Kinds that feed at the bottom, stirring up silt and sending bubbles up. */
     public static final TagKey<EntityType<?>> BOTTOM_FEEDERS = TagKey.create(Registries.ENTITY_TYPE, HandsOnFishing.id("bottom_feeders"));
 
-    private static final Map<AbstractFish, FishMind> MINDS = new WeakHashMap<>();
+    private static final Map<WaterAnimal, FishMind> MINDS = new WeakHashMap<>();
     /** Fish held at a slant now, or easing back level. */
-    private static final Set<AbstractFish> TILTED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<WaterAnimal> TILTED = Collections.newSetFromMap(new WeakHashMap<>());
     /** How far a fish tilts at most, and how fast it changes its slant, degrees a tick. */
     private static final float TILT_MOST = 55.0F;
     private static final float TILT_RATE = 6.0F;
@@ -41,6 +45,17 @@ public final class FishMind {
     @Nullable
     School school;
     long nextJoin;
+
+    /**
+     * Its kind: its entity type, or for a stand-in dressed as many kinds (Starcatcher's) the item it wears. Schools gather and
+     * predators hunt by it. Its roles are read once from the tags as it comes to life ({@link Roles}).
+     */
+    Object kind;
+    /** How big its kind is, as a body's width in blocks: a predator hunts only a school of smaller ones. */
+    float size;
+    boolean schools;
+    boolean predator;
+    boolean bottomFeeder;
 
     /** How much thought it gets ({@link Attention}): its tier, when it looks round next, looks held at a lower tier, in sight. */
     Attention.Tier tier = Attention.Tier.NEAR;
@@ -84,21 +99,21 @@ public final class FishMind {
     private FishMind() {
     }
 
-    public static FishMind of(AbstractFish fish) {
+    public static FishMind of(WaterAnimal fish) {
         return MINDS.computeIfAbsent(fish, any -> new FishMind());
     }
 
     /** Forgets a fish gone from the world, and takes it out of its school, so nothing keeps it (or its level) alive. */
-    static void forget(AbstractFish fish) {
+    static void forget(WaterAnimal fish) {
         FishMind mind = MINDS.remove(fish);
         TILTED.remove(fish);
-        if (mind != null && mind.school != null) {
-            mind.school.leave(fish);
+        if (mind != null && mind.school != null && fish instanceof AbstractFish member) {
+            mind.school.leave(member);
         }
     }
 
     /** Tilts the fish nose down by {@code degrees} (up when minus), eased in: 0 levels it again. */
-    static void tilt(AbstractFish fish, float degrees) {
+    static void tilt(WaterAnimal fish, float degrees) {
         of(fish).tiltWanted = Math.max(-TILT_MOST, Math.min(TILT_MOST, degrees));
         TILTED.add(fish);
     }
@@ -108,8 +123,8 @@ public final class FishMind {
      * every move, so the slant is put back after it, and the trackers send it with the fish's next move.
      */
     static void applyTilts(Level level) {
-        for (Iterator<AbstractFish> it = TILTED.iterator(); it.hasNext(); ) {
-            AbstractFish fish = it.next();
+        for (Iterator<WaterAnimal> it = TILTED.iterator(); it.hasNext(); ) {
+            WaterAnimal fish = it.next();
             FishMind mind = MINDS.get(fish);
             if (mind == null || fish.isRemoved()) {
                 it.remove();
@@ -130,17 +145,41 @@ public final class FishMind {
     }
 
     /** Whether this fish has a mind of ours: it lives in the water. */
-    public static boolean has(AbstractFish fish) {
+    public static boolean has(WaterAnimal fish) {
         return MINDS.containsKey(fish);
     }
 
     /** Whether a fish of this kind lives in the water as ours do. */
-    public static boolean lively(AbstractFish fish) {
+    public static boolean lively(WaterAnimal fish) {
         return fish.getType().is(LIVELY);
     }
 
+    /** Its kind ({@link #kind}): the same object for every fish of one kind; null for a fish with no mind of ours. */
+    @Nullable
+    static Object kind(WaterAnimal fish) {
+        FishMind mind = MINDS.get(fish);
+        return mind == null ? null : mind.kind;
+    }
+
+    /** Its kind: an entity type, or the item a stand-in wears. */
+    public Object kind() {
+        return kind;
+    }
+
+    public boolean schools() {
+        return schools;
+    }
+
+    public boolean predator() {
+        return predator;
+    }
+
+    public boolean bottomFeeder() {
+        return bottomFeeder;
+    }
+
     /** Free to live: alive, its own mind on, not led by a tackle, not one that swam in for a bait. */
-    public static boolean free(AbstractFish fish) {
+    public static boolean free(WaterAnimal fish) {
         return fish.isAlive() && !fish.isNoAi() && !LiveFish.held(fish) && !LiveFish.summoned(fish);
     }
 

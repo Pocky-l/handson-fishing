@@ -1,5 +1,9 @@
 package com.pockyl.handson_fishing.compat.starcatcher;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import com.wdiscute.starcatcher.SCConfig;
 import com.wdiscute.starcatcher.data.CaughtFishInfo;
 import com.wdiscute.starcatcher.data.FishCaughtCounter;
@@ -39,13 +43,16 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.rod.RodTackle;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +70,9 @@ public final class StarcatcherBridge {
     private static final double GRAMS_PER_POUND = 453.59237D;
     /** What Starcatcher's chance gives for a fish that cannot come there at all. */
     private static final int IMPOSSIBLE = -9999;
+    /** Starcatcher's moon phases by Minecraft's number (0 the full moon). */
+    private static final List<String> MOON_PHASES = List.of("full_moon", "waning_gibbous", "third_quarter", "waning_crescent",
+            "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous");
 
     /** Our weights from Starcatcher's sizes, for the registry they were read from (a new one on each reload and login). */
     private static volatile Sizes sizes = new Sizes(null, Map.of());
@@ -130,6 +140,141 @@ public final class StarcatcherBridge {
             chance += add;
         }
         return chance;
+    }
+
+    /** Starcatcher's fish registry as it is now: a new one after each reload and login (the client's is the server's, synced). */
+    @Nullable
+    public static Object source() {
+        return registry();
+    }
+
+    /**
+     * Starcatcher's fish our rod can catch, for the journal: those {@link #pool} takes (its fish entries of {@code #minecraft:fishes},
+     * not Aquaculture's, not vanilla's, not the ones Tide knows) of water or lava (on a lava-proof hook; not its fish of the void).
+     * Each with its place as its guide puts it (a lone biome's name, its own words for lakes or caves and for heights other than the
+     * surface) mapped onto ours, and the hours, weather and moon it wants. The restrictions are read as their data says them (each
+     * written back out by its own codec): their fields are private.
+     */
+    public static List<FishGuide.Entry> journal() {
+        Registry<FishProperties> registry = registry();
+        if (registry == null) {
+            return List.of();
+        }
+        List<FishGuide.Entry> entries = new ArrayList<>();
+        Set<Item> seen = new HashSet<>();
+        // By id, so the server and every client list them alike.
+        List<ResourceLocation> ids = new ArrayList<>(registry.keySet());
+        ids.sort(null);
+        for (ResourceLocation id : ids) {
+            FishProperties fp = registry.get(id);
+            if (fp == null || fp.catchInfo().fishEntryType() != CatchInfo.FishEntryType.FISH) {
+                continue;
+            }
+            Item kind = fp.catchInfo().fish().toItem();
+            if (kind == null || kind == Items.AIR || seen.contains(kind) || !new ItemStack(kind).is(ItemTags.FISHES)) {
+                continue;
+            }
+            String namespace = BuiltInRegistries.ITEM.getKey(kind).getNamespace();
+            if (namespace.equals(Aquaculture.MOD_ID) || namespace.equals("minecraft") || Tide.weights(kind) != null) {
+                continue;
+            }
+            try {
+                FishGuide.Entry entry = entry(kind, fp);
+                if (entry != null) {
+                    entries.add(entry);
+                    seen.add(kind);
+                }
+            } catch (RuntimeException e) {
+                // One odd entry (another mod's data) stays out of the book; the rest of Starcatcher's fish are still listed.
+            }
+        }
+        return entries;
+    }
+
+    /** A fish's entry from its restrictions; null when it lives neither in water nor in lava (the void, the air). */
+    @Nullable
+    private static FishGuide.Entry entry(Item kind, FishProperties fp) {
+        StringBuilder words = new StringBuilder();
+        List<String> places = new ArrayList<>();
+        List<String> when = new ArrayList<>();
+        for (AbstractFishRestriction restriction : fp.restrictions()) {
+            JsonObject json = AbstractFishRestriction.ABSTRACT_PROCESSOR_CODEC.encodeStart(JsonOps.INSTANCE, restriction).result()
+                    .filter(JsonElement::isJsonObject).map(JsonElement::getAsJsonObject).orElse(null);
+            if (json == null || !json.has("type")) {
+                continue;
+            }
+            ResourceLocation typeId = ResourceLocation.tryParse(json.get("type").getAsString());
+            String type = typeId == null ? "" : typeId.getPath();
+            String override = json.has("translation_override") ? json.get("translation_override").getAsString() : "";
+            boolean named = !override.isEmpty() && !override.equals("hide");
+            String word = null;
+            switch (type) {
+                case "fluid" -> {
+                    List<String> fluids = strings(json, "fluids");
+                    if (!fluids.contains("minecraft:water")) {
+                        if (!fluids.contains("minecraft:lava")) {
+                            return null;
+                        }
+                        words.append(" lava");
+                    }
+                }
+                case "biome" -> {
+                    List<String> biomes = strings(json, "biomes");
+                    biomes.forEach(biome -> words.append(' ').append(biome));
+                    words.append(' ').append(override);
+                    if (named) {
+                        places.add(0, override);
+                    } else if (biomes.size() == 1 && !biomes.get(0).startsWith("#")) {
+                        ResourceLocation biome = ResourceLocation.tryParse(biomes.get(0));
+                        if (biome != null) {
+                            places.add(0, "biome." + biome.getNamespace() + "." + biome.getPath());
+                        }
+                    }
+                }
+                case "elevation_restriction" -> {
+                    words.append(' ').append(override);
+                    if (named && !override.endsWith(".surface")) {
+                        places.add(override);
+                    }
+                }
+                case "daytime_restriction" -> {
+                    List<long[]> ranges = new ArrayList<>();
+                    if (json.get("ranges") instanceof JsonArray array) {
+                        for (JsonElement range : array) {
+                            JsonObject span = range.getAsJsonObject();
+                            ranges.add(new long[] {span.get("min").getAsLong(), span.get("max").getAsLong()});
+                        }
+                    }
+                    word = FishGuide.hoursOf(tick -> ranges.stream().anyMatch(span -> span[0] <= span[1]
+                            ? tick >= span[0] && tick <= span[1] : tick >= span[0] || tick <= span[1]));
+                }
+                case "weather_restriction" -> {
+                    String weather = json.has("weather") ? json.get("weather").getAsString() : "";
+                    word = weather.equals("rain") ? "rain" : weather.equals("thunder") ? "storm" : weather.equals("clear") ? "clear" : null;
+                }
+                case "moon_phase" -> {
+                    List<Integer> phases = new ArrayList<>();
+                    for (String phase : strings(json, "allowed_phases")) {
+                        phases.add(MOON_PHASES.indexOf(phase));
+                    }
+                    word = phases.contains(-1) ? "moons" : FishGuide.moonOf(phases);
+                }
+                default -> {
+                }
+            }
+            if (word != null && !when.contains(word)) {
+                when.add(word);
+            }
+        }
+        return new FishGuide.Entry(kind, FishGuide.habitatOf(words.toString()), List.copyOf(places), List.copyOf(when));
+    }
+
+    private static List<String> strings(JsonObject json, String field) {
+        List<String> values = new ArrayList<>();
+        if (json.get(field) instanceof JsonArray array) {
+            array.forEach(value -> values.add(value.getAsString()));
+        }
+        return values;
     }
 
     /** A kind's weights from its Starcatcher size: its average weight less and more one deviation; null when it has none. */

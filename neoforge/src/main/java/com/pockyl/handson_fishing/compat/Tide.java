@@ -1,10 +1,12 @@
 package com.pockyl.handson_fishing.compat;
 
 import com.google.gson.JsonElement;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,6 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.tide.TideBridge;
 import com.pockyl.handson_fishing.compat.tide.TideRods;
@@ -100,6 +103,17 @@ public final class Tide {
         return loaded() ? guard(() -> TideBridge.weights(kind), null) : null;
     }
 
+    /** Tide's fish data as it is now (a new object after each reload and login), for the journal to see it changed; null without Tide. */
+    @Nullable
+    public static Object journalSource() {
+        return loaded() ? guard(TideBridge::source, null) : null;
+    }
+
+    /** Tide's fish of the water, which our rod catches, each with where and when Tide says it comes; none without Tide. */
+    public static List<FishGuide.Entry> journal() {
+        return loaded() ? guard(TideBridge::journal, List.of()) : List.of();
+    }
+
     /**
      * A fish landed on our rod, before it goes into the inventory: its length as Tide keeps it (from our weight), and its entry in
      * the angler's Tide journal unlocked and counted.
@@ -124,6 +138,14 @@ public final class Tide {
     /** Cod, salmon, tropical fish, pufferfish: the fish Tide rolls again. */
     public static boolean vanillaFish(Item kind) {
         return kind == Items.COD || kind == Items.SALMON || kind == Items.TROPICAL_FISH || kind == Items.PUFFERFISH;
+    }
+
+    /**
+     * Whether {@code entity} is one of Tide's: its renderer slants a fish by its own rise and fall (setting the fish's pitch from it)
+     * and lays it on its side out of water. An id check only, no class of Tide's.
+     */
+    public static boolean isTideEntity(Entity entity) {
+        return loaded() && MOD_ID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace());
     }
 
     private static <T> T guard(Supplier<T> call, T none) {
