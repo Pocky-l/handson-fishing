@@ -34,6 +34,7 @@
   "item.handson_fishing.copper_spoon": "Copper Spoon",
   "item.handson_fishing.golden_spoon": "Golden Spoon",
   "message.handson_fishing.rod.no_line": "No line on the rod yet (Shift + right click with it to put one on)",
+  "message.handson_fishing.lava_hook": "This hook would melt: lava takes a lava-proof hook",
   "subtitles.handson_fishing.fishing.land": "Float plops in",
   "subtitles.handson_fishing.fishing.nibble": "Float twitches",
   "subtitles.handson_fishing.fishing.take": "Fish takes the bait",

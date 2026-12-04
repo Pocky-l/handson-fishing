@@ -167,7 +167,9 @@ public final class Catch {
         // it. Kinds the angler's level keeps away, and small ones a master is past, are left out.
         Vec3 hook = tackle.hookPoint();
         LiveFish found = null;
-        if (near) {
+        // Lava hides what bites: no fish swims in there, every bite is unseen until the fish is lifted out.
+        boolean lava = WaterSurface.onLava(server, tackle.blockPosition());
+        if (near && !lava) {
             found = LiveFish.seekAny(server, hook, item -> new ItemStack(item).is(ItemTags.FISHES) && fits(item, holder));
             if (found != null) {
                 rolled = withFirst(rolled, found.item());
@@ -177,10 +179,10 @@ public final class Catch {
         }
         // Else the roll decides the kind (and so how big it may be); a fish of that kind from the lake comes if one is near, else
         // one swims in from out in the water.
-        if (found == null) {
+        if (found == null && !lava) {
             found = LiveFish.seek(server, hook, first.getItem());
         }
-        if (found == null && holder != null) {
+        if (found == null && holder != null && !lava) {
             found = LiveFish.arrive(server, hook, holder.position(), first.getItem(), tackle.randomSource());
         }
         comingKind = first.getItem();

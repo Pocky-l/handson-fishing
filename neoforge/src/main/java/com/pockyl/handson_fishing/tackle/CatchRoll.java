@@ -46,7 +46,7 @@ import java.util.List;
 
 /**
  * What comes to the hook, and how heavy a fish of it is. The catch is vanilla's fishing table as it is, with whatever other mods
- * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck. The
+ * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck. On lava (a lava-proof hook) the lava's own catch instead ({@link LavaRoll}). The
  * table's treasure and Aquaculture's neptunium ask whether a fishing hook fishes open water, so the roll is given a stand-in hook
  * that is never in the world and answers for our float. Weights follow {@link FishTraits}, leaned by the rod and the angler's level.
  */
@@ -68,14 +68,18 @@ public final class CatchRoll {
             return List.of();
         }
         ItemStack rod = tackle.rod();
+        // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
+        float luck = luck(rod) + angler.getLuck() + tackle.stats().luck();
         LootParams params = new LootParams.Builder(server)
                 .withParameter(LootContextParams.ORIGIN, tackle.position())
                 .withParameter(LootContextParams.TOOL, rod)
                 .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
                 .withParameter(LootContextParams.ATTACKING_ENTITY, angler)
-                // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
-                .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck())
+                .withLuck(luck)
                 .create(LootContextParamSets.FISHING);
+        if (WaterSurface.onLava(server, tackle.blockPosition())) {
+            return LavaRoll.roll(tackle, server, params, luck);
+        }
         LootTable table = server.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
         if (loot.isEmpty()) {

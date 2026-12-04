@@ -17,8 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
 - The Angler's Journal lists every fish the rod can catch, Aquaculture 2's too, each with where it lives. The fish are grouped by water, with an index of waters to jump to.
+- Lava fishing: a cast onto lava hisses and the line comes back, unless the hook is lava-proof (an Aquaculture 2 addon's lava hook). With one, the float rides lava as it rides water and the fight is the same, and the catch comes from Aquaculture 2's lava tables.
 
 ### Fixed
+- Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.

@@ -60,7 +60,7 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
     @Nullable
     public static RodParts of(ItemStack stack) {
         boolean ours = stack.getItem() instanceof RodItem;
-        RodMaterial material = ours ? RodData.material(stack) : RodMaterial.of(stack.getItem());
+        RodMaterial material = ours ? RodData.material(stack) : RetiredRods.material(stack.getItem());
         if (material == null) {
             return null;
         }

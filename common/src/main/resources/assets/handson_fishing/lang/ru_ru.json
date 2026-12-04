@@ -34,6 +34,7 @@
   "item.handson_fishing.copper_spoon": "Медная блесна",
   "item.handson_fishing.golden_spoon": "Золотая блесна",
   "message.handson_fishing.rod.no_line": "На удилище ещё нет лески (Shift + ПКМ с ним, чтобы её поставить)",
+  "message.handson_fishing.lava_hook": "Этот крючок расплавится: для лавы нужен жаропрочный крючок",
   "subtitles.handson_fishing.fishing.land": "Поплавок шлёпается в воду",
   "subtitles.handson_fishing.fishing.nibble": "Поплавок вздрагивает",
   "subtitles.handson_fishing.fishing.take": "Рыба берёт наживку",

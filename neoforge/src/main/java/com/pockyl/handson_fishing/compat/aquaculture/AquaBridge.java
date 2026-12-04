@@ -13,6 +13,7 @@ import com.teammetallurgy.aquaculture.item.crafting.FishFilletRecipe;
 import com.teammetallurgy.aquaculture.misc.AquaConfig;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.CreativeModeTab;
@@ -55,7 +56,20 @@ public final class AquaBridge {
             return null;
         }
         return HOOKS.computeIfAbsent(hook, type -> new HookKind(type.getName(), type.getDoubleCatchChance(), type.getMinCatchable(),
-                type.getMaxCatchable(), type.getCatchSound()));
+                type.getMaxCatchable(), catchSound(type)));
+    }
+
+    /** A hook's sound at the take: its own; a note hook of another mod that sets none (Lava Fishing's obsidian one) Aquaculture's note. */
+    @Nullable
+    private static SoundEvent catchSound(Hook hook) {
+        SoundEvent own = hook.getCatchSound();
+        return own == null && hook.getName().endsWith("_note") ? AquaSounds.BOBBER_NOTE.get() : own;
+    }
+
+    /** Whether an Aquaculture hook (or an addon's, as Lava Fishing's) fishes lava: its fluids hold lava. */
+    public static boolean lavaHook(ItemStack stack) {
+        return stack.getItem() instanceof HookItem item && item.getHookType() != null
+                && item.getHookType().getFluids().contains(FluidTags.LAVA);
     }
 
     public static boolean isBait(ItemStack stack) {
