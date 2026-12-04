@@ -79,6 +79,11 @@ public final class Tide {
         return loaded() ? guard(() -> TideBridge.pool(level, at, rod, luck, takes, random), CatchPool.NONE) : CatchPool.NONE;
     }
 
+    /** Tide's lava fish for a float on lava at {@code at} (its fish data read with the medium lava); none without Tide. */
+    public static CatchPool lavaPool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random) {
+        return loaded() ? guard(() -> TideBridge.pool(level, at, rod, luck, takes, random, true), CatchPool.NONE) : CatchPool.NONE;
+    }
+
     /**
      * The catch with a fish of vanilla's rolled again among Tide's for the spot ({@link #pool}, read only when it is asked):
      * vanilla's table still decides fish, junk or treasure, and other mods' fish in it stay theirs. Unchanged without Tide, when

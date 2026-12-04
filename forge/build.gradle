@@ -19,8 +19,8 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run four times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
-        // Tide (gameTestServerTide) and with Starcatcher (gameTestServerStarcatcher).
+        // The game tests run five times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher) and with Lava Fishing (gameTestServerLava).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory, with Diegesis in its mods folder (see syncDevMods).
@@ -43,6 +43,12 @@ legacyForge {
         gameTestServerStarcatcher {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-starcatcher')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerLava {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-lava')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -87,10 +93,17 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Lava Fishing and Kotlin for Forge (it needs Aquaculture too) for the game-test run with Lava Fishing, remapped the same way.
+    // Nothing compiles against it: its hooks are Aquaculture's, the rest is ids and loot tables.
+    lavafishing {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 obfuscation.createRemappingConfiguration(configurations.aquaculture)
 obfuscation.createRemappingConfiguration(configurations.tide)
 obfuscation.createRemappingConfiguration(configurations.starcatcher)
+obfuscation.createRemappingConfiguration(configurations.lavafishing)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
@@ -113,6 +126,9 @@ dependencies {
     modStarcatcher "maven.modrinth:libtooltips:${libtooltips_version}"
     modStarcatcher "maven.modrinth:wds-selling-bin:${selling_bin_version}"
     modStarcatcher "maven.modrinth:fancytabsections:${fancytabsections_version}"
+    // Lava Fishing: optional, never compiled against; at run time only in gameTestServerLava's mods folder.
+    modLavafishing "maven.modrinth:lavafishing:${lavafishing_version}"
+    modLavafishing "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -140,7 +156,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -162,10 +178,17 @@ var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
     from(configurations.starcatcher)
     into 'run/gametest-starcatcher/mods'
 }
+var syncLavaMods = tasks.register('syncLavaMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.aquaculture)
+    from(configurations.lavafishing)
+    into 'run/gametest-lava/mods'
+}
 tasks.named('runGameTestServer') { dependsOn syncDevMods, prepareGameTestServer }
 tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
 tasks.named('runGameTestServerTide') { dependsOn syncTideMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
+tasks.named('runGameTestServerLava') { dependsOn syncLavaMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

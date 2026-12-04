@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_lava",
+    "t": "handson_fishing:item/rod/hooks_lava"
+  },
+  "elements": [
+    {
+      "name": "hook_glowstone",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            5,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

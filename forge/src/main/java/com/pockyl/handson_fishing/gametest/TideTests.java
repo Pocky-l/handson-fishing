@@ -181,7 +181,7 @@ public final class TideTests {
     }
 
     /**
-     * Tide's rods and its lava and void hooks are retired: no recipe makes one, loot that gives one (Tide's own modifiers, which run
+     * Tide's rods and its void hook are retired: no recipe makes one, loot that gives one (Tide's own modifiers, which run
      * after ours, among it) gives our blank of the nearest material, and they are out of the creative tabs' list.
      */
     /**
@@ -216,7 +216,7 @@ public final class TideTests {
         Set<Item> retired = new HashSet<>();
         TideTackle.rods().keySet().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
         TideTackle.retiredTackle().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
-        check(helper, retired.size() == 15 && !retired.contains(Items.AIR), "Tide's 13 rods and 2 hooks exist: " + retired.size());
+        check(helper, retired.size() == 14 && !retired.contains(Items.AIR), "Tide's 13 rods and its void hook exist: " + retired.size());
         for (Recipe<?> recipe : recipes.getRecipes()) {
             Item made = recipe.getResultItem(helper.getLevel().registryAccess()).getItem();
             check(helper, !retired.contains(made), "a recipe still makes " + made + ": " + recipe.getId());
@@ -250,7 +250,7 @@ public final class TideTests {
         helper.succeed();
     }
 
-    /** Tide's hooks, lines, bobbers and baits go on our rod's slots, each with its stats in our balance; the lava hook does not. */
+    /** Tide's hooks, lines, bobbers and baits go on our rod's slots, each with its stats in our balance; the void hook does not. */
     @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
     public static void tideTackleFitsOurSlots(GameTestHelper helper) {
         check(helper, Tackle.fits(RodTackle.HOOK, tide("fishing_hook")) && Tackle.hook(tide("fishing_hook")) == HookKind.IRON,
@@ -258,8 +258,9 @@ public final class TideTests {
         check(helper, Tackle.fits(RodTackle.HOOK, tide("fiery_hook"))
                 && TackleTable.of(tide("fiery_hook")).features().contains(TideTackle.WARMS), "the fiery hook warms the water");
         check(helper, TackleTable.of(tide("twilight_hook")).features().contains(TideTackle.TWILIGHT), "the twilight hook turns the hours");
-        check(helper, !Tackle.fits(RodTackle.HOOK, tide("lavaproof_hook")) && !Tackle.fits(RodTackle.HOOK, tide("void_hook")),
-                "the lava and void hooks do not go on");
+        check(helper, Tackle.fits(RodTackle.HOOK, tide("lavaproof_hook"))
+                && TackleTable.of(tide("lavaproof_hook")).features().contains(TackleTable.LAVA), "the lavaproof hook goes on and fishes lava");
+        check(helper, !Tackle.fits(RodTackle.HOOK, tide("void_hook")), "the void hook does not go on");
         for (String line : List.of("fishing_line", "copper_line", "iron_line", "golden_line", "diamond_line")) {
             check(helper, Tackle.fits(RodTackle.LINE, tide(line)), "Tide's " + line + " is a line");
         }
@@ -329,6 +330,36 @@ public final class TideTests {
         float colder = TideBridge.temperature(helper.getLevel(), pos, cold);
         check(helper, Math.abs(Math.min(1.0F, base + 0.25F) - warmer) < 1.0E-4F && Math.abs(Math.max(-1.0F, base - 0.25F) - colder) < 1.0E-4F,
                 "warmer " + warmer + ", colder " + colder + " than " + base);
+        helper.succeed();
+    }
+
+    /** With Tide's lavaproof hook our float comes down on lava and lies at its surface, as on water. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 120)
+    public static void tideLavaproofHookRidesLava(GameTestHelper helper) {
+        LavaTests.floatRidesLava(helper, tide("lavaproof_hook"));
+    }
+
+    /** Rolled on lava with its lavaproof hook, the fish that come are Tide's lava fish of the spot; junk is its lava junk. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
+    public static void tideLavaFishComeOnLava(GameTestHelper helper) {
+        Anglers.Out angler = LavaTests.onLava(helper, tide("lavaproof_hook"));
+        int rolls = 500;
+        int fish = 0;
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (int i = 0; i < rolls; i++) {
+            for (ItemStack stack : CatchRoll.roll(angler.tackle())) {
+                String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                kinds.merge(id, 1, Integer::sum);
+                if (stack.is(ItemTags.FISHES)) {
+                    fish++;
+                    check(helper, id.startsWith(Tide.MOD_ID + ":"), "a fish not of Tide's lava: " + id);
+                }
+            }
+        }
+        angler.leave(helper);
+        HandsOnFishing.LOGGER.info("Rolled on lava with Tide: {}", kinds);
+        check(helper, fish > rolls / 2, "Tide's lava fish come: " + kinds);
+        check(helper, !kinds.containsKey("minecraft:cod") && !kinds.containsKey("minecraft:salmon"), "no fish of the water: " + kinds);
         helper.succeed();
     }
 

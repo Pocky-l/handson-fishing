@@ -52,7 +52,7 @@ import java.util.function.Supplier;
  * What comes to the hook, and how heavy a fish of it is. The catch is vanilla's fishing table as it is, with whatever other mods
  * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck; with
  * Tide, a fish of vanilla's is rolled again among Tide's fish of the spot ({@link Tide#reroll}), then with Starcatcher among its
- * ({@link Starcatcher#reroll}). The
+ * ({@link Starcatcher#reroll}). On lava (a lava-proof hook) the lava's own catch instead ({@link LavaRoll}). The
  * table's treasure and Aquaculture's neptunium ask whether a fishing hook fishes open water, so the roll is given a stand-in hook
  * that is never in the world and answers for our float. Weights follow {@link FishTraits}, leaned by the rod and the angler's level.
  */
@@ -97,6 +97,9 @@ public final class CatchRoll {
                 .withParameter(LootContextParams.KILLER_ENTITY, angler)
                 .withLuck(luck)
                 .create(LootContextParamSets.FISHING);
+        if (WaterSurface.onLava(server, tackle.blockPosition())) {
+            return LavaRoll.roll(tackle, server, params, luck, pools.tideLava, pools.starcatcher);
+        }
         LootTable table = server.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
         if (loot.isEmpty()) {
@@ -122,6 +125,8 @@ public final class CatchRoll {
      */
     private static final class Pools {
         final Supplier<CatchPool> tide;
+        /** Tide's lava fish, for a float on lava. */
+        final Supplier<CatchPool> tideLava;
         final Supplier<CatchPool> starcatcher;
 
         Pools(TackleEntity tackle, Predicate<Item> takes) {
@@ -131,6 +136,13 @@ public final class CatchRoll {
                 float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
                 return tackle.level() instanceof ServerLevel server
                         ? Tide.pool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
+            });
+            tideLava = Suppliers.memoize(() -> {
+                Player angler = tackle.angler();
+                ItemStack rod = tackle.rod();
+                float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
+                return tackle.level() instanceof ServerLevel server
+                        ? Tide.lavaPool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
             });
             starcatcher = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();

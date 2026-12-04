@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_lava",
+    "t": "handson_fishing:item/rod/hooks_lava"
+  },
+  "elements": [
+    {
+      "name": "hook_soul_sand",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            0,
+            9,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            9,
+            0,
+            11,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

@@ -43,6 +43,11 @@ public final class Aquaculture {
         return loaded() ? AquaBridge.hook(stack) : null;
     }
 
+    /** Whether a hook of Aquaculture (or of one of its addons, Lava Fishing's) fishes lava: its fluids hold lava. */
+    public static boolean lavaHook(ItemStack stack) {
+        return loaded() && AquaBridge.lavaHook(stack);
+    }
+
     public static boolean isBait(ItemStack stack) {
         return loaded() && AquaBridge.isBait(stack);
     }

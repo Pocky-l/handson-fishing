@@ -140,12 +140,12 @@ public final class CastFlight {
     }
 
     /**
-     * Whether the way from {@code from} to the position now meets a block or the water first; null when it is clear. The water is
-     * met at its surface, the block on the face the flight came to.
+     * Whether the way from {@code from} to the position now meets a block or the water (or lava) first; null when it is clear. The
+     * water is met at its surface, the block on the face the flight came to.
      */
     @Nullable
     public Hit hit(Level level, Entity self, Vec3 from) {
-        BlockHitResult blocks = level.clip(new ClipContext(from, position, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, self));
+        BlockHitResult blocks = level.clip(new ClipContext(from, position, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, self));
         if (blocks.getType() != HitResult.Type.BLOCK) {
             return null;
         }

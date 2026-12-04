@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_lava",
+    "t": "handson_fishing:item/rod/hooks_lava"
+  },
+  "elements": [
+    {
+      "name": "hook_quartz",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            6,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            8,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

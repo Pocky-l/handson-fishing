@@ -58,8 +58,9 @@ public final class StarcatcherTackle {
             Map.entry("exposed_copper_hook", new Hook(plain("starcatcher_exposed_copper"), part(Stat.SENSITIVITY, 1))),
             Map.entry("weathered_copper_hook", new Hook(plain("starcatcher_weathered_copper"), part(Stat.STEALTH, 1))),
             Map.entry("oxidised_copper_hook", new Hook(plain("starcatcher_oxidized_copper"), part(Stat.STEALTH, 2, Stat.SENSITIVITY, -1))),
-            // A crystal rings at every touch; heavy and blunt in the air.
-            Map.entry("amethyst_hook", new Hook(plain("starcatcher_amethyst"), part(Stat.SENSITIVITY, 2, Stat.CAST, -1))),
+            // A crystal rings at every touch; heavy and blunt in the air. It fishes lava, as in Starcatcher.
+            Map.entry("amethyst_hook", new Hook(plain("starcatcher_amethyst"), new TackleTable.Part(points(Stat.SENSITIVITY, 2, Stat.CAST, -1),
+                    List.of(TackleTable.LAVA)))),
             // It shines (its treasure on hits): lucky, and the fish see it.
             Map.entry("shiny_hook", new Hook(plain("starcatcher_shiny"), part(Stat.LUCK, 1, Stat.STEALTH, -1))),
             // Moss hides it and finds old things in the weed (its treasure on a perfect catch); soft, it dulls a nibble.

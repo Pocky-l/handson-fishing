@@ -10,13 +10,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.pockyl.handson_fishing.compat.LavaFishing;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 
 import java.util.Map;
 
 /**
- * The recipes of Starcatcher's and Tide's retired rods (and Tide's lava and void hooks) left out as they are read: their data packs
+ * The recipes of Starcatcher's, Tide's and Lava Fishing's retired rods (and Tide's void hook) left out as they are read: their data packs
  * sort above ours, so a file of ours at their paths would not override them (vanilla's and Aquaculture's are overridden by our
  * files).
  */
@@ -28,5 +29,6 @@ public abstract class RecipeManagerMixin {
             ProfilerFiller profiler, CallbackInfo info) {
         Starcatcher.dropRodRecipes(recipes);
         Tide.dropRetiredRecipes(recipes);
+        LavaFishing.dropRetiredRecipes(recipes);
     }
 }

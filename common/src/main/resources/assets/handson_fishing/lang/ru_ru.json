@@ -36,6 +36,7 @@
   "message.handson_fishing.rod.no_line": "На удилище ещё нет лески (Shift + ПКМ с ним, чтобы её поставить)",
   "message.handson_fishing.starcatcher.rod_rebuilt": "Удочка Ловца Звёзд стала удилищем со своими крючком, поплавком и наживкой (Shift + ПКМ с ним, чтобы собирать дальше)",
   "message.handson_fishing.tide.rod_rebuilt": "Удочка Tide стала удилищем со своими леской, крючком, поплавком и наживкой (Shift + ПКМ с ним, чтобы собирать дальше)",
+  "message.handson_fishing.lava_hook": "Этот крючок расплавится: для лавы нужен жаропрочный крючок",
   "subtitles.handson_fishing.fishing.land": "Поплавок шлёпается в воду",
   "subtitles.handson_fishing.fishing.nibble": "Поплавок вздрагивает",
   "subtitles.handson_fishing.fishing.take": "Рыба берёт наживку",

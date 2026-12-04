@@ -32,8 +32,8 @@ import java.util.stream.Stream;
  * runs without Tide too). Its rods become our blanks of the nearest material (in loot, in tabs and recipe viewers, the look of
  * one still in an old world); its hooks, lines, bobbers and baits go on our slots, each drawn as the object its item shows (a
  * part model made for it in our style; ours where it is the same thing: the iron hook, the duck, our line in its colour) and
- * given our stats in our balance ({@code tackle-balance.md}). The
- * lava and void hooks are retired with the rods: our float, bite and fight need water.
+ * given our stats in our balance ({@code tackle-balance.md}). The lavaproof hook fishes lava on our rod ({@code lava-fishing.md});
+ * the void hook is retired with the rods: our float needs a surface to ride.
  */
 public final class TideTackle {
     private static final String NS = "tide";
@@ -48,6 +48,7 @@ public final class TideTackle {
     public static final HookKind FIERY = plain("tide_fiery");
     public static final HookKind PERMAFROST = plain("tide_permafrost");
     public static final HookKind TWILIGHT_HOOK = plain("tide_twilight");
+    public static final HookKind LAVAPROOF = plain("tide_lavaproof");
     /** The float model made for Tide's sixteen dyed bobbers: its white bobber with the band in the dye's colour. */
     public static final String DYED = "tide_bobber";
     /** The float model made for Tide's apple bobbers, painted in the apple's colour. */
@@ -58,7 +59,7 @@ public final class TideTackle {
     public static final List<String> BAIT_MODELS = List.of(BAIT_MODEL, "tide_lucky", "tide_magnetic", "tide_incandescent", "tide_abyss");
 
     /** The hook models made for Tide's hooks, {@code item/rod/hook/<name>}. */
-    public static final List<String> HOOK_MODELS = List.of(FIERY.name(), PERMAFROST.name(), TWILIGHT_HOOK.name());
+    public static final List<String> HOOK_MODELS = List.of(FIERY.name(), PERMAFROST.name(), TWILIGHT_HOOK.name(), LAVAPROOF.name());
     /**
      * Tide's bobbers made of a material, each drawn with a float model of its own look ({@code item/rod/float/tide_<name>}): the
      * round ones as its block of that material, amethyst and echo as a shard, feather, chorus and lichen as a body with a sprig
@@ -85,8 +86,8 @@ public final class TideTackle {
             "diamond_fishing_rod", RodMaterial.DIAMOND,
             "echo_fishing_rod", RodMaterial.DIAMOND,
             "netherite_fishing_rod", RodMaterial.DIAMOND);
-    /** Tide's tackle that cannot go on our rod and is retired with its rods: lava and void fishing need Tide's own hook. */
-    private static final List<String> RETIRED_TACKLE = List.of("lavaproof_hook", "void_hook");
+    /** Tide's tackle that cannot go on our rod and is retired with its rods: the void has no surface for our float. */
+    private static final List<String> RETIRED_TACKLE = List.of("void_hook");
 
     private record Hook(HookKind kind, TackleTable.Part part) {
     }
@@ -100,7 +101,9 @@ public final class TideTackle {
             // What they did to Tide's fishing they do to ours: the water read warmer, colder, or the hours turned round.
             "fiery_hook", new Hook(FIERY, features(WARMS)),
             "permafrost_hook", new Hook(PERMAFROST, features(COOLS)),
-            "twilight_hook", new Hook(TWILIGHT_HOOK, features(TWILIGHT)));
+            "twilight_hook", new Hook(TWILIGHT_HOOK, features(TWILIGHT)),
+            // Gold and obsidian: our float rides lava with it.
+            "lavaproof_hook", new Hook(LAVAPROOF, features(TackleTable.LAVA)));
 
     /** Tide's lines: their colours as Tide draws them ({@code data/tide/rod_accessories}), and our stats. */
     private static final Map<String, Integer> LINE_COLORS = Map.of(
@@ -226,7 +229,7 @@ public final class TideTackle {
         return id == null ? null : ResourceLocation.tryParse(id);
     }
 
-    /** Tide's hook this item is, null for any other (its lava and void hooks too: they do not go on our rod). */
+    /** Tide's hook this item is, null for any other (its void hook too: it does not go on our rod). */
     @Nullable
     public static HookKind hook(Item item) {
         Hook hook = HOOKS.get(path(item));

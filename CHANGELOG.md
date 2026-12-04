@@ -18,16 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
 - Tide 2 support: where vanilla's fish would bite, Tide's fish of that water come to the rod, with the same fight, stars and weights by their size. Fish caught on the rod unlock Tide's journal entries with their length, and Tide's baits work as bait.
 - Tide 2's hooks, lines, bobbers and baits go on the rod as its parts, each with its own stats and look. The fiery, permafrost and twilight hooks still change which of Tide's fish bite.
-- Tide 2's rods are retired like vanilla's: no recipe makes them, and loot gives a Rod Blank of the nearest material instead. Its lava and void hooks are retired with them for now. A Tide rod already in your inventory (and vanilla's rod, which Tide makes its own) becomes a Rod Blank of its material with its line, hook, bobber and bait on it, so Tide's minigame no longer runs.
+- Tide 2's rods are retired like vanilla's: no recipe makes them, and loot gives a Rod Blank of the nearest material instead. Its void hook is retired with them for now. A Tide rod already in your inventory (and vanilla's rod, which Tide makes its own) becomes a Rod Blank of its material with its line, hook, bobber and bait on it, so Tide's minigame no longer runs.
 - A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
 - Starcatcher support: where vanilla's fish would bite (and Tide has not taken their place), Starcatcher's fish of that water come to the rod by its own chances, the bait on the hook counted as its bait. They swim in as Starcatcher's fish, weigh by its sizes, unlock its fishing guide with their size and weight, and its baits work as bait.
 - Starcatcher's hooks, bobbers and baits go on the rod as its parts, each with its own stats and look. The echoing hook and the seeking worm bring fish not yet in its guide more often, and the meteorological bait brings fish of any hour and weather.
 - Starcatcher's rods are retired: no recipe makes them, and loot gives a Rod Blank instead. A Starcatcher's Rod in your inventory becomes a Rod Blank with its hook, bobber, bait, enchantments and name.
 - With Starcatcher, its fishing guide comes with your first fish on the rod, and a book with any fish makes one.
-- Tide 2's and Starcatcher's fish live in the water as the mod's own do: small kinds swim in schools, predators (pike, bass, sharks, tuna and more) dash into schools of smaller fish, carp and catfish feed at the bottom, and they gulp air, leap and come to thrown food.
 - The Angler's Journal lists every fish the rod can catch, Tide 2's and Starcatcher's too, each with where it lives and, when its mod says, the hours and weather it bites in. The fish are grouped by water, with an index of waters to jump to.
+- Tide 2's and Starcatcher's fish live in the water as the mod's own do: small kinds swim in schools, predators (pike, bass, sharks, tuna and more) dash into schools of smaller fish, carp and catfish feed at the bottom, and they gulp air, leap and come to thrown food.
+- Lava fishing: with a lava-proof hook on the line the float rides lava as it rides water, and the fight is the same. Without one, a cast onto lava hisses and the line comes back. Nothing of the mod itself lives in lava: the fish come from mods that add lava fish.
+- Lava Fishing support: its obsidian, double obsidian, glowstone, quartz, soul sand and obsidian note hooks go on the rod and fish lava, each with its own stats and look. Its lava fish, junk and treasure come from lava and the Nether's lava, with weights of their own. Its two rods are retired: no recipe makes them, and one you have still works as before.
+- Tide 2's lavaproof hook goes on the rod and fishes lava: Tide's lava fish of that place come to it. Starcatcher's amethyst hook fishes lava too.
 
 ### Fixed
+- Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.
