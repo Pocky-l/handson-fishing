@@ -6,12 +6,12 @@
   <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Hands--On%20Fishing-F16436"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing/files"><img alt="Minecraft 26.3" src="https://img.shields.io/badge/Minecraft-26.3-62B47A"></a>
   <a href="https://neoforged.net"><img alt="NeoForge" src="https://img.shields.io/badge/Loader-NeoForge-D7742F"></a>
-  <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture"><img alt="An addon for Aquaculture 2" src="https://img.shields.io/badge/Addon%20for-Aquaculture%202-2F7FA6"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture"><img alt="Better with Aquaculture 2" src="https://img.shields.io/badge/Better%20with-Aquaculture%202-2F7FA6"></a>
   <a href="https://discord.gg/mGkPKccJEf"><img alt="Discord: Pocky's Kitchen" src="https://img.shields.io/badge/Discord-Pocky's%20Kitchen-5865F2?logo=discord&logoColor=white"></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
 </p>
 
-<p align="center"><i>An addon by Pocky for <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture">Aquaculture 2</a> by Shadow and Girafi: fish with your own hands.</i></p>
+<p align="center"><i>By Pocky: fish with your own hands. Complete on its own, and even better with <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture">Aquaculture 2</a> by Shadow and Girafi.</i></p>
 
 <p align="center"><b>You build your fishing rod yourself, fitting the reel, the line and the float onto a rod blank. Then you fish with it: a fish from the lake swims up to your bait, the float dips when it bites, and you reel it in against its runs until it comes out of the water and your hand takes it off the hook.</b></p>
 
@@ -51,8 +51,10 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
   it.
 - **The Angler's Journal.** It comes with your first rod blank. Its first chapters show each step in moving drawings,
   and every kind of fish you land gets its place in it.
-- **Rods never break.** These rods take the place of the vanilla and Aquaculture rods; the fish, hooks and baits stay
-  Aquaculture's.
+- **Rods never break.** These rods take the place of the vanilla rod (and Aquaculture's).
+- **Alone or with Aquaculture 2.** On its own the mod fishes vanilla's fish with its own bone, iron and gold hooks and
+  vanilla baits (bread, berries, spider eyes, rotten flesh); with Aquaculture 2 its fish, hooks, baits, fillets and fish
+  mounts join in.
 
 ## Controls
 
@@ -75,22 +77,21 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 ## Compatibility
 
-[![Aquaculture 2](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture) ✅ **[Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture)** (required) - its fish, hooks, baits and fishing line go on our rods; its own rods are retired
+[![Aquaculture 2](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture) ✅ **[Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture)** (optional) - its fish come to your bait and fight on your rod, its hooks, baits, line and bobber go on it, its fillets and fish mounts follow the fish's weight; its own rods are retired
 
 [![Diegesis](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/diegesis.png)](https://www.curseforge.com/minecraft/mc-mods/diegesis) ✅ **[Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis)** (required) - the scene where the rod is built and the journal's pages
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
 
-Minecraft 26.3 with [NeoForge](https://neoforged.net) only: Aquaculture 2 has no Fabric build.
+Minecraft 26.3 with [NeoForge](https://neoforged.net) only.
 
 ## Installation
 
 1. Minecraft 26.3 with [NeoForge](https://neoforged.net).
-2. [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture),
-   [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) and this mod in the `mods` folder of the server and
-   the client.
-3. Craft a rod blank from three sticks, or in the shape of a fishing rod. A first rod needs a wooden reel, Aquaculture's
-   fishing line and a cork float, all of wood and string.
+2. [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) and this mod in the `mods` folder of the server and
+   the client; [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) too if you like (optional).
+3. Craft a rod blank from three sticks, or in the shape of a fishing rod. A first rod needs a wooden reel, string for its
+   line and a cork float, all of wood and string, and a bone hook from a bone and a flint.
 
 Bug reports, questions and ideas are welcome in [Pocky's Kitchen](https://discord.gg/mGkPKccJEf), our Discord server.
 
@@ -105,8 +106,8 @@ The jar is written to `neoforge/build/libs/`.
 ## Credits
 
 - Author: **Pocky**.
-- Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis). The fish, hooks, baits and fishing line
-  belong to [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) by Shadow and Girafi; the rods,
+- Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis). With [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) by Shadow and Girafi
+  its fish, hooks, baits and fishing line join in; the rods, hooks,
   reels, lines, floats and spoons of this mod are its own.
 - The title font is [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License).
 

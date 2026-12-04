@@ -2,12 +2,13 @@ package com.pockyl.handson_fishing.rod;
 
 import java.util.List;
 
-import com.teammetallurgy.aquaculture.init.AquaItems;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.DyeRamps;
 
 /**
@@ -23,8 +24,7 @@ public final class Dyes {
      * of dyeable items any more (each has a dye recipe of its own).
      */
     public static boolean dyeable(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof DyedTackleItem || stack.is(AquaItems.FISHING_LINE.get())
-                || stack.is(AquaItems.BOBBER.get()));
+        return !stack.isEmpty() && (stack.getItem() instanceof DyedTackleItem || Aquaculture.tackleColor(stack.getItem()) >= 0);
     }
 
     /** The stack's colour as 0xRRGGBB: its dye, or its item's own colour before it is dyed. */
@@ -37,11 +37,13 @@ public final class Dyes {
         if (item instanceof DyedTackleItem tackle) {
             return tackle.defaultColor();
         }
-        if (item == AquaItems.FISHING_LINE.get()) {
-            return AquaLineColor.UNDYED;
+        if (item == Items.STRING) {
+            // String is the plain line: a pale monofilament.
+            return DyeRamps.UNDYED_LINE;
         }
-        if (item == AquaItems.BOBBER.get()) {
-            return DyeRamps.AQUACULTURE_BOBBER;
+        int aquaculture = Aquaculture.tackleColor(item);
+        if (aquaculture >= 0) {
+            return aquaculture;
         }
         return DyedItemColor.LEATHER_COLOR;
     }

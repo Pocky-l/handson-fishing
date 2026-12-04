@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.pockyl.handson_fishing.mixin",
   "compatibilityLevel": "JAVA_25",
+  "plugin": "com.pockyl.handson_fishing.mixin.FishingMixins",
   "mixins": [
     "FishFilletRecipeMixin",
     "GoalSelectorMixin",

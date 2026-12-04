@@ -2,8 +2,6 @@ package com.pockyl.handson_fishing.client.station;
 
 import com.pockyl.handson_fishing.rod.RodTackle;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
-import com.teammetallurgy.aquaculture.item.HookItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -15,9 +13,9 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
-import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.diegesis.api.client.NodeView;
 import com.pockyl.diegesis.api.client.StationBehavior;
@@ -30,8 +28,10 @@ import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.FloatItem;
 import com.pockyl.handson_fishing.rod.Dyes;
+import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.SpoonItem;
+import com.pockyl.handson_fishing.rod.Tackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.station.RodStation;
 
@@ -222,7 +222,7 @@ public final class RodBehavior implements StationBehavior {
         }
         building = rod;
         buildingAt = System.currentTimeMillis();
-        RodTackle tackle = RodTackle.of(rod);
+        RodTackle tackle = RodTackle.slots(rod);
         boolean reel = RodData.reelKind(rod) != null;
         boolean line = !tackle.getStackInSlot(RodSlots.LINE).isEmpty();
         boolean hook = !tackle.getStackInSlot(RodSlots.HOOK).isEmpty();
@@ -247,7 +247,7 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return;
         }
-        RodTackle tackle = RodTackle.of(rod);
+        RodTackle tackle = RodTackle.slots(rod);
         boolean reel = RodData.reelKind(rod) != null;
         boolean line = !tackle.getStackInSlot(RodSlots.LINE).isEmpty();
         boolean hook = !tackle.getStackInSlot(RodSlots.HOOK).isEmpty();
@@ -288,8 +288,9 @@ public final class RodBehavior implements StationBehavior {
             model(view, "reel_ghost", RodAssets.reel("wooden"));
             model(view, "reel_ghost_crank", RodAssets.crank("wooden"));
         }
-        if (target == HOOK && carried.getItem() instanceof HookItem item && RodAssets.HOOKS.contains(item.getHookType().getName())) {
-            model(view, "hook_ghost", RodAssets.hook(item.getHookType().getName()));
+        HookKind carriedHook = Tackle.hook(carried);
+        if (target == HOOK && RodAssets.HOOKS.contains(carriedHook.name())) {
+            model(view, "hook_ghost", RodAssets.hook(carriedHook.name()));
         } else if (!carrying && faint("hook_ghost")) {
             model(view, "hook_ghost", RodAssets.hook("iron"));
         }
@@ -410,7 +411,7 @@ public final class RodBehavior implements StationBehavior {
             return Dyes.dyeable(RodData.lure(rod)) ? RodStation.LURE_PART : -1;
         }
         int part = "line".equals(node) ? RodSlots.LINE : "bobber".equals(node) ? RodSlots.BOBBER : -1;
-        return part >= 0 && Dyes.dyeable(RodTackle.of(rod).getStackInSlot(part)) ? part : -1;
+        return part >= 0 && Dyes.dyeable(RodTackle.slots(rod).getStackInSlot(part)) ? part : -1;
     }
 
     /** Whether the parts make a rod ready to fish: a line with a hook and a float on it (a reel is optional), or with a spoon. */
@@ -632,7 +633,7 @@ public final class RodBehavior implements StationBehavior {
         return BlankMaterials.installs(rod, carried);
     }
 
-    /** What the drawer offers at the rod: reels, Aquaculture's tackle, spoons, and materials that install. */
+    /** What the drawer offers at the rod: reels, the tackle (ours, Aquaculture's), spoons, and materials that install. */
     static boolean usable(ItemStack rod, ItemStack stack) {
         if (stack.is(FishingItems.REELS) || stack.getItem() instanceof SpoonItem || installs(rod, stack)) {
             return true;
@@ -640,7 +641,7 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return false;
         }
-        RodTackle tackle = RodTackle.of(rod);
+        RodTackle tackle = RodTackle.slots(rod);
         if (stack.getItem() instanceof DyeItem && (Dyes.dyeable(tackle.getStackInSlot(RodSlots.LINE))
                 || Dyes.dyeable(tackle.getStackInSlot(RodSlots.BOBBER)) || RodData.hasLure(rod))) {
             return true;

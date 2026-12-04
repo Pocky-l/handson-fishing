@@ -1,61 +1,117 @@
 package com.pockyl.handson_fishing.rod;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.registry.FishingComponents;
+
 import java.util.ArrayList;
 import java.util.List;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.api.bait.IBaitItem;
-import com.teammetallurgy.aquaculture.init.AquaDataComponents;
-import com.teammetallurgy.aquaculture.item.HookItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-
 /**
- * 1.21.11 line: a rod's four tackle slots (hook, bait, line, bobber) as the other lines' Aquaculture item handler offered them.
- * Aquaculture 2.8 keeps them only in its {@code rod_inventory} component ({@code AquaFishingRodItem.getHandler} reads it); this
- * writes the component back on every change and checks a part as its handler of 2.7 did.
+ * A rod's four tackle slots: hook, bait, line and bobber, in our component {@code rod_tackle}. A rod built while the mod ran
+ * on Aquaculture's rods kept them in Aquaculture's {@code rod_inventory}: with Aquaculture installed that one is read until the
+ * first change, which moves the parts into ours. 1.21.11 line: the slots as an object of our own, with the item handler's
+ * methods the other lines use.
  */
 public final class RodTackle {
-    public static final int SLOTS = 4;
+    public static final int HOOK = 0;
+    public static final int BAIT = 1;
+    public static final int LINE = 2;
+    public static final int BOBBER = 3;
+    public static final int SIZE = 4;
+    public static final int SLOTS = SIZE;
+
     private final ItemStack rod;
 
     private RodTackle(ItemStack rod) {
         this.rod = rod;
     }
 
-    public static RodTackle of(ItemStack rod) {
+    /** The rod's slots as they are stored, null when it has none. */
+    @Nullable
+    public static ItemContainerContents contents(ItemStack rod) {
+        ItemContainerContents own = rod.get(FishingComponents.TACKLE.get());
+        return own != null ? own : Aquaculture.oldTackle(rod);
+    }
+
+    /**
+     * The parts Aquaculture kept on an old rod moved into ours at once, while Aquaculture is installed: a world that loses
+     * Aquaculture later keeps them ({@link com.pockyl.handson_fishing.compat.OldAquacultureData}).
+     */
+    public static void moveOld(ItemStack rod) {
+        ItemContainerContents old = Aquaculture.oldTackle(rod);
+        if (old == null) {
+            return;
+        }
+        if (!rod.has(FishingComponents.TACKLE.get())) {
+            rod.set(FishingComponents.TACKLE.get(), old);
+        }
+        Aquaculture.dropOldTackle(rod);
+    }
+
+    /** The rod's slots; a change is written back at once. */
+    public static RodTackle slots(ItemStack rod) {
         return new RodTackle(rod);
     }
 
+    public static RodTackle of(ItemStack rod) {
+        return slots(rod);
+    }
+
+    /** One slot's part, empty without one. */
+    public static ItemStack get(ItemStack rod, int slot) {
+        ItemContainerContents contents = contents(rod);
+        if (contents == null) {
+            return ItemStack.EMPTY;
+        }
+        return contents.itemCopies().skip(slot).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    public static ItemStack line(ItemStack rod) {
+        return get(rod, LINE);
+    }
+
+    public static ItemStack bobber(ItemStack rod) {
+        return get(rod, BOBBER);
+    }
+
+    public static ItemStack bait(ItemStack rod) {
+        return get(rod, BAIT);
+    }
+
+    public static ItemStack hookStack(ItemStack rod) {
+        return get(rod, HOOK);
+    }
+
+    public static HookKind hook(ItemStack rod) {
+        return Tackle.hook(hookStack(rod));
+    }
+
     public int getSlots() {
-        return SLOTS;
+        return SIZE;
     }
 
     public ItemStack getStackInSlot(int slot) {
-        ItemContainerContents contents = rod.getOrDefault(AquaDataComponents.ROD_INVENTORY.get(), ItemContainerContents.EMPTY);
-        return contents.itemCopies().skip(slot).findFirst().orElse(ItemStack.EMPTY);
+        return get(rod, slot);
     }
 
     public void setStackInSlot(int slot, ItemStack stack) {
         if (rod.isEmpty()) {
             return;
         }
-        List<ItemStack> slots = new ArrayList<>(SLOTS);
-        for (int i = 0; i < SLOTS; i++) {
+        List<ItemStack> slots = new ArrayList<>(SIZE);
+        for (int i = 0; i < SIZE; i++) {
             slots.add(i == slot ? stack.copy() : getStackInSlot(i));
         }
-        rod.set(AquaDataComponents.ROD_INVENTORY.get(), ItemContainerContents.fromItems(slots));
+        rod.set(FishingComponents.TACKLE.get(), ItemContainerContents.fromItems(slots));
+        Aquaculture.dropOldTackle(rod);
     }
 
-    /** Aquaculture's rule: a hook, a bait, a line of its tag, a bobber of its tag. */
     public boolean isItemValid(int slot, ItemStack stack) {
-        return switch (slot) {
-            case 0 -> stack.getItem() instanceof HookItem;
-            case 1 -> stack.getItem() instanceof IBaitItem;
-            case 2 -> stack.is(AquacultureAPI.Tags.FISHING_LINE);
-            case 3 -> stack.is(AquacultureAPI.Tags.BOBBER);
-            default -> false;
-        };
+        return Tackle.fits(slot, stack);
     }
 
     public int getSlotLimit(int slot) {
