@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -71,6 +72,12 @@ final class CastStates {
             Vec3 velocity = flight.velocity();
             Vec3 down = Cast.landing(hit, velocity);
             tackle.setPos(down.x, down.y, down.z);
+            if (hit.water() && WaterSurface.onLava(tackle.level(), BlockPos.containing(hit.at().add(0.0D, -0.05D, 0.0D)))
+                    && !LavaRoll.fishes(tackle)) {
+                // Lava without a lava-proof hook: it hisses and the line comes in.
+                LavaRoll.refuse(tackle);
+                return;
+            }
             if (!hit.water()) {
                 tackle.setDeltaMovement(hit.top() ? Vec3.ZERO : new Vec3(0.0D, Math.min(0.0D, velocity.y), 0.0D));
                 tackle.to(TackleState.GROUND);
@@ -105,6 +112,10 @@ final class CastStates {
         @Override
         public void tick(TackleEntity tackle) {
             if (WaterSurface.water(tackle.level(), tackle.blockPosition())) {
+                if (WaterSurface.lava(tackle.level(), tackle.blockPosition()) && !LavaRoll.fishes(tackle)) {
+                    LavaRoll.refuse(tackle);
+                    return;
+                }
                 tackle.to(tackle.floats() ? TackleState.SETTLE : tackle.spoon() ? TackleState.SPOON : TackleState.SINK);
                 return;
             }

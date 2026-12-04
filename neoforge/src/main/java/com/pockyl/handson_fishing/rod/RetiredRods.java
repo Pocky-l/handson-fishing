@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.rod;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -9,17 +10,21 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.LavaFishing;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Aquaculture's four rods and vanilla's: no longer crafted (their recipes are overridden by data), not offered in creative tabs or
  * recipe viewers, and loot that would give one gives our rod of the same material instead. Rods already in a world keep working.
  * Starcatcher's rods too, except that one already in a world is rebuilt as ours ({@code compat/starcatcher/StarcatcherRods}).
+ * Lava Fishing's two rods as Aquaculture's, each as our blank of its material ({@code compat/LavaFishing}).
  */
 public final class RetiredRods {
     private RetiredRods() {
@@ -35,7 +40,25 @@ public final class RetiredRods {
             }
         }
         stacks.addAll(Starcatcher.rods());
+        stacks.addAll(LavaFishing.rodStacks());
         return stacks;
+    }
+
+    /** The retired rod items by id, each with the material it shows and is replaced by (they need not exist in this game). */
+    public static Map<Identifier, RodMaterial> rods() {
+        Map<Identifier, RodMaterial> rods = new LinkedHashMap<>();
+        for (RodMaterial material : RodMaterial.values()) {
+            rods.put(material.item(), material);
+        }
+        rods.putAll(LavaFishing.rods());
+        return rods;
+    }
+
+    /** The material of a retired rod item (vanilla's, Aquaculture's, Lava Fishing's); null for any other item. */
+    @Nullable
+    public static RodMaterial material(Item item) {
+        RodMaterial material = RodMaterial.of(item);
+        return material != null ? material : LavaFishing.rod(item);
     }
 
     /** Takes them out of every creative tab (vanilla's Tools, Aquaculture's own). */
@@ -55,7 +78,7 @@ public final class RetiredRods {
         if (starcatcher != null) {
             return starcatcher;
         }
-        RodMaterial material = RodMaterial.of(stack.getItem());
+        RodMaterial material = material(stack.getItem());
         if (material == null) {
             return null;
         }
