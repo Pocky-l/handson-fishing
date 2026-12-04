@@ -20,8 +20,10 @@ import com.pockyl.handson_fishing.angler.Fillets;
 
 import static com.pockyl.handson_fishing.gametest.FightTests.check;
 
-/** Fillets by size: a bigger fish gives more, a giant is cut a stack at a time down to its bones, a fish without weight as before. */
-@GameTestHolder(HandsOnFishing.MOD_ID)
+/**
+ * Fillets by size: a bigger fish gives more, a giant is cut a stack at a time down to its bones, a fish without weight as before.
+ * Aquaculture's fillets: registered only with it ({@link AquacultureTests}).
+ */
 @PrefixGameTestTemplate(false)
 public final class FilletTests {
     private FilletTests() {

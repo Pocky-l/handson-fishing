@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:bone",
+    "minecraft:flint"
+  ],
+  "result": {
+    "id": "handson_fishing:bone_hook",
+    "count": 2
+  }
+}

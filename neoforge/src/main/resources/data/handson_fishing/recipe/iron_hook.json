@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "aquaculture"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " N",
+    "N ",
+    "NN"
+  ],
+  "key": {
+    "N": "#c:nuggets/iron"
+  },
+  "result": {
+    "id": "handson_fishing:iron_hook"
+  }
+}

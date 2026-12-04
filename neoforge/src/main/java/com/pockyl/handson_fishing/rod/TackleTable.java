@@ -1,16 +1,13 @@
 package com.pockyl.handson_fishing.rod;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.api.bait.IBaitItem;
-import com.teammetallurgy.aquaculture.item.HookItem;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
-import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.registry.FishingItems;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -92,7 +89,7 @@ public final class TackleTable {
         };
     }
 
-    /** A line by its style; Aquaculture's line (and any other) is the plain one. */
+    /** A line by its style; string, Aquaculture's line and any other are the plain one. */
     public static Part line(ItemStack line) {
         if (line.isEmpty()) {
             return Part.NONE;
@@ -108,7 +105,7 @@ public final class TackleTable {
         };
     }
 
-    /** A float by its kind; Aquaculture's bobber is the plain one. */
+    /** A float by its kind; Aquaculture's bobber (and any other) is the plain one. */
     public static Part bobber(ItemStack bobber) {
         if (bobber.isEmpty()) {
             return Part.NONE;
@@ -130,12 +127,15 @@ public final class TackleTable {
         };
     }
 
-    /** Aquaculture's hook, by its name: what it already does (luck, two fish, lava), and our stats. */
+    /** A hook, ours or Aquaculture's, by its name: what Aquaculture's already do (luck, two fish, lava), and our stats. */
     public static Part hook(ItemStack hook) {
-        if (!(hook.getItem() instanceof HookItem item)) {
+        HookKind kind = Tackle.hook(hook);
+        if (kind.isNone()) {
             return Part.NONE;
         }
-        return switch (item.getHookType().getName()) {
+        return switch (kind.name()) {
+            // Carved from a bone for the first rod: thick, fish feel it.
+            case "bone" -> part(Stat.STEALTH, -1);
             // The plain hook.
             case "iron" -> Part.NONE;
             // Fine and sharp: fish feel it less, and a touch hooks.
@@ -154,22 +154,27 @@ public final class TackleTable {
         };
     }
 
-    /** Aquaculture's baits, by id (its own effect, a quicker bite and so many uses, stays as it is). */
+    /**
+     * A bait by id: vanilla's food of the tag {@code handson_fishing:baits}, and Aquaculture's (its own effect, a quicker bite and
+     * so many uses, stays as it is). Bread and any other bait are the plain one.
+     */
     public static Part bait(ItemStack bait) {
-        if (bait.isEmpty()) {
+        if (!Tackle.isBait(bait)) {
             return Part.NONE;
         }
         Identifier id = BuiltInRegistries.ITEM.getKey(bait.getItem());
-        if (id == null || !"aquaculture".equals(id.getNamespace())) {
+        if (id == null) {
             return Part.NONE;
         }
-        return switch (id.getPath()) {
-            // Every fish likes a worm.
-            case "worm" -> part(Stat.BITE, 1);
-            // It wriggles on: the takes are firm.
-            case "leech" -> part(Stat.SENSITIVITY, 1);
-            // A live fish for the big ones; small ones leave it.
-            case "minnow" -> part(Stat.TROPHY, 1, Stat.BITE, -1);
+        return switch (id.toString()) {
+            // Every fish likes a worm, and a spider's eye.
+            case "aquaculture:worm", "minecraft:spider_eye" -> part(Stat.BITE, 1);
+            // It wriggles on (a leech), it bursts sweet (a berry): the takes are firm.
+            case "aquaculture:leech", "minecraft:sweet_berries" -> part(Stat.SENSITIVITY, 1);
+            // A live fish or a lump of meat for the big ones; small ones leave it.
+            case "aquaculture:minnow", "minecraft:rotten_flesh" -> part(Stat.TROPHY, 1, Stat.BITE, -1);
+            // It glows under the water: fish come to it, and the shy ones see the hook.
+            case "minecraft:glow_berries" -> part(Stat.BITE, 1, Stat.SENSITIVITY, 1, Stat.STEALTH, -1);
             default -> Part.NONE;
         };
     }
@@ -206,16 +211,16 @@ public final class TackleTable {
         if (stack.is(FishingItems.REELS)) {
             return reel(reelKind(stack));
         }
-        if (stack.getItem() instanceof HookItem) {
+        if (Tackle.isHook(stack)) {
             return hook(stack);
         }
-        if (stack.getItem() instanceof IBaitItem) {
+        if (Tackle.isBait(stack)) {
             return bait(stack);
         }
-        if (stack.is(AquacultureAPI.Tags.FISHING_LINE)) {
+        if (Tackle.isLine(stack)) {
             return line(stack);
         }
-        if (stack.is(AquacultureAPI.Tags.BOBBER)) {
+        if (Tackle.isBobber(stack)) {
             return bobber(stack);
         }
         return Part.NONE;

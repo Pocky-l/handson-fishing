@@ -14,10 +14,18 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // The game tests run twice: alone (only Diegesis in the mods folder) and with Aquaculture (gameTestServerAqua).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
             gameDirectory = project.file('run/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // The same game tests with Aquaculture 2 installed (its mods folder), and the tests that need it.
+        gameTestServerAqua {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-aqua')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -37,29 +45,51 @@ neoForge {
 // Dependencies added to localRuntime are available in dev runs but are not published as dependencies.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    // Aquaculture 2 for the runs that have it: NeoForge mods run as they are, from a run's mods folder.
+    aquaculture {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
     // NeoForge mods are published in Mojang names: they run in the development environment as they are, mixins included.
     implementation "com.pockyl.diegesis:neoforge:${diegesis_version}"
-    // Aquaculture 2, the host: required, so it is on every run (the game tests, the dev client).
-    implementation "maven.modrinth:aquaculture:${aquaculture_version}"
+    // Aquaculture 2: optional. Compiled against (only compat/aquaculture touches it); at run time only where a run puts it in
+    // its mods folder: the dev client and gameTestServerAqua.
+    compileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
+    aquaculture "maven.modrinth:aquaculture:${aquaculture_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+}
+
+var syncAquaMods = tasks.register('syncAquaMods', Sync) {
+    from(configurations.aquaculture)
+    into 'run/gametest-aqua/mods'
 }
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dir = project.file('run/gametest')
-    outputs.file(new File(dir, 'server.properties'))
+    var dirs = [project.file('run/gametest'), project.file('run/gametest-aqua')]
+    dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
-        dir.mkdirs()
-        new File(dir, 'server.properties').text = [
-                'level-type=minecraft:flat', 'generate-structures=false', 'spawn-protection=0'
-        ].join(System.lineSeparator()) + System.lineSeparator()
+        dirs.each { dir ->
+            dir.mkdirs()
+            new File(dir, 'server.properties').text = [
+                    'level-type=minecraft:flat', 'generate-structures=false', 'spawn-protection=0'
+            ].join(System.lineSeparator()) + System.lineSeparator()
+        }
     }
 }
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
+tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
+
+// The dev client runs in run/ with Aquaculture in its mods folder.
+var syncClientMods = tasks.register('syncClientMods', Sync) {
+    from(configurations.aquaculture)
+    into 'run/mods'
+}
+tasks.named('runClient') { dependsOn syncClientMods }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [

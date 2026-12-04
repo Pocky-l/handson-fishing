@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.rod;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -9,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.RodMaterial;
 
 /**
@@ -68,7 +68,11 @@ public final class BlankMaterials {
             case IRON -> net.minecraft.world.item.ToolMaterial.IRON;
             case GOLD -> net.minecraft.world.item.ToolMaterial.GOLD;
             case DIAMOND -> net.minecraft.world.item.ToolMaterial.DIAMOND;
-            case NEPTUNIUM -> AquacultureAPI.MATS.NEPTUNIUM;
+            // Aquaculture's neptunium; without it no neptunium is installed, and an old neptunium rod enchants as netherite.
+            case NEPTUNIUM -> {
+                net.minecraft.world.item.ToolMaterial neptunium = Aquaculture.neptunium();
+                yield neptunium == null ? net.minecraft.world.item.ToolMaterial.NETHERITE : neptunium;
+            }
         };
     }
 

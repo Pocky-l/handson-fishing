@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    "aquaculture:bobber",
+    "#handson_fishing:glow_float_bases",
     "minecraft:glow_ink_sac"
   ],
   "result": {

@@ -1,9 +1,5 @@
 package com.pockyl.handson_fishing.rod;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.api.bait.IBaitItem;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
-import com.teammetallurgy.aquaculture.item.HookItem;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +23,7 @@ public final class TackleStats {
     public static final int MAX_BONUS = 3;
 
     /**
-     * The pieces stats are read from: the blank's material, the reel's kind (null: none), Aquaculture's four slots and the lure
+     * The pieces stats are read from: the blank's material, the reel's kind (null: none), the four tackle slots and the lure
      * (empty: none; with one, the hook, the float and the bait are not counted).
      */
     public record Rig(RodMaterial material, @Nullable String reel, ItemStack line, ItemStack hook, ItemStack bobber, ItemStack bait,
@@ -64,16 +60,10 @@ public final class TackleStats {
             material = RodMaterial.WOODEN;
         }
         String reel = ours ? RodData.reelKind(rod) : "wooden";
-        if (!(rod.getItem() instanceof AquaFishingRodItem)) {
-            return new Rig(material, reel, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
-        }
-        return new Rig(material, reel, AquaFishingRodItem.getFishingLine(rod), hookOf(rod), AquaFishingRodItem.getBobber(rod),
-                AquaFishingRodItem.getBait(rod), ours ? RodData.lure(rod) : ItemStack.EMPTY);
-    }
-
-    private static ItemStack hookOf(ItemStack rod) {
-        var hook = AquaFishingRodItem.getHookType(rod);
-        return hook == null || hook.getItem() == null ? ItemStack.EMPTY : new ItemStack(hook.getItem());
+        // A vanilla rod has no tackle slots: its tag holds none. A retired Aquaculture rod's are read as ours.
+        var slots = RodTackle.slots(rod);
+        return new Rig(material, reel, slots.getStackInSlot(RodTackle.LINE), slots.getStackInSlot(RodTackle.HOOK),
+                slots.getStackInSlot(RodTackle.BOBBER), slots.getStackInSlot(RodTackle.BAIT), ours ? RodData.lure(rod) : ItemStack.EMPTY);
     }
 
     public static TackleStats of(Rig rig) {
@@ -126,16 +116,16 @@ public final class TackleStats {
         if (part.is(FishingItems.REELS)) {
             return new Rig(rig.material(), TackleTable.reelKind(part), rig.line(), rig.hook(), rig.bobber(), rig.bait(), rig.lure());
         }
-        if (part.getItem() instanceof HookItem) {
+        if (Tackle.isHook(part)) {
             return new Rig(rig.material(), rig.reel(), rig.line(), part, rig.bobber(), rig.bait(), rig.lure());
         }
-        if (part.getItem() instanceof IBaitItem) {
+        if (Tackle.isBait(part)) {
             return new Rig(rig.material(), rig.reel(), rig.line(), rig.hook(), rig.bobber(), part, rig.lure());
         }
-        if (part.is(AquacultureAPI.Tags.FISHING_LINE)) {
+        if (Tackle.isLine(part)) {
             return new Rig(rig.material(), rig.reel(), part, rig.hook(), rig.bobber(), rig.bait(), rig.lure());
         }
-        if (part.is(AquacultureAPI.Tags.BOBBER)) {
+        if (Tackle.isBobber(part)) {
             return new Rig(rig.material(), rig.reel(), rig.line(), rig.hook(), part, rig.bait(), rig.lure());
         }
         RodMaterial material = BlankMaterials.installedBy(part);

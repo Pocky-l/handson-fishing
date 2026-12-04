@@ -14,10 +14,10 @@ public final class FishingTests {
     private FishingTests() {
     }
 
-    /** The mod starts next to Diegesis and Aquaculture, which it needs. */
+    /** The mod starts next to Diegesis, which it needs; Aquaculture is optional. */
     public static void modLoads(GameTestHelper helper) {
-        if (!HandsOnFishing.has("diegesis") || !HandsOnFishing.has("aquaculture")) {
-            helper.fail("Diegesis or Aquaculture is not loaded");
+        if (!HandsOnFishing.has("diegesis")) {
+            helper.fail("Diegesis is not loaded");
         }
         helper.succeed();
     }

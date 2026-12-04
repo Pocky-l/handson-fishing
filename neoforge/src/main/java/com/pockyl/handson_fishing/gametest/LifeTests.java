@@ -35,7 +35,7 @@ public final class LifeTests {
      * Their own batch: the players they join would make the fish of other tests despawn (a water animal goes at once with the
      * nearest player over 64 blocks away).
      */
-    private static final String BATCH = "fish_life";
+    static final String BATCH = "fish_life";
 
     private LifeTests() {
     }
@@ -165,44 +165,6 @@ public final class LifeTests {
         });
     }
 
-    /** A carp in mid-water goes down to the bottom and grubs there, its pecks counted. */
-    @GameTest(template = "pool", timeoutTicks = 200, batch = BATCH)
-    public static void carpFeedsAtTheBottom(GameTestHelper helper) {
-        deepPool(helper);
-        ServerPlayer player = watcher(helper, new Vec3(5.5D, 2.0D, -10.0D));
-        AbstractFish carp = fish(helper, "carp", 5.5D, 5.5D);
-        carp.snapTo(carp.getX(), helper.absoluteVec(new Vec3(0.0D, 1.0D, 0.0D)).y, carp.getZ());
-        FishMind.of(carp).wantFeed();
-        double floor = helper.absoluteVec(new Vec3(0.0D, 0.0D, 0.0D)).y;
-        helper.succeedWhen(() -> {
-            check(helper, FishMind.of(carp).lastFeed() > 0L, "no peck yet");
-            check(helper, carp.getY() < floor + 0.3D, "it pecked away from the bottom: " + (carp.getY() - floor));
-            leave(helper, player);
-        });
-    }
-
-    /** A muskellunge dashes into a school of perch: every perch darts off. */
-    @GameTest(template = "pool", timeoutTicks = 300, batch = BATCH)
-    public static void predatorDashScattersSchool(GameTestHelper helper) {
-        deepPool(helper);
-        ServerPlayer player = watcher(helper, new Vec3(5.5D, 2.0D, -10.0D));
-        List<AbstractFish> perch = new ArrayList<>();
-        perch.add(fish(helper, "perch", 7.0D, 7.0D));
-        perch.add(fish(helper, "perch", 7.8D, 7.2D));
-        perch.add(fish(helper, "perch", 7.2D, 7.9D));
-        AbstractFish muskellunge = fish(helper, "muskellunge", 2.0D, 2.0D);
-        FishMind.of(muskellunge).wantHunt();
-        helper.succeedWhen(() -> {
-            long hunt = FishMind.of(muskellunge).lastHunt();
-            check(helper, hunt > 0L, "no dash yet");
-            for (AbstractFish one : perch) {
-                FishMind mind = FishMind.of(one);
-                check(helper, mind.lastStartle() >= hunt || mind.lastLeap() >= hunt, "a perch did not dart off");
-            }
-            leave(helper, player);
-        });
-    }
-
     /**
      * With nobody near a fish asked to gulp does not; a player 40 blocks off looking away changes nothing; once they turn to it, it
      * gulps: a sign seen from afar. Its own batch: no other test's players nearby.
@@ -256,13 +218,13 @@ public final class LifeTests {
     }
 
     /** The pool two blocks deep, open to the sky. */
-    private static void deepPool(GameTestHelper helper) {
+    static void deepPool(GameTestHelper helper) {
         Anglers.pour(helper);
         Anglers.deepen(helper);
     }
 
-    private static AbstractFish fish(GameTestHelper helper, String kind, double x, double z) {
-        AbstractFish fish = (AbstractFish) LiveFish.typeOf(Anglers.item("aquaculture", kind)).orElseThrow().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+    static AbstractFish fish(GameTestHelper helper, String kind, double x, double z) {
+        AbstractFish fish = (AbstractFish) LiveFish.typeOf(Anglers.kind(kind, Items.COD)).orElseThrow().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         Vec3 at = helper.absoluteVec(new Vec3(x, 0.3D, z));
         fish.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         fish.setPersistenceRequired();
@@ -306,14 +268,14 @@ public final class LifeTests {
     }
 
     /** A joined player at {@code at} (relative), near enough for the fish to live but off the pool, not frightening them. */
-    private static ServerPlayer watcher(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer watcher(GameTestHelper helper, Vec3 at) {
         ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
         Vec3 there = helper.absoluteVec(at);
         player.teleportTo(helper.getLevel(), there.x, there.y, there.z, java.util.Set.of(), 0.0F, 0.0F, true);
         return player;
     }
 
-    private static void leave(GameTestHelper helper, ServerPlayer player) {
+    static void leave(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 }

@@ -1,11 +1,5 @@
 package com.pockyl.handson_fishing.tackle;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.api.bait.IBaitItem;
-import com.teammetallurgy.aquaculture.api.fishing.Hook;
-import com.teammetallurgy.aquaculture.api.fishing.Hooks;
-import com.teammetallurgy.aquaculture.init.AquaItems;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -38,18 +32,23 @@ import org.jetbrains.annotations.Nullable;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.Stat;
+import com.pockyl.handson_fishing.rod.Tackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What comes to the hook, and how heavy a fish of it is. The catch is vanilla's fishing table as Aquaculture fills it (its fish and
- * junk are put into that table at load, its biome choice is in its data): rolled at the hook with the rod's luck. The table's
- * treasure and Aquaculture's neptunium ask whether a fishing hook fishes open water, so the roll is given a stand-in hook that is
- * never in the world and answers for our float. Weights follow Aquaculture's data, leaned by the rod and the angler's level.
+ * What comes to the hook, and how heavy a fish of it is. The catch is vanilla's fishing table as it is, with whatever other mods
+ * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck. The
+ * table's treasure and Aquaculture's neptunium ask whether a fishing hook fishes open water, so the roll is given a stand-in hook
+ * that is never in the world and answers for our float. Weights follow {@link FishTraits}, leaned by the rod and the angler's level.
  */
 public final class CatchRoll {
     /** A fish's body when its kind has no entity to measure: a cod's. */
@@ -74,15 +73,16 @@ public final class CatchRoll {
                 .withParameter(LootContextParams.TOOL, rod)
                 .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
                 .withParameter(LootContextParams.ATTACKING_ENTITY, angler)
-                // The hook's own luck (Aquaculture's gold and nether star hooks) is among the tackle's stats: counted once.
+                // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
                 .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck())
                 .create(LootContextParamSets.FISHING);
         LootTable table = server.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
         if (loot.isEmpty()) {
-            // As Aquaculture does when a biome's table gives nothing: bones in the End, a cod in water.
-            if (server.dimension() == Level.END) {
-                loot.add(new ItemStack(AquaItems.FISH_BONES.get()));
+            // As Aquaculture does when a biome's table gives nothing: its bones in the End, a cod in water.
+            ItemStack bones = Aquaculture.fishBones(1);
+            if (server.dimension() == Level.END && !bones.isEmpty()) {
+                loot.add(bones);
             } else if (server.getFluidState(tackle.blockPosition()).is(FluidTags.WATER)) {
                 loot.add(new ItemStack(Items.COD));
                 HandsOnFishing.LOGGER.warn("The fishing loot was empty at {} in {}", tackle.blockPosition(),
@@ -113,7 +113,7 @@ public final class CatchRoll {
     }
 
     /**
-     * What a spoon takes: Aquaculture's catch rolled again until it is a fish of the tag {@code handson_fishing:predators} that
+     * What a spoon takes: the catch rolled again until it is a fish of the tag {@code handson_fishing:predators} that
      * comes to this angler's level; empty when the water has none to give after {@link #PREDATOR_TRIES} rolls (nothing comes this
      * time). Never junk or treasure.
      */
@@ -138,20 +138,16 @@ public final class CatchRoll {
         if (RodData.hasLure(rod)) {
             return Math.min(5, lure);
         }
-        ItemStack bait = AquaFishingRodItem.getBait(rod);
-        if (!bait.isEmpty() && bait.getItem() instanceof IBaitItem baitItem) {
-            lure += baitItem.getLureSpeedModifier();
-        }
+        lure += Tackle.baitLure(RodTackle.bait(rod));
         return Math.min(5, lure);
     }
 
-    /** Aquaculture's hook on the rod, or its empty one; the empty one too while a spoon takes the line's end (the hook waits unused). */
-    public static Hook hook(ItemStack rod) {
+    /** The hook on the rod, or none; none too while a spoon takes the line's end (the hook waits unused). */
+    public static HookKind hook(ItemStack rod) {
         if (RodData.hasLure(rod)) {
-            return Hooks.EMPTY;
+            return HookKind.NONE;
         }
-        Hook hook = AquaFishingRodItem.getHookType(rod);
-        return hook == null ? Hooks.EMPTY : hook;
+        return RodTackle.hook(rod);
     }
 
     /** Vanilla's open water: the 5 x 4 x 5 blocks around the hook are open water under at most open air, nothing else. */
@@ -197,7 +193,7 @@ public final class CatchRoll {
     // ---- Weights ----
 
     /**
-     * A fish's weight in pounds as Aquaculture rolls it (its data, else 0.1-100 as it weighs a fish it has none for), leaned
+     * A fish's weight in pounds between its kind's lightest and heaviest ({@link FishTraits}), leaned
      * toward the heavy end by the rod's trophy points and by good water ({@code spot}, {@link Spot}: by the bank and in the shallows
      * only the smaller part of the range comes); 0 for what is no fish. {@code waterDepth}: NaN when not known.
      */
@@ -206,7 +202,7 @@ public final class CatchRoll {
         if (max <= 0.0D) {
             return 0.0D;
         }
-        double min = AquacultureAPI.FISH_DATA.hasWeight(kind) ? AquacultureAPI.FISH_DATA.getMinWeight(kind, 0.1D) : 0.1D;
+        double min = Catches.minWeight(kind);
         int level = anglerLevel(angler);
         // The heaviest that comes to this angler: as far up the kind's range as their level allows; at the start never over the
         // kind's usual size, so the first fish look ordinary.
@@ -276,10 +272,7 @@ public final class CatchRoll {
 
     /** The heaviest a fish of this kind can be; 0 for what is no fish. */
     public static double maxWeight(Item kind) {
-        if (AquacultureAPI.FISH_DATA.hasWeight(kind)) {
-            return AquacultureAPI.FISH_DATA.getMaxWeight(kind, 100.0D);
-        }
-        return new ItemStack(kind).is(ItemTags.FISHES) ? 100.0D : 0.0D;
+        return Catches.maxWeight(kind);
     }
 
     /** The power of a monster: a giant six blocks long and more. */
