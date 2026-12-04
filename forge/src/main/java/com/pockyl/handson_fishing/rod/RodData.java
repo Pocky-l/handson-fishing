@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.rod;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -12,7 +11,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
 
 /**
- * What our rod keeps on its stack besides Aquaculture's tackle (hook, bait, line and bobber in the tag {@code Inventory}): the
+ * What our rod keeps on its stack besides its tackle (hook, bait, line and bobber in the tag {@code Inventory}, {@link RodTackle}): the
  * blank's material, the reel and the lure (a spoon), under the tag {@code handson_fishing}. Read without Diegesis, so the item,
  * its model and its casting know them anywhere.
  */
@@ -101,7 +100,7 @@ public final class RodData {
     }
 
     public static boolean hasLine(ItemStack stack) {
-        return !AquaFishingRodItem.getFishingLine(stack).isEmpty();
+        return !RodTackle.line(stack).isEmpty();
     }
 
     /** What keeps the rod from casting, as the player is told it; null when it can cast. */

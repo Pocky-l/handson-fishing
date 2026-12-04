@@ -3,7 +3,7 @@
   "category": "equipment",
   "ingredients": [
     {
-      "item": "aquaculture:fishing_line"
+      "tag": "handson_fishing:glow_line_bases"
     },
     {
       "item": "minecraft:glow_ink_sac"

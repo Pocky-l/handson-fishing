@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bread",
+    "minecraft:spider_eye",
+    "minecraft:sweet_berries",
+    "minecraft:rotten_flesh",
+    "minecraft:glow_berries"
+  ]
+}

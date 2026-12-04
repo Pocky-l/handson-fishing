@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,6 +12,7 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -22,12 +22,15 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraftforge.registries.RegistryObject;
 
 import com.pockyl.diegesis.api.state.SlotStorage;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.FloatItem;
+import com.pockyl.handson_fishing.rod.HookItem;
 import com.pockyl.handson_fishing.rod.LineItem;
 import com.pockyl.handson_fishing.rod.RodParts;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 
 import java.util.ArrayList;
@@ -38,15 +41,16 @@ import java.util.Optional;
 final class TackleTests {
     /** Our crafting recipes, by id: each must be the only recipe its ingredients make. */
     private static final List<String> RECIPES = List.of("rod", "wooden_reel", "copper_reel", "iron_reel", "golden_reel", "prismarine_reel",
-            "neptunium_reel", "silk_line", "braided_line", "glow_line", "quill_float", "cork_float", "glow_float", "duck_float",
-            "toadstool_float", "puffer_float", "carrot_on_a_stick", "warped_fungus_on_a_stick", "angler_journal");
+            "silk_line", "braided_line", "glow_line", "quill_float", "cork_float", "glow_float", "duck_float", "toadstool_float",
+            "puffer_float", "bone_hook", "carrot_on_a_stick", "warped_fungus_on_a_stick", "angler_journal");
 
     private TackleTests() {
     }
 
     /**
-     * Every reel sits on the reel seat; every line goes in Aquaculture's line slot, any float in its bobber slot once a line is
-     * on; the look reads the reel's, line's and float's kinds; lines and floats dye as leather does.
+     * Every reel sits on the reel seat; every line (string too) goes in the line slot, any float in the bobber slot and any hook
+     * in the hook slot once a line is on, bait on a hook; the look reads the reel's, line's, float's and hook's kinds; lines and
+     * floats dye as leather does.
      */
     static void tackleOnTheRod(GameTestHelper helper) {
         for (RegistryObject<Item> reel : FishingItems.REEL_ITEMS) {
@@ -68,9 +72,24 @@ final class TackleTests {
             check(helper, parts != null && parts.line() && parts.lineStyle() == line.get().style()
                     && parts.lineColor() == line.get().defaultColor(), "the look shows the " + line.getId() + " in its own colour: " + parts);
         }
-        ItemStack aquaLine = new ItemStack(com.teammetallurgy.aquaculture.init.AquaItems.FISHING_LINE.get());
-        check(helper, ((DyeableLeatherItem) aquaLine.getItem()).getColor(aquaLine) == com.pockyl.handson_fishing.rod.AquaLineColor.UNDYED,
-                "Aquaculture's undyed line is light");
+        ItemStack string = new ItemStack(Items.STRING);
+        ItemStack strung = new ItemStack(FishingItems.ROD.get());
+        check(helper, RodSlots.tackle(strung).mayPlace(RodSlots.LINE, string), "string is a line");
+        RodSlots.tackle(strung).set(RodSlots.LINE, string);
+        RodParts strungParts = RodParts.of(strung);
+        check(helper, strungParts != null && strungParts.line() && strungParts.lineStyle() == LineStyle.PLAIN
+                && strungParts.lineColor() == DyeRamps.UNDYED_LINE, "string is the plain pale line: " + strungParts);
+        for (RegistryObject<HookItem> hook : FishingItems.HOOKS) {
+            ItemStack stack = new ItemStack(hook.get());
+            check(helper, RodSlots.tackle(strung).mayPlace(RodSlots.HOOK, stack), "the hook slot takes " + hook.getId());
+        }
+        RodSlots.tackle(strung).set(RodSlots.HOOK, new ItemStack(FishingItems.BONE_HOOK.get()));
+        for (Item bait : List.of(Items.BREAD, Items.SPIDER_EYE, Items.SWEET_BERRIES, Items.ROTTEN_FLESH, Items.GLOW_BERRIES)) {
+            check(helper, RodSlots.tackle(strung).mayPlace(RodSlots.BAIT, new ItemStack(bait)), bait + " is a bait");
+        }
+        check(helper, !RodSlots.tackle(strung).mayPlace(RodSlots.BAIT, new ItemStack(Items.STICK)), "a stick is no bait");
+        RodParts hooked = RodParts.of(strung);
+        check(helper, hooked != null && "bone".equals(hooked.hook()), "the look shows the bone hook: " + hooked);
         ItemStack lime = DyeableLeatherItem.dyeArmor(new ItemStack(FishingItems.BRAIDED_LINE.get()),
                 List.of(DyeItem.byColor(DyeColor.LIME)));
         check(helper, LineItem.styleOf(lime) == LineStyle.BRAIDED && ((DyeableLeatherItem) lime.getItem()).getColor(lime)
@@ -86,10 +105,8 @@ final class TackleTests {
             RodParts parts = RodParts.of(rod);
             check(helper, parts != null && parts.bobber() && item.get().kind().equals(parts.floatKind())
                     && parts.bobberColor() == item.get().defaultColor(), "the look shows the " + item.getId() + ": " + parts);
-            check(helper, AquaFishingRodItem.getBobber(rod).is(item.get()), "the float is in Aquaculture's own slot");
+            check(helper, RodTackle.bobber(rod).is(item.get()), "the float is in the rod's bobber slot");
         }
-        ItemStack bobber = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "bobber")));
-        check(helper, FloatItem.DEFAULT_KIND.equals(FloatItem.kindOf(bobber)), "Aquaculture's bobber is the classic float");
         check(helper, !RodSlots.reel(new ItemStack(FishingItems.ROD.get())).mayPlace(0, new ItemStack(FishingItems.QUILL_FLOAT.get())),
                 "a float is no reel");
         helper.succeed();
@@ -101,7 +118,10 @@ final class TackleTests {
      */
     static void tackleRecipes(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getRecipeManager();
-        for (String name : RECIPES) {
+        List<String> names = new ArrayList<>(RECIPES);
+        // Recipes that differ with Aquaculture: its neptunium for the reel; its own iron and gold hooks instead of ours.
+        names.addAll(Aquaculture.loaded() ? List.of("neptunium_reel") : List.of("iron_hook", "gold_hook"));
+        for (String name : names) {
             ResourceLocation key = id("handson_fishing", name);
             Optional<? extends Recipe<?>> found = recipes.byKey(key);
             check(helper, found.isPresent() && found.get() instanceof CraftingRecipe, "a crafting recipe " + key);
@@ -123,10 +143,6 @@ final class TackleTests {
                     + name));
             check(helper, unlock != null && List.of(unlock.getRewards().getRecipes()).contains(key), "an advancement unlocks " + key);
         }
-        Advancement aquaculture = helper.getLevel().getServer().getAdvancements().getAdvancement(id("handson_fishing",
-                "recipes/equipment/aquaculture_tackle"));
-        check(helper, aquaculture != null && List.of(aquaculture.getRewards().getRecipes()).contains(id("aquaculture", "fishing_line")),
-                "the blank unlocks Aquaculture's line, bobber and hook");
         helper.succeed();
     }
 

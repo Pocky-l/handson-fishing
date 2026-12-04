@@ -1,4 +1,4 @@
-package com.pockyl.handson_fishing.rod;
+package com.pockyl.handson_fishing.compat.aquaculture;
 
 import java.lang.reflect.Field;
 
@@ -13,15 +13,15 @@ import org.slf4j.Logger;
  * Aquaculture's fishing line is black until dyed, which reads as a dark scratch against water and sky on our rods. An undyed
  * line is a light monofilament instead: on the rod, in the water and in a slot. Dyed lines keep their colour.
  */
-public final class AquaLineColor {
+final class AquaLineColor {
     /** A pale, slightly warm monofilament. */
-    public static final int UNDYED = 0xE4E1D6;
+    static final int UNDYED = com.pockyl.handson_fishing.look.DyeRamps.UNDYED_LINE;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private AquaLineColor() {
     }
 
-    public static void register(IEventBus modBus) {
+    static void register(IEventBus modBus) {
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(AquaLineColor::lighten));
     }
 

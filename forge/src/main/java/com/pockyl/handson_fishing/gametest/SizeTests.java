@@ -6,15 +6,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.TackleStats;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.pockyl.handson_fishing.gametest.FightTests.check;
 
@@ -32,7 +37,7 @@ public final class SizeTests {
     /** The curve: 0.6 for the lightest, 1 for the middle of the range, 1.8 for the heaviest, rising all along, turned back exactly. */
     @GameTest(template = "pool", timeoutTicks = 20)
     public static void sizeReadsAsWeight(GameTestHelper helper) {
-        Item cod = Anglers.item("aquaculture", "atlantic_cod");
+        Item cod = Items.COD;
         double min = Catches.minWeight(cod);
         double max = Catches.maxWeight(cod);
         check(helper, near(Catches.scale(cod, min), Catches.SMALLEST) && near(Catches.scale(cod, (min + max) / 2.0D), 1.0F)
@@ -53,8 +58,14 @@ public final class SizeTests {
         Player player = Anglers.onBank(helper, false);
         TackleStats stats = TackleStats.of(Anglers.rod(RodMaterial.NEPTUNIUM, true, true));
         RandomSource random = RandomSource.create(7L);
-        for (String kind : new String[] {"atlantic_cod", "carp", "tuna", "perch", "arapaima"}) {
-            Item item = Anglers.item("aquaculture", kind);
+        List<Item> kinds = new ArrayList<>(List.of(Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH));
+        if (Aquaculture.loaded()) {
+            for (String name : new String[] {"atlantic_cod", "carp", "tuna", "perch", "arapaima"}) {
+                kinds.add(Anglers.item("aquaculture", name));
+            }
+        }
+        for (Item item : kinds) {
+            String kind = item.toString();
             for (int i = 0; i < 300; i++) {
                 double weight = CatchRoll.weigh(item, stats, player, Double.NaN, 1.0D, random);
                 check(helper, Catches.scale(item, weight) <= 1.0001F, "a level 1 " + kind + " of " + weight + " lb");
@@ -73,7 +84,7 @@ public final class SizeTests {
         AnglerProgress progress = AnglerProgress.of(player);
         progress.setXp(AnglerProgress.xpFor(AnglerProgress.GIANT_LEVEL));
         progress.passGates(AnglerProgress.GIANT_LEVEL);
-        Item cod = Anglers.item("aquaculture", "atlantic_cod");
+        Item cod = Items.COD;
         for (int i = 0; i < AnglerProgress.GIANT_PITY; i++) {
             progress.add(cod, 60.0D, 1, 4, false);
         }
@@ -94,7 +105,7 @@ public final class SizeTests {
                 && AnglerProgress.giantLength(AnglerProgress.xpFor(AnglerProgress.MAX_LEVEL)) == AnglerProgress.GIANT_TOP_LENGTH
                 && AnglerProgress.giantLength(AnglerProgress.GIANT_XP_MONSTER) == AnglerProgress.GIANT_MONSTER_LENGTH
                 && AnglerProgress.giantLength(AnglerProgress.GIANT_XP_FULL) == AnglerProgress.GIANT_LONGEST, "1.5, 3, 6, 12 blocks");
-        Item cod = Anglers.item("aquaculture", "atlantic_cod");
+        Item cod = Items.COD;
         TackleStats stats = TackleStats.of(Anglers.rod(RodMaterial.NEPTUNIUM, true, true));
         RandomSource random = RandomSource.create(11L);
         double longestShallow = 0.0D;
@@ -111,7 +122,7 @@ public final class SizeTests {
     /** A monster six blocks long is power 6: a diamond rod (strength 4) always loses it, a neptunium one holds it. */
     @GameTest(template = "pool", timeoutTicks = 20)
     public static void monsterWantsStrongestRod(GameTestHelper helper) {
-        Item cod = Anglers.item("aquaculture", "atlantic_cod");
+        Item cod = Items.COD;
         double monster = Catches.weightAt(cod, 6.5D / (CatchRoll.length(cod, Catches.weightAt(cod, 1.0D))));
         check(helper, CatchRoll.power(cod, monster) == CatchRoll.MONSTER && CatchRoll.power(cod, Catches.maxWeight(cod)) == 5,
                 "six blocks long is a monster: " + CatchRoll.length(cod, monster));

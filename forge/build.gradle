@@ -19,10 +19,17 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // The game tests run twice: alone (only Diegesis in the mods folder) and with Aquaculture (gameTestServerAqua).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory, with Diegesis in its mods folder (see syncDevMods).
             gameDirectory = project.file('run/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerAqua {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-aqua')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -51,13 +58,21 @@ configurations {
             attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
         }
     }
+    // Aquaculture 2 for the runs that have it, remapped from SRG to the development names; it goes into their mods folders.
+    aquaculture {
+        canBeConsumed = false
+        transitive = false
+    }
 }
+obfuscation.createRemappingConfiguration(configurations.aquaculture)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
     devMods "com.pockyl.diegesis:forge:${diegesis_version}"
-    // Aquaculture 2, the host: required, so it is on every run (the game tests, the dev client).
-    modImplementation "maven.modrinth:aquaculture:${aquaculture_version}"
+    // Aquaculture 2: optional. Compiled against (only compat/aquaculture touches it); at run time only where a run puts it in
+    // its mods folder: the dev client and gameTestServerAqua.
+    modCompileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
+    modAquaculture "maven.modrinth:aquaculture:${aquaculture_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -66,24 +81,33 @@ var syncDevMods = tasks.register('syncDevMods', Sync) {
     from(configurations.devMods)
     into 'run/gametest/mods'
 }
+var syncAquaMods = tasks.register('syncAquaMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.aquaculture)
+    into 'run/gametest-aqua/mods'
+}
 
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dir = project.file('run/gametest')
-    outputs.file(new File(dir, 'server.properties'))
+    var dirs = [project.file('run/gametest'), project.file('run/gametest-aqua')]
+    dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
-        dir.mkdirs()
-        new File(dir, 'server.properties').text = [
-                'level-type=minecraft:flat', 'generate-structures=false', 'spawn-protection=0'
-        ].join(System.lineSeparator()) + System.lineSeparator()
+        dirs.each { dir ->
+            dir.mkdirs()
+            new File(dir, 'server.properties').text = [
+                    'level-type=minecraft:flat', 'generate-structures=false', 'spawn-protection=0'
+            ].join(System.lineSeparator()) + System.lineSeparator()
+        }
     }
 }
 tasks.named('runGameTestServer') { dependsOn syncDevMods, prepareGameTestServer }
+tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
 
-// The dev client runs in run/ with Diegesis in its mods folder too.
+// The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
     from(configurations.devMods)
+    from(configurations.aquaculture)
     into 'run/mods'
 }
 tasks.named('runClient') { dependsOn syncClientMods }

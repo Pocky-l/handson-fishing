@@ -1,7 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.api.fishing.Hooks;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,10 +21,12 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
-import com.pockyl.handson_fishing.tackle.FishFight;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.tackle.Catch;
+import com.pockyl.handson_fishing.tackle.FishFight;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
@@ -123,8 +123,8 @@ public final class FightTests {
         // The hook goes on before the cast: the rod's parts cannot change while its line is out.
         Anglers.Out bare = Anglers.out(helper, RodMaterial.WOODEN, true, false);
         bare.tackle().discard();
-        ItemStack ironHook = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "iron_hook")));
-        AquaFishingRodItem.getHandler(bare.rod()).setStackInSlot(RodSlots.HOOK, ironHook);
+        ItemStack ironHook = new ItemStack(FishingItems.IRON_HOOK.get());
+        RodTackle.slots(bare.rod()).setStackInSlot(RodSlots.HOOK, ironHook);
         Anglers.Out angler = new Anglers.Out(bare.player(), TackleEntity.placed(bare.player(), bare.rod(),
                 helper.absoluteVec(new Vec3(5.5D, 1.85D, 5.5D)), TackleState.WAIT));
         int[] tick = {0};
@@ -185,7 +185,7 @@ public final class FightTests {
             } else {
                 check(helper, slipAt[0] - 5 <= 60, "a running cod pulls the line to its top within three seconds: " + (slipAt[0] - 5));
                 check(helper, gripAt[0] - calmFrom[0] <= 20, "let go, the line eases within a second of the run: " + (gripAt[0] - calmFrom[0]));
-                check(helper, AquaFishingRodItem.getHookType(angler.rod()) != Hooks.EMPTY, "the hook stays on the rod");
+                check(helper, !RodTackle.hook(angler.rod()).isNone(), "the hook stays on the rod");
                 check(helper, bobber.state().fighting(), "a short slip does not lose the fish: " + bobber.state());
                 angler.leave(helper);
                 helper.succeed();

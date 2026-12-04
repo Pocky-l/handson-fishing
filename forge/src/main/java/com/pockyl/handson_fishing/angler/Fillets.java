@@ -1,8 +1,5 @@
 package com.pockyl.handson_fishing.angler;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.init.AquaItems;
-import com.teammetallurgy.aquaculture.item.crafting.FishFilletRecipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -13,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 
 /**
  * What a fish gives when it is cut with a fillet knife in a crafting grid (Aquaculture's recipe, the fish and a knife). A weighed
@@ -38,9 +36,9 @@ public final class Fillets {
     private Fillets() {
     }
 
-    /** Whether a fish of this kind is cut into fillets at all (Aquaculture gives some kinds none: minnows, jellyfish). */
+    /** Whether a fish of this kind is cut into fillets at all: only with Aquaculture, which gives some kinds none (minnows, jellyfish). */
     public static boolean cut(Item kind) {
-        return AquacultureAPI.FISH_DATA.getFilletAmount(kind, 0) > 0;
+        return Aquaculture.fillets(kind) > 0;
     }
 
     /**
@@ -48,7 +46,7 @@ public final class Fillets {
      * weight, so the crafting grid shows what the cut gives and moving the fish never rolls again; at least one.
      */
     public static int whole(Item kind, double weight, boolean neptunium) {
-        int base = AquacultureAPI.FISH_DATA.getFilletAmount(kind, 0);
+        int base = Aquaculture.fillets(kind);
         if (base <= 0 || weight <= 0.0D) {
             return 0;
         }
@@ -82,7 +80,7 @@ public final class Fillets {
         if (found == null) {
             return null;
         }
-        return new ItemStack(AquaItems.FISH_FILLET.get(), Math.min(PER_CUT, found.left()));
+        return Aquaculture.fillet(Math.min(PER_CUT, found.left()));
     }
 
     /** After a cut: the rest of a big fish goes back into its slot; the last cut of a big one leaves its bones in an empty slot. */
@@ -100,7 +98,7 @@ public final class Fillets {
         int bones = bones(fish);
         for (int slot = 0; bones > 0 && slot < rest.size(); slot++) {
             if (grid.getItem(slot).isEmpty() && rest.get(slot).isEmpty()) {
-                rest.set(slot, new ItemStack(AquaItems.FISH_BONES.get(), bones));
+                rest.set(slot, Aquaculture.fishBones(bones));
                 return;
             }
         }
@@ -151,8 +149,9 @@ public final class Fillets {
         boolean neptunium = false;
         for (int i = 0; i < grid.getContainerSize(); i++) {
             ItemStack stack = grid.getItem(i);
-            if (stack.is(AquacultureAPI.Tags.FILLET_KNIFE)) {
-                neptunium = FishFilletRecipe.isKnifeNeptunium(stack.getItem());
+            int knife = Aquaculture.knife(stack);
+            if (knife >= 0) {
+                neptunium = knife > 0;
             } else if (!stack.isEmpty()) {
                 fish = stack;
                 slot = i;

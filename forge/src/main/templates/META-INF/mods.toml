@@ -37,7 +37,7 @@ displayTest="MATCH_VERSION"
 
 [[dependencies.${mod_id}]]
     modId="aquaculture"
-    mandatory=true
+    mandatory=false
     versionRange="${aquaculture_version_range}"
     ordering="AFTER"
     side="BOTH"

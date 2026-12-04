@@ -26,6 +26,8 @@ public final class Hints {
     /** A fish shy of the tackle darted off from the bait: stealth scares fewer. */
     public static final String SHY = "shy";
     public static final String MONSTER = "monster";
+    /** The monster's hint without Aquaculture, which has no neptunium blank. */
+    public static final String MONSTER_ALONE = "monster_alone";
     public static final String LANDED = "landed";
     public static final String TORN = "torn";
     public static final String THROWN = "thrown";

@@ -2,9 +2,6 @@ package com.pockyl.handson_fishing.rod;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.teammetallurgy.aquaculture.api.fishing.Hook;
-import com.teammetallurgy.aquaculture.api.fishing.Hooks;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.DyeableLeatherItem;
@@ -19,8 +16,8 @@ import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.look.RodTints;
 
 /**
- * What a rod carries, as its look needs it: the blank's material, the reel, whether a line and a bobber are on, Aquaculture's
- * hook and bait, and the colours of the line, the float's cap (the bobber), the float's body and the thread bands.
+ * What a rod carries, as its look needs it: the blank's material, the reel, whether a line and a bobber are on, the hook and
+ * the bait, and the colours of the line, the float's cap (the bobber), the float's body and the thread bands.
  *
  * <p>Our rod shows only what was put on it. The retired rods (Aquaculture's and vanilla's, still in old worlds) keep the full
  * look of phase 1: a wooden reel, a line and the float whatever their slots hold.
@@ -28,7 +25,7 @@ import com.pockyl.handson_fishing.look.RodTints;
  * @param reel        the kind of reel on it ({@code wooden}), as its models are named; null without one
  * @param line        whether a line is on (always for a retired rod)
  * @param bobber      whether a bobber is on (always for a retired rod: the default float)
- * @param hook        the name of Aquaculture's hook on it ({@code Hook.getName()}), null without one
+ * @param hook        the name of the hook on it ({@link HookKind#name}), null without one
  * @param bait        the bait on the hook, null without one
  * @param lineColor   the line's colour, Aquaculture's black without a line
  * @param bobberColor the float's cap: the bobber's colour, Aquaculture's red without one
@@ -41,16 +38,16 @@ import com.pockyl.handson_fishing.look.RodTints;
 public record RodParts(RodMaterial material, @Nullable String reel, boolean line, boolean bobber, @Nullable String hook, @Nullable Item bait,
                        int lineColor, int bobberColor, int floatBody, int bands, String floatKind, LineStyle lineStyle,
                        @Nullable String lure, int lureColor) {
-    /** Aquaculture keeps a rod's tackle in its item handler and writes it into the stack's tag under this key. */
-    public static final String INVENTORY = "Inventory";
+    /** Where a rod keeps its tackle ({@link RodTackle}). */
+    public static final String INVENTORY = RodTackle.INVENTORY;
     /** The reel a retired rod shows. */
     private static final String RETIRED_REEL = "wooden";
 
-    /** Nothing in Aquaculture's slots. */
+    /** Nothing in the tackle slots. */
     private static final RodParts NO_TACKLE = new RodParts(RodMaterial.WOODEN, null, false, false, null, null, DyeRamps.AQUACULTURE_LINE,
             DyeRamps.AQUACULTURE_BOBBER, DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.DEFAULT_KIND, LineStyle.PLAIN, null,
             0xFFFFFF);
-    /** By the tackle tag itself: Aquaculture writes a new one whenever the tackle changes, and a stack from the network has its own. */
+    /** By the tackle tag itself: a new one is written whenever the tackle changes, and a stack from the network has its own. */
     private static final Cache<CompoundTag, RodParts> READ = CacheBuilder.newBuilder().weakKeys().maximumSize(512).build();
     /** The lure on a rod, by its tag, read once per change as the tackle is. */
     private static final Cache<CompoundTag, ItemStack> LURES = CacheBuilder.newBuilder().weakKeys().maximumSize(128).build();
@@ -85,10 +82,10 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         return parts.withLure(spoon);
     }
 
-    /** Aquaculture's slots of the stack, the material and reel left to the caller. */
+    /** The tackle slots of the stack (ours, or a retired Aquaculture rod's), the material and reel left to the caller. */
     private static RodParts tackle(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        if (!(stack.getItem() instanceof AquaFishingRodItem) || tag == null || !tag.contains(INVENTORY, Tag.TAG_COMPOUND)) {
+        if (tag == null || !tag.contains(INVENTORY, Tag.TAG_COMPOUND)) {
             return NO_TACKLE;
         }
         CompoundTag tackle = tag.getCompound(INVENTORY);
@@ -100,16 +97,16 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         return parts;
     }
 
-    /** Reads the tackle through Aquaculture's own handler: the slots its tackle box fills and its casting reads. */
+    /** Reads the tackle slots. */
     private static RodParts read(ItemStack stack) {
-        Hook hook = AquaFishingRodItem.getHookType(stack);
-        ItemStack bait = AquaFishingRodItem.getBait(stack);
-        ItemStack line = AquaFishingRodItem.getFishingLine(stack);
-        ItemStack bobber = AquaFishingRodItem.getBobber(stack);
-        return new RodParts(RodMaterial.WOODEN, null, !line.isEmpty(), !bobber.isEmpty(), hook == null || hook == Hooks.EMPTY ? null
-                : hook.getName(), bait.isEmpty() ? null : bait.getItem(), color(line, DyeRamps.AQUACULTURE_LINE),
-                color(bobber, DyeRamps.AQUACULTURE_BOBBER), DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber),
-                LineItem.styleOf(line), null, 0xFFFFFF);
+        var slots = RodTackle.slots(stack);
+        HookKind hook = Tackle.hook(slots.getStackInSlot(RodTackle.HOOK));
+        ItemStack bait = slots.getStackInSlot(RodTackle.BAIT);
+        ItemStack line = slots.getStackInSlot(RodTackle.LINE);
+        ItemStack bobber = slots.getStackInSlot(RodTackle.BOBBER);
+        return new RodParts(RodMaterial.WOODEN, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
+                bait.isEmpty() ? null : bait.getItem(), lineColorOf(line), color(bobber, DyeRamps.AQUACULTURE_BOBBER), DyeRamps.FLOAT_BODY,
+                DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
     }
 
     /** These parts on a rod of {@code material} with {@code reel}; {@code full}: a retired rod, line and float always shown. */
@@ -130,7 +127,12 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         return lure != null;
     }
 
-    /** The colour of a dyeable tackle item (Aquaculture's line and bobber, and any item its tags let in). */
+    /** A line's colour: its dye, else (string, any line that takes no dye) a pale monofilament. */
+    public static int lineColorOf(ItemStack line) {
+        return color(line, DyeRamps.UNDYED_LINE);
+    }
+
+    /** The colour of a dyeable tackle item (a line, a bobber, a spoon). */
     public static int color(ItemStack stack, int otherwise) {
         return !stack.isEmpty() && stack.getItem() instanceof DyeableLeatherItem dyeable ? dyeable.getColor(stack) & 0xFFFFFF : otherwise;
     }

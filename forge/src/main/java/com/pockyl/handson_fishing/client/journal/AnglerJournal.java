@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.client.journal;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -22,7 +21,7 @@ import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.LevelGates;
 import com.pockyl.handson_fishing.client.journal.GuideSpreads.Chapter;
 import com.pockyl.handson_fishing.registry.FishingItems;
-import com.pockyl.handson_fishing.station.RodSlots;
+import com.pockyl.handson_fishing.rod.RodData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,7 +157,7 @@ public final class AnglerJournal implements BookSource {
             ItemStack stack = inventory.getItem(slot);
             if (stack.is(FishingItems.ROD.get())) {
                 blank = true;
-                if (!AquaFishingRodItem.getHandler(stack).getStackInSlot(RodSlots.LINE).isEmpty()) {
+                if (RodData.hasLine(stack)) {
                     return null;
                 }
             }

@@ -5,7 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [1.0.2] - 2026-12-04
+## [1.1.0] - 2026-12-04
+### Changed
+- Aquaculture 2 is no longer required: the mod is complete on its own and even better with Aquaculture 2.
+- On its own, you fish vanilla's cod, salmon, pufferfish and tropical fish with the same fight, stars, weights, journal and fish life.
+- String goes on the rod as its plain line. Bread, sweet and glow berries, spider eyes and rotten flesh are baits, each with its own effect.
+- Without Aquaculture 2, the mod's items are in the Pocky Mods creative tab, and a fish's tooltip shows its weight.
+- Rods built with Aquaculture 2 keep all their parts.
+
+### Added
+- Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
+
 ### Fixed
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.

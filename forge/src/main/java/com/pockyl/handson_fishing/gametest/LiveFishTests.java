@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,13 +22,15 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
-import com.pockyl.handson_fishing.tackle.LeavingFish;
-import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
+import com.pockyl.handson_fishing.tackle.LeavingFish;
+import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 import com.pockyl.handson_fishing.tackle.WaterSurface;
@@ -380,13 +381,13 @@ public final class LiveFishTests {
         Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
         angler.tackle().discard();
         ItemStack rod = angler.rod();
-        ItemStack worms = new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "worm")), 3);
+        ItemStack worms = new ItemStack(Items.SPIDER_EYE, 3);
         angler.player().setItemInHand(InteractionHand.OFF_HAND, worms);
         check(helper, !RodItem.baitFromOffhand(angler.player(), rod), "no hook, no bait");
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.HOOK,
-                new ItemStack(BuiltInRegistries.ITEM.get(id("aquaculture", "iron_hook"))));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.HOOK,
+                new ItemStack(FishingItems.IRON_HOOK.get()));
         check(helper, RodItem.baitFromOffhand(angler.player(), rod), "a hook takes the bait");
-        check(helper, AquaFishingRodItem.getBait(rod).is(worms.getItem()), "the worm is on the hook");
+        check(helper, RodTackle.bait(rod).is(worms.getItem()), "the worm is on the hook");
         check(helper, angler.player().getOffhandItem().getCount() == 2, "one worm from the hand: " + angler.player().getOffhandItem());
         check(helper, !RodItem.baitFromOffhand(angler.player(), rod), "never over a bait already on");
         angler.leave(helper);

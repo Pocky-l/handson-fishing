@@ -1,16 +1,16 @@
 package com.pockyl.handson_fishing.angler;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 
+import java.util.Locale;
+
 /**
- * What a landed fish carries: its weight in Aquaculture's own tag (its tooltip and fish mounts read it), and our stars and
+ * What a landed fish carries: its weight in Aquaculture's tag (with it installed, its tooltip and fish mounts read it), and our stars and
  * giant mark. Stars are how rare the fish is for its kind, by its weight against the kind's largest: one for an ordinary fish,
  * four for one near the top, five for a giant (heavier than the kind ever grows). The size it is drawn at in the world follows its
  * weight.
@@ -83,6 +83,11 @@ public final class Catches {
         return own != null && own.getBoolean(KILLED);
     }
 
+    /** A weight as the player reads it: whole pounds from 100 up, else one decimal. */
+    public static String pounds(double weight) {
+        return String.format(Locale.ROOT, weight >= 100.0D ? "%.0f" : "%.1f", weight);
+    }
+
     /** The fish's weight in pounds; below 0 when it was not weighed. */
     public static double weight(ItemStack fish) {
         CompoundTag tag = fish.getTag();
@@ -100,24 +105,20 @@ public final class Catches {
         return own != null && own.getBoolean(GIANT);
     }
 
-    /** The lightest a fish of this kind is; 0 for what is no fish. */
+    /** The lightest a fish of this kind is ({@link FishTraits}); 0 for what is no fish. */
     public static double minWeight(Item kind) {
-        if (AquacultureAPI.FISH_DATA.hasWeight(kind)) {
-            return AquacultureAPI.FISH_DATA.getMinWeight(kind, 0.1D);
-        }
-        return isFish(kind) ? 0.1D : 0.0D;
+        FishTraits.Weights weights = FishTraits.of(kind);
+        return weights == null ? 0.0D : weights.min();
     }
 
     /** The heaviest a fish of this kind grows (a giant goes past it); 0 for what is no fish. */
     public static double maxWeight(Item kind) {
-        if (AquacultureAPI.FISH_DATA.hasWeight(kind)) {
-            return AquacultureAPI.FISH_DATA.getMaxWeight(kind, 100.0D);
-        }
-        return isFish(kind) ? 100.0D : 0.0D;
+        FishTraits.Weights weights = FishTraits.of(kind);
+        return weights == null ? 0.0D : weights.max();
     }
 
     public static boolean isFish(Item kind) {
-        return new ItemStack(kind).is(ItemTags.FISHES) || AquacultureAPI.FISH_DATA.hasWeight(kind);
+        return FishTraits.of(kind) != null;
     }
 
     /**

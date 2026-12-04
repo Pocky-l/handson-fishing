@@ -22,7 +22,7 @@ abstract class FishMountRendererMixin {
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;render(Lnet/minecraft/world/entity/Entity;DDDFF"
                     + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
     private void handsonFishing$weighed(FishMountEntity mount, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo callback) {
-        float scale = FishLook.mountScale(mount);
+        float scale = FishLook.mountScale(mount.getDisplayedItem());
         if (scale != 1.0F) {
             pose.scale(scale, scale, scale);
         }

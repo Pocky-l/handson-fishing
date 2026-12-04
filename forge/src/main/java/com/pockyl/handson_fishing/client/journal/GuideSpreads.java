@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.client.journal;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,9 +16,10 @@ import com.pockyl.diegesis.api.client.book.PageCanvas;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
-import com.pockyl.handson_fishing.station.RodSlots;
+import com.pockyl.handson_fishing.rod.RodTackle;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -38,11 +38,13 @@ final class GuideSpreads {
     enum Chapter {
         FIRST_ROD("first_rod", () -> new ItemStack(Items.CRAFTING_TABLE), true, progress -> progress.did(FirstSteps.CAST)),
         BUILD("build", GuideSpreads::rigged, true, progress -> progress.did(FirstSteps.CAST)),
-        BAIT("bait", () -> item("aquaculture", "worm"), false, progress -> false),
+        BAIT("bait", () -> item("aquaculture", "worm", Items.SPIDER_EYE), false, progress -> false),
         CAST("cast", () -> new ItemStack(FishingItems.CORK_FLOAT.get()), false, progress -> progress.did(FirstSteps.CAST)),
         STRIKE("strike", () -> new ItemStack(Items.COD), false, progress -> progress.catches() > 0),
         FIGHT("fight", () -> new ItemStack(FishingItems.BRAIDED_LINE.get()), false, progress -> progress.catches() > 0),
-        LANDING("landing", () -> item("aquaculture", "fish_fillet_raw"), false, progress -> progress.did(FirstSteps.FILLET)),
+        // Fillets are Aquaculture's: without it the first fish landed is the step.
+        LANDING("landing", () -> item("aquaculture", "fish_fillet_raw", Items.COD), false,
+                progress -> progress.did(FirstSteps.FILLET) || !Aquaculture.loaded() && progress.catches() > 0),
         TACKLE("tackle", () -> new ItemStack(FishingItems.WOODEN_REEL.get()), false, progress -> false),
         SPOONS("spoons", () -> item("handson_fishing", "copper_spoon"), false, progress -> false),
         WATER("water", () -> new ItemStack(Items.BREAD), false, progress -> false);
@@ -114,7 +116,8 @@ final class GuideSpreads {
         Ink.rightHeading(canvas, Component.translatable(JOURNAL + "first_rod.parts"), 5.0F, 0.6F);
         float y = 14.0F;
         y = part(canvas, recipe(HandsOnFishing.id("wooden_reel")), y);
-        y = part(canvas, recipe(new ResourceLocation("aquaculture", "fishing_line")), y);
+        // String is the plain line: no recipe, only the string itself.
+        y = part(canvas, new ItemStack(Items.STRING), y);
         part(canvas, recipe(HandsOnFishing.id("cork_float")), y);
     }
 
@@ -122,8 +125,13 @@ final class GuideSpreads {
     private static float part(PageCanvas canvas, Recipe<?> recipe, float y) {
         float x = canvas.left() + 3.0F;
         grid(canvas, recipe, x, y, 6.0F);
-        ItemStack made = result(recipe);
         Ink.arrow(canvas, x + 20.0F, y + 9.0F, x + 23.0F, y + 9.0F, x + 26.0F, y + 9.0F, Ink.SOFT);
+        return part(canvas, result(recipe), y);
+    }
+
+    /** One part as it is found, no recipe: the part and its name where a recipe's result goes. */
+    private static float part(PageCanvas canvas, ItemStack made, float y) {
+        float x = canvas.left() + 3.0F;
         canvas.item(made, x + 29.0F, y + 4.0F, 10.0F);
         canvas.tooltip(x + 29.0F, y + 4.0F, 10.0F, 10.0F, made);
         canvas.wrapped(made.getHoverName(), x + 41.0F, y + 5.0F, canvas.width() - x - 43.0F, 0.45F, 2);
@@ -150,7 +158,7 @@ final class GuideSpreads {
         Ink.mouse(canvas, x, y - 1.5F, true, pressed);
         // The rod, gaining a part each time one lands on it.
         float t = canvas.time() % BUILD_LOOP;
-        ItemStack[] parts = {new ItemStack(FishingItems.WOODEN_REEL.get()), item("aquaculture", "fishing_line"),
+        ItemStack[] parts = {new ItemStack(FishingItems.WOODEN_REEL.get()), new ItemStack(Items.STRING),
                 new ItemStack(FishingItems.CORK_FLOAT.get())};
         int landed = 0;
         for (int i = 0; i < parts.length; i++) {
@@ -222,10 +230,10 @@ final class GuideSpreads {
             RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
         }
         if (parts >= 2) {
-            AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, item("aquaculture", "fishing_line"));
+            RodTackle.slots(rod).setStackInSlot(RodTackle.LINE, new ItemStack(Items.STRING));
         }
         if (parts >= 3) {
-            AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
+            RodTackle.slots(rod).setStackInSlot(RodTackle.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
         }
         return rod;
     }
@@ -236,8 +244,13 @@ final class GuideSpreads {
     }
 
     static ItemStack item(String namespace, String path) {
+        return item(namespace, path, Items.STRING);
+    }
+
+    /** An item of another mod, {@code fallback} when that mod is not installed. */
+    static ItemStack item(String namespace, String path, Item fallback) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(namespace, path));
-        return item == null || item == Items.AIR ? new ItemStack(Items.STRING) : new ItemStack(item);
+        return new ItemStack(item == null || item == Items.AIR ? fallback : item);
     }
 
     private static Recipe<?> recipe(ResourceLocation id) {

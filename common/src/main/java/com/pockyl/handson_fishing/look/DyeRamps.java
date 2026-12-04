@@ -13,6 +13,8 @@ import java.util.Map;
 public final class DyeRamps {
     /** Aquaculture's undyed fishing line: black, worn as a dark charcoal. */
     public static final int AQUACULTURE_LINE = 0x000000;
+    /** An undyed line: string, and Aquaculture's line made pale: a slightly warm monofilament. */
+    public static final int UNDYED_LINE = 0xE4E1D6;
     /** Aquaculture's undyed bobber, and the float of a rod without one. */
     public static final int AQUACULTURE_BOBBER = 0xD32A2A;
     /** The float's body before it is dyed: cream, under the bobber's cap. */
