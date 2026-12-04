@@ -1,7 +1,7 @@
 package com.pockyl.handson_fishing.life;
 
 import net.minecraft.world.entity.ai.goal.GoalSelector;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 
 import java.util.function.BooleanSupplier;
 
@@ -15,7 +15,7 @@ public final class GoalGate {
     private GoalGate() {
     }
 
-    static void put(AbstractFish fish) {
+    static void put(WaterAnimal fish) {
         GoalSelector goals = fish.goalSelector;
         if (goals instanceof Gated gated) {
             gated.handson_fishing$gate(() -> Attention.thinks(fish));

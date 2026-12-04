@@ -6,6 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -33,19 +34,24 @@ public final class LifeCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("angler").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("life")
-                        .then(Commands.literal("gulp").executes(context -> ask(context, "gulp", fish -> true, FishMind::wantGulp)))
+                        .then(Commands.literal("gulp").executes(context -> ask(context, "gulp", LifeCommand::small, FishMind::wantGulp)))
                         .then(Commands.literal("feed").executes(context -> ask(context, "feed",
-                                fish -> fish.getType().is(FishMind.BOTTOM_FEEDERS), FishMind::wantFeed)))
-                        .then(Commands.literal("leap").executes(context -> ask(context, "leap", fish -> true, FishMind::wantLeap)))
+                                fish -> FishMind.of(fish).bottomFeeder(), FishMind::wantFeed)))
+                        .then(Commands.literal("leap").executes(context -> ask(context, "leap", LifeCommand::small, FishMind::wantLeap)))
                         .then(Commands.literal("hunt").executes(context -> ask(context, "hunt",
-                                fish -> fish.getType().is(FishMind.PREDATORS), FishMind::wantHunt)))));
+                                fish -> FishMind.of(fish).predator(), FishMind::wantHunt)))));
     }
 
-    private static int ask(CommandContext<CommandSourceStack> context, String what, Predicate<AbstractFish> which,
+    /** A fish, not one of Tide's big swimmers: those only hunt. */
+    private static boolean small(WaterAnimal fish) {
+        return fish instanceof AbstractFish;
+    }
+
+    private static int ask(CommandContext<CommandSourceStack> context, String what, Predicate<WaterAnimal> which,
             Consumer<FishMind> want) {
         CommandSourceStack source = context.getSource();
         Vec3 at = source.getPosition();
-        List<AbstractFish> fish = source.getLevel().getEntitiesOfClass(AbstractFish.class, new AABB(at, at).inflate(NEAR),
+        List<WaterAnimal> fish = source.getLevel().getEntitiesOfClass(WaterAnimal.class, new AABB(at, at).inflate(NEAR),
                 one -> FishMind.has(one) && FishMind.free(one) && which.test(one));
         fish.forEach(one -> want.accept(FishMind.of(one)));
         String key = "commands." + HandsOnFishing.MOD_ID + ".life." + (fish.isEmpty() ? "none" : what);

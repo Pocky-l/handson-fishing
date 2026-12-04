@@ -1,11 +1,14 @@
 package com.pockyl.handson_fishing.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -232,6 +235,27 @@ public final class LifeTests {
         fish.setPersistenceRequired();
         helper.getLevel().addFreshEntity(fish);
         return fish;
+    }
+
+    /** Any mod's swimmer by its entity id at {@code (x, z)} (relative) in the pool, kept from despawning. */
+    @SuppressWarnings("removal")
+    static WaterAnimal swimmer(GameTestHelper helper, String id, double x, double z) {
+        WaterAnimal fish = (WaterAnimal) BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(id)).create(helper.getLevel());
+        Vec3 at = helper.absoluteVec(new Vec3(x, 0.3D, z));
+        fish.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        fish.setPersistenceRequired();
+        helper.getLevel().addFreshEntity(fish);
+        return fish;
+    }
+
+    /** {@code hunter} dashed into the school of {@code prey}: every one of them darted off or leapt. */
+    static void huntScatters(GameTestHelper helper, WaterAnimal hunter, List<? extends WaterAnimal> prey) {
+        long hunt = FishMind.of(hunter).lastHunt();
+        check(helper, hunt > 0L, "no dash yet");
+        for (WaterAnimal one : prey) {
+            FishMind mind = FishMind.of(one);
+            check(helper, mind.lastStartle() >= hunt || mind.lastLeap() >= hunt, "a fish of the school did not dart off");
+        }
     }
 
     /**

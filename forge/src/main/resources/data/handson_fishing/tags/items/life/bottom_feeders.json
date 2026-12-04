@@ -1,0 +1,85 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "starcatcher:ripple_catfish",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sludge_catfish",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sage_catfish",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sun_seeking_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:mirage_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:pale_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:petaldrift_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sunflower_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:purple_carp",
+      "required": false
+    },
+    {
+      "id": "starcatcher:carpenjoe",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sunny_sturgeon",
+      "required": false
+    },
+    {
+      "id": "starcatcher:oasis_sturgeon",
+      "required": false
+    },
+    {
+      "id": "starcatcher:crystalback_sturgeon",
+      "required": false
+    },
+    {
+      "id": "starcatcher:icetooth_sturgeon",
+      "required": false
+    },
+    {
+      "id": "starcatcher:stonefish",
+      "required": false
+    },
+    {
+      "id": "starcatcher:rockgill",
+      "required": false
+    },
+    {
+      "id": "starcatcher:willow_bream",
+      "required": false
+    },
+    {
+      "id": "starcatcher:drifting_bream",
+      "required": false
+    },
+    {
+      "id": "starcatcher:downfall_bream",
+      "required": false
+    },
+    {
+      "id": "starcatcher:agave_bream",
+      "required": false
+    }
+  ]
+}

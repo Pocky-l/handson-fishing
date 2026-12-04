@@ -3,10 +3,12 @@ package com.pockyl.handson_fishing.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLivingEvent;
 
+import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.life.FishMind;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -21,6 +23,8 @@ import java.util.WeakHashMap;
  * banks into its turns; its tail beats fast as it darts and slowly fans while it hangs still, when it also drifts gently up and
  * down. A leaping fish flies upright along its arc, nose up out of the water and nose down into it, twisting a little, instead of
  * vanilla's fish lying on its side out of water. A fish on a line, a stranded one and a dying one are left as vanilla draws them.
+ * Tide's renderer slants its fish by their rise and fall itself: while ours is drawn, it is shown none, so the fish is not slanted
+ * twice and keeps the slant its life holds it at.
  */
 public final class FishPose {
     /** The furthest a swimming fish slants by its way, a leaping one, and how fast it slants to it: share a tick. */
@@ -74,6 +78,11 @@ public final class FishPose {
         int leapTicks;
         float twistSide = 1.0F;
         boolean wasWet;
+        /** Drawn by Tide's renderer, which slants it by its own motion: its motion and pitch hidden from it while drawn. */
+        boolean ownSlant;
+        Vec3 motion = Vec3.ZERO;
+        float xRot;
+        float xRotO;
     }
 
     public static void onPre(RenderLivingEvent.Pre<?, ?> event) {
@@ -107,8 +116,16 @@ public final class FishPose {
         stack.translate(0.0F, -middle, 0.0F);
         pose.wasWet = fish.wasTouchingWater;
         if (pose.leaping) {
-            // Drawn as in water: upright, its tail as a swimming fish's, not lying on its side.
+            // Drawn as in water: upright, its tail as a swimming fish's, not lying on its side (Tide's as well).
             fish.wasTouchingWater = true;
+        }
+        if (pose.ownSlant) {
+            pose.motion = fish.getDeltaMovement();
+            pose.xRot = fish.getXRot();
+            pose.xRotO = fish.xRotO;
+            fish.setDeltaMovement(Vec3.ZERO);
+            fish.setXRot(0.0F);
+            fish.xRotO = 0.0F;
         }
         DRAWN.put(fish.getId(), pose);
     }
@@ -117,7 +134,13 @@ public final class FishPose {
         Pose pose = DRAWN.remove(event.getEntity().getId());
         if (pose != null) {
             event.getPoseStack().popPose();
-            event.getEntity().wasTouchingWater = pose.wasWet;
+            LivingEntity entity = event.getEntity();
+            entity.wasTouchingWater = pose.wasWet;
+            if (pose.ownSlant) {
+                entity.setDeltaMovement(pose.motion);
+                entity.setXRot(pose.xRot);
+                entity.xRotO = pose.xRotO;
+            }
         }
     }
 
@@ -138,6 +161,7 @@ public final class FishPose {
         pose.pitch = fish.getXRot();
         pose.pitchO = pose.pitch;
         pose.twistSide = (fish.getId() & 1) == 0 ? 1.0F : -1.0F;
+        pose.ownSlant = Tide.isTideEntity(fish);
         return pose;
     }
 

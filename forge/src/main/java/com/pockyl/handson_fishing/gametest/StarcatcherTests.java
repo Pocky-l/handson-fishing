@@ -127,21 +127,21 @@ public final class StarcatcherTests {
     }
 
     /**
-     * Starcatcher's fish open the level gates as kinds of any water with their stars, though the journal does not list them: four
-     * of its kinds at four stars do what vanilla's four would.
+     * Starcatcher's fish open the level gates as kinds caught with their stars, and the journal lists them: four of its kinds at four
+     * stars do what vanilla's four would.
      */
     @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 20)
     public static void starcatcherFishOpenTheGates(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
         AnglerProgress progress = AnglerProgress.of(player);
-        List<Item> theirs = BuiltInRegistries.ITEM.stream()
+        List<Item> theirs = FishGuide.kinds().stream()
                 .filter(kind -> BuiltInRegistries.ITEM.getKey(kind).getNamespace().equals(Starcatcher.MOD_ID) && Starcatcher.weights(kind) != null)
                 .limit(4).toList();
         check(helper, theirs.size() == 4, "Starcatcher has four kinds with sizes: " + theirs);
         for (Item kind : theirs) {
             progress.add(kind, 1.0D, 4, 1, 0.0D, true, 0L);
         }
-        check(helper, progress.kindsOf(FishGuide.kinds()) == 0, "the journal does not list them");
+        check(helper, progress.kindsOf(FishGuide.kinds()) == 4, "the journal lists them");
         for (int level = 2; level <= AnglerProgress.MAX_LEVEL; level++) {
             List<LevelGates.Need> needs = LevelGates.missing(progress, level).stream()
                     .filter(need -> !need.what().equals("giants") && !need.what().equals("long_giant")).toList();
@@ -285,6 +285,7 @@ public final class StarcatcherTests {
         check(helper, Tackle.hook(sc("split_hook")).doubleCatch() > 0.0D
                 && TackleTable.of(sc("split_hook")).features().contains(TackleTable.DOUBLE), "its split hook catches two now and then");
         check(helper, TackleTable.of(sc("echoing_hook")).features().contains(StarcatcherTackle.NEW_KINDS), "the echoing hook calls new kinds");
+        check(helper, TackleTable.of(sc("amethyst_hook")).features().contains(TackleTable.LAVA), "the amethyst hook fishes lava");
         // Every bobber is drawn as its item looks: a model of its own, never one of our floats, none shared by two bobbers.
         Set<String> floatKinds = new HashSet<>();
         for (String bobber : List.of("bobber", "vanilla_bobber", "steady_bobber", "clear_bobber", "golden_bobber", "glowing_bobber",

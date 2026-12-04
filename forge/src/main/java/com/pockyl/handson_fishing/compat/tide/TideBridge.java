@@ -7,7 +7,13 @@ import com.li64.tide.data.fishing.FishData;
 import com.li64.tide.data.fishing.FishingContext;
 import com.li64.tide.data.fishing.SizeData;
 import com.li64.tide.data.fishing.conditions.FishingCondition;
+import com.li64.tide.data.fishing.conditions.types.FishingMediumCondition;
+import com.li64.tide.data.fishing.conditions.types.MoonPhaseCondition;
+import com.li64.tide.data.fishing.conditions.types.OpenWaterCondition;
+import com.li64.tide.data.fishing.conditions.types.SaltwaterCondition;
 import com.li64.tide.data.fishing.conditions.types.TimeOfDayCondition;
+import com.li64.tide.data.fishing.conditions.types.WeatherCondition;
+import com.li64.tide.data.fishing.conditions.types.WeatherType;
 import com.li64.tide.data.item.TideItemData;
 import com.li64.tide.data.rods.BaitContents;
 import com.li64.tide.data.rods.CustomRodManager;
@@ -30,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
@@ -39,6 +46,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /**
@@ -151,6 +159,79 @@ public final class TideBridge {
             sizes = known;
         }
         return known.weights().get(kind);
+    }
+
+    /** Tide's fish data as it is now: a new map after each reload and login (the client's is the server's, synced). */
+    @Nullable
+    public static Object source() {
+        return TideData.FISH == null ? null : TideData.FISH.get();
+    }
+
+    /**
+     * Tide's fish our rod can catch, for the journal: those {@link #pool} rolls (not its made-up entries, Aquaculture's or vanilla's),
+     * of water and lava (on a lava-proof hook; not its void fish, nor a fish of open water, which wants its own float). Each with its place as
+     * Tide's journal names it (Tide's words, in Tide's languages) mapped onto ours, and the hours, weather and moon it wants.
+     */
+    public static List<FishGuide.Entry> journal() {
+        SendableDataMap<FishData> data = TideData.FISH == null ? null : TideData.FISH.get();
+        if (data == null) {
+            return List.of();
+        }
+        List<FishGuide.Entry> entries = new ArrayList<>();
+        // By id, so the server and every client list them alike.
+        for (Map.Entry<ResourceLocation, FishData> entry : new TreeMap<>(data.data).entrySet()) {
+            FishData fish = entry.getValue();
+            String namespace = fish.fishKey().location().getNamespace();
+            if (entry.getKey().getPath().startsWith(GENERATED) || namespace.equals(Aquaculture.MOD_ID) || namespace.equals("minecraft")) {
+                continue;
+            }
+            Item kind = BuiltInRegistries.ITEM.getOptional(fish.fishKey().location()).orElse(null);
+            try {
+                if (kind == null || !fish.isValid() || !fishable(fish.conditions())) {
+                    continue;
+                }
+                String location = fish.profile().location().orElse("");
+                boolean salt = fish.conditions().stream().anyMatch(condition -> condition instanceof SaltwaterCondition);
+                String words = location + " " + fish.profile().group().name() + (salt ? " saltwater" : "");
+                entries.add(new FishGuide.Entry(kind, FishGuide.habitatOf(words), location.isEmpty() ? List.of() : List.of(location),
+                        when(fish.conditions())));
+            } catch (RuntimeException e) {
+                // One odd entry (another mod's data) stays out of the book; the rest of Tide's fish are still listed.
+            }
+        }
+        return entries;
+    }
+
+    /** Whether a fish with these conditions bites on our float: in water or lava, not in the void nor only in open water. */
+    private static boolean fishable(List<FishingCondition> conditions) {
+        for (FishingCondition condition : conditions) {
+            if (condition instanceof FishingMediumCondition medium && !medium.getMediumId().endsWith("water")
+                    && !medium.getMediumId().endsWith("lava") || condition instanceof OpenWaterCondition) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The hours, weather and moon a fish wants, as the journal's words. */
+    private static List<String> when(List<FishingCondition> conditions) {
+        List<String> when = new ArrayList<>();
+        for (FishingCondition condition : conditions) {
+            String word = null;
+            if (condition instanceof TimeOfDayCondition time) {
+                word = FishGuide.hoursOf(tick -> time.getRanges().stream().anyMatch(range -> range.contains(tick)));
+            } else if (condition instanceof WeatherCondition weather) {
+                List<WeatherType> types = weather.getWeatherTypes();
+                word = types.contains(WeatherType.RAIN) ? "rain" : types.contains(WeatherType.STORM) ? "storm"
+                        : types.contains(WeatherType.CLEAR) ? "clear" : null;
+            } else if (condition instanceof MoonPhaseCondition moon) {
+                word = FishGuide.moonOf(moon.getPhases());
+            }
+            if (word != null && !when.contains(word)) {
+                when.add(word);
+            }
+        }
+        return when;
     }
 
     private static Map<Item, FishTraits.Weights> read(@Nullable SendableDataMap<FishData> data) {

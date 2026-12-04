@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -70,7 +70,7 @@ public final class Attention {
     }
 
     /** Whether the fish considers new goals this tick (the goal selector's full tick); its running goals go on either way. */
-    public static boolean thinks(AbstractFish fish) {
+    public static boolean thinks(WaterAnimal fish) {
         if (!on || !FishMind.has(fish) || !(fish.level() instanceof ServerLevel level)) {
             return true;
         }
@@ -83,7 +83,7 @@ public final class Attention {
      * stayed where the water ends, for its next whole tick to sort out). Never out of the water, in a leap, on a hook, or for a
      * fish bigger than a block, whose box its corners do not cover.
      */
-    public static boolean coasts(AbstractFish fish) {
+    public static boolean coasts(WaterAnimal fish) {
         if (!on || !FishMind.has(fish) || !(fish.level() instanceof ServerLevel level) || !fish.isInWater() || fish.isPassenger()
                 || fish.getBbWidth() > 1.0F || fish.getBbHeight() > 1.0F) {
             return false;
@@ -125,7 +125,7 @@ public final class Attention {
     }
 
     /** Whether the fish nudges the fish it touches this tick: never far off, now and then in sight. */
-    public static boolean pushes(AbstractFish fish) {
+    public static boolean pushes(WaterAnimal fish) {
         if (!on || !FishMind.has(fish) || !(fish.level() instanceof ServerLevel level)) {
             return true;
         }
@@ -137,7 +137,7 @@ public final class Attention {
      * Whether a player may see this fish do it: anything near or in sight; far off only a sign seen from afar ({@code sign}: a gulp,
      * a leap) and only while some player looks its way.
      */
-    static boolean shows(AbstractFish fish, boolean sign) {
+    static boolean shows(WaterAnimal fish, boolean sign) {
         if (!on) {
             return Budget.watched((ServerLevel) fish.level(), fish.position());
         }
@@ -149,7 +149,7 @@ public final class Attention {
      * How much likelier a chance taken at the fish's full ticks is, so a duller fish, asked less often, still does things as often:
      * a far school gulps as much as a near one.
      */
-    static float pace(AbstractFish fish) {
+    static float pace(WaterAnimal fish) {
         return on ? tier(fish).every / 2.0F : 1.0F;
     }
 
@@ -168,7 +168,7 @@ public final class Attention {
         return false;
     }
 
-    public static Tier tier(AbstractFish fish) {
+    public static Tier tier(WaterAnimal fish) {
         FishMind mind = FishMind.of(fish);
         long now = fish.level().getGameTime();
         if (now >= mind.nextLook) {
@@ -180,7 +180,7 @@ public final class Attention {
     }
 
     /** Looks round for players, floats and hooks; {@code first}: a fish new to the world takes its tier at once. */
-    private static void look(AbstractFish fish, FishMind mind, boolean first) {
+    private static void look(WaterAnimal fish, FishMind mind, boolean first) {
         Tier was = mind.tier;
         Tier is = Tier.FAR;
         boolean sighted = false;
