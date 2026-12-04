@@ -15,6 +15,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.tackle.LiveFish;
+import com.pockyl.handson_fishing.tackle.TackleEntity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,7 +25,7 @@ import java.util.Map;
  * hook, head up, its side to the viewer, beating its tail. A stand-in entity of the catch's kind per bobber, never in the world:
  * marked as in water, so every fish renderer draws it upright and swimming instead of lying on its side.
  */
-final class HungFish {
+public final class HungFish {
     private static final Map<Integer, Entity> FISH = new HashMap<>();
 
     private HungFish() {
@@ -86,14 +87,22 @@ final class HungFish {
         FISH.remove(bobberId);
     }
 
+    /**
+     * Drops the stand-ins of bobbers gone from {@code level} and of other levels: each stand-in holds its level, so a landed
+     * catch's or a left world's would keep that whole world in memory.
+     */
+    public static void prune(@Nullable Level level) {
+        if (!FISH.isEmpty()) {
+            FISH.entrySet().removeIf(entry -> level == null || entry.getValue().level() != level
+                    || !(level.getEntity(entry.getKey()) instanceof TackleEntity tackle) || tackle.isRemoved());
+        }
+    }
+
     @Nullable
     private static Entity fish(int bobberId, Item catchItem, Level level) {
         Entity fish = FISH.get(bobberId);
         if (fish != null && fish.level() == level && LiveFish.itemOf(fish).is(catchItem)) {
             return fish;
-        }
-        if (FISH.size() > 16) {
-            FISH.clear();
         }
         EntityType<?> type = LiveFish.typeOf(catchItem).orElse(null);
         fish = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
