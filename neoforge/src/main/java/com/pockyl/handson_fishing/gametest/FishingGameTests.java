@@ -34,12 +34,12 @@ import com.pockyl.handson_fishing.HandsOnFishing;
  */
 public final class FishingGameTests {
     private static final List<Class<?>> CLASSES = List.of(ByHandTests.class, CastTests.class, CatchChanceTests.class,
-            ExperienceTests.class, FightTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class, SizeTests.class,
+            ExperienceTests.class, FightTests.class, JournalTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class, SizeTests.class,
             SpoonTests.class, StartTests.class);
     /** The tests that need Aquaculture, registered only when it is installed ({@code runGameTestServerAqua}). */
     private static final List<Class<?>> AQUACULTURE = List.of(AquacultureTests.class, FilletTests.class);
     /** The tests that need Starcatcher, registered only when it is installed ({@code runGameTestServerStarcatcher}). */
-    private static final List<Class<?>> STARCATCHER = List.of(StarcatcherTests.class);
+    private static final List<Class<?>> STARCATCHER = List.of(StarcatcherTests.class, StarcatcherLifeTests.class);
     /** Blocks kept clear round each test's structure: a cast flies far, and must not come down in another test. */
     private static final int PADDING = 12;
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,

@@ -60,7 +60,7 @@ public final class ExperienceTests {
     static void experienceWaitsAtGate(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
         AnglerProgress progress = AnglerProgress.of(player);
-        List<Item> kinds = FishGuide.kinds();
+        List<Item> kinds = FishGuide.gateKinds();
         progress.add(kinds.get(0), 1.0D, 1, 1, 0.0D, true, 0L);
         progress.setXp(AnglerProgress.xpFor(4));
         check(helper, AnglerProgress.level(progress.xp()) == 4 && progress.level() == 1, "one kind: level 1 at level 4's experience");
@@ -82,7 +82,7 @@ public final class ExperienceTests {
     public static void packWithoutJungleReachesTop(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
         AnglerProgress progress = AnglerProgress.of(player);
-        List<Item> all = FishGuide.kinds();
+        List<Item> all = FishGuide.gateKinds();
         List<Item> noJungle = all.stream().filter(kind -> FishGuide.habitat(kind) != FishGuide.Habitat.JUNGLE).toList();
         for (Item kind : noJungle) {
             progress.add(kind, 10.0D, 4, 3, 0.0D, true, 0L);
