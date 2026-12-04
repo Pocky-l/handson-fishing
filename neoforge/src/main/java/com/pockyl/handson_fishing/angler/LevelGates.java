@@ -9,15 +9,18 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * What a level wants of the journal besides experience: kinds caught (shares of the kinds this pack has, so a pack without some
- * is never shut out), the places they live, kinds caught at three and four stars, giants and a long one. Experience past a mark
- * waits at its gate; the journal says what is missing.
+ * What a level wants of the journal besides experience: kinds caught (shares of vanilla's and Aquaculture's kinds this pack has,
+ * so a pack without some is never shut out), the places they live, kinds caught at three and four stars, giants and a long one.
+ * Every other fish caught (a data pack's) counts too, at its own place when that place is wanted, else as one of any
+ * water; the wants stay measured by vanilla's and Aquaculture's kinds. Experience past a mark waits at its gate; the
+ * journal says what is missing.
  */
 public final class LevelGates {
-    /** For each level from 1: the share of the journal's kinds caught. 37 kinds: 2, 4, 7, 10, 14, 18, 22, 26, 31. */
+    /** For each level from 1: the share of vanilla's and Aquaculture's kinds caught. 37 kinds: 2, 4, 7, 10, 14, 18, 22, 26, 31. */
     private static final double[] KINDS = {0.0D, 0.054D, 0.108D, 0.19D, 0.27D, 0.38D, 0.49D, 0.6D, 0.7D, 0.85D};
     /** Places with a kind caught; at the top level every place there is. */
     private static final int[] HABITATS = {0, 1, 1, 2, 3, 4, 5, 6, 7, Integer.MAX_VALUE};
@@ -34,9 +37,9 @@ public final class LevelGates {
     public record Need(String what, int more, List<FishGuide.Habitat> habitats) {
     }
 
-    /** What the journal still lacks for {@code level}, with this pack's kinds; empty when its gate is open. */
+    /** What the journal still lacks for {@code level}, by this pack's vanilla and Aquaculture kinds; empty when its gate is open. */
     public static List<Need> missing(AnglerProgress progress, int level) {
-        return missing(progress, level, FishGuide.kinds());
+        return missing(progress, level, FishGuide.gateKinds());
     }
 
     /** {@link #missing} against a given list of kinds (the tests: a pack without some of them). */
@@ -59,6 +62,25 @@ public final class LevelGates {
             }
             caught++;
             fished.add(FishGuide.habitat(kind));
+            threeStars += record.stars() >= 3 ? 1 : 0;
+            fourStars += record.stars() >= 4 ? 1 : 0;
+        }
+        // A data pack's fish count here too. Each is one more kind caught, at its place when that place is wanted (else any water), with its
+        // stars; the wants stay measured by vanilla's and Aquaculture's kinds, so a pack of a hundred more fish asks no more of the angler.
+        Map<Item, FishGuide.Entry> book = FishGuide.entries();
+        for (Item kind : progress.caughtKinds()) {
+            AnglerProgress.Record record = progress.record(kind);
+            if (record == null || kinds.contains(kind) || FishGuide.gateKind(kind) || !book.containsKey(kind)) {
+                continue;
+            }
+            caught++;
+            FishGuide.Entry entry = book.get(kind);
+            FishGuide.Habitat place = entry == null ? FishGuide.Habitat.ANY : entry.habitat();
+            if (places.contains(place)) {
+                fished.add(place);
+            } else if (places.contains(FishGuide.Habitat.ANY)) {
+                fished.add(FishGuide.Habitat.ANY);
+            }
             threeStars += record.stars() >= 3 ? 1 : 0;
             fourStars += record.stars() >= 4 ? 1 : 0;
         }

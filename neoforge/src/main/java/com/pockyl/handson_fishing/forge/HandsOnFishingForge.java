@@ -16,6 +16,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerCommand;
 import com.pockyl.handson_fishing.angler.AnglerNetwork;
 import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.angler.Release;
@@ -64,6 +65,7 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener(AnglerNetwork::onRespawn);
         NeoForge.EVENT_BUS.addListener(AnglerNetwork::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(FishTraits::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(FishGuide::onTagsUpdated);
         NeoForge.EVENT_BUS.addListener(AnglerCommand::onRegister);
         NeoForge.EVENT_BUS.addListener(Release::onUse);
         NeoForge.EVENT_BUS.addListener(RodItem::onUse);

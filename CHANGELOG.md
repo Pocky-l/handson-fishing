@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
+- The Angler's Journal lists every fish the rod can catch, Aquaculture 2's too, each with where it lives. The fish are grouped by water, with an index of waters to jump to.
 
 ### Fixed
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
