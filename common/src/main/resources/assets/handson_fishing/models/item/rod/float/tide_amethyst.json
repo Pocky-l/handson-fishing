@@ -1,0 +1,7 @@
+{
+  "parent": "handson_fishing:item/rod/float/tide_shard",
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/tide_amethyst",
+    "t": "handson_fishing:item/rod/float/tide_amethyst"
+  }
+}

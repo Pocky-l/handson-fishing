@@ -20,6 +20,7 @@ import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.Dyes;
+import com.pockyl.handson_fishing.rod.RetiredRods;
 import com.pockyl.handson_fishing.rod.RodParts;
 
 import java.util.Map;
@@ -53,9 +54,9 @@ public final class RodModels {
         // Our rod: the bare blank until the stack says more.
         composed += replace(models, FishingItems.ROD.getId(), library.composed(new RodLibrary.Look(RodMaterial.WOODEN, null, false, false)),
                 library);
-        // The retired rods keep the full look phase 1 gave them.
-        for (RodMaterial material : RodMaterial.values()) {
-            composed += replace(models, material.item(), library.composed(new RodLibrary.Look(material, "wooden", true, false)), library);
+        // The retired rods keep the full look phase 1 gave them (Tide's too, each as its material).
+        for (Map.Entry<ResourceLocation, RodMaterial> rod : RetiredRods.rods().entrySet()) {
+            composed += replace(models, rod.getKey(), library.composed(new RodLibrary.Look(rod.getValue(), "wooden", true, false)), library);
         }
         HandsOnFishing.LOGGER.debug("Composed {} rod models from {} part models", composed, PRESENT.size());
     }
@@ -80,8 +81,8 @@ public final class RodModels {
             return parts == null ? -1 : 0xFF000000 | parts.tint(index);
         };
         event.register(color, FishingItems.ROD.get());
-        for (RodMaterial material : RodMaterial.values()) {
-            Item item = BuiltInRegistries.ITEM.get(material.item());
+        for (ResourceLocation id : RetiredRods.rods().keySet()) {
+            Item item = BuiltInRegistries.ITEM.get(id);
             if (item != null && item != Items.AIR) {
                 event.register(color, item);
             }

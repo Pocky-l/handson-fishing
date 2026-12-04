@@ -36,6 +36,15 @@
       "why": "tone masks: each tone covers only its pixels of a face, the rest is transparent by design"
     },
     {
+      "model": "handson_fishing:item/rod/float/starcatcher_glowing",
+      "element": "leaf",
+      "face": "*",
+      "flags": [
+        "intersect"
+      ],
+      "why": "the glow berry's leaf grows out of the berry: its foot is sunk into the body and cap on purpose"
+    },
+    {
       "model": "handson_fishing:item/*_float",
       "element": "*",
       "face": "*",

@@ -5,6 +5,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.Tide;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -13,7 +15,8 @@ import java.util.Set;
 
 /**
  * What a level wants of the journal besides experience: kinds caught (shares of the kinds this pack has, so a pack without some
- * is never shut out), the places they live, kinds caught at three and four stars, giants and a long one. Experience past a mark
+ * is never shut out), the places they live, kinds caught at three and four stars, giants and a long one. Tide's and
+ * Starcatcher's fish count as kinds of any water, though the journal does not list them. Experience past a mark
  * waits at its gate; the journal says what is missing.
  */
 public final class LevelGates {
@@ -62,6 +65,21 @@ public final class LevelGates {
             threeStars += record.stars() >= 3 ? 1 : 0;
             fourStars += record.stars() >= 4 ? 1 : 0;
         }
+        // Tide's and Starcatcher's fish are not in the journal (their own journal and guide keep them), but they count here: with
+        // them most catches are theirs, and Tide leaves vanilla's four fish to warm water. Each is a kind caught in vanilla's
+        // waters (any water), with its stars; the wants stay measured by the journal's kinds.
+        for (Item kind : progress.caughtKinds()) {
+            AnglerProgress.Record record = progress.record(kind);
+            if (record == null || FishGuide.listed(kind) || kinds.contains(kind) || !otherModsFish(kind)) {
+                continue;
+            }
+            caught++;
+            if (places.contains(FishGuide.Habitat.ANY)) {
+                fished.add(FishGuide.Habitat.ANY);
+            }
+            threeStars += record.stars() >= 3 ? 1 : 0;
+            fourStars += record.stars() >= 4 ? 1 : 0;
+        }
         need(needs, "kinds", (int) Math.round(KINDS[at] * kinds.size()), caught);
         int wantPlaces = Math.min(HABITATS[at], places.size());
         if (fished.size() < wantPlaces) {
@@ -93,6 +111,11 @@ public final class LevelGates {
             return Component.translatable(key, String.format(java.util.Locale.ROOT, "%.1f", TOP_GIANT_LENGTH));
         }
         return Component.translatable(key, need.more());
+    }
+
+    /** A fish of Tide's or Starcatcher's (they know its sizes), which the journal does not list. */
+    private static boolean otherModsFish(Item kind) {
+        return Tide.weights(kind) != null || Starcatcher.weights(kind) != null;
     }
 
     private static void need(List<Need> needs, String what, int want, int have) {

@@ -1,0 +1,234 @@
+package com.pockyl.handson_fishing.compat;
+
+import com.google.gson.JsonElement;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherRods;
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTooltips;
+import com.pockyl.handson_fishing.rod.HookKind;
+import com.pockyl.handson_fishing.rod.TackleTable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * Starcatcher, optional: its fish come to our hook by its own chances for the spot, get our weights from its sizes, swim in as
+ * its stand-in fish (one entity that wears its fish item), and a catch on our rod is written into its fishing guide. Answered by
+ * {@link StarcatcherBridge} when Starcatcher is installed, with "none" when it is not; every bridge call goes through
+ * {@link #guard}, as for {@link Tide}. The stand-in is handled here with the game's own calls (its fish is the item it wears).
+ */
+public final class Starcatcher {
+    public static final String MOD_ID = "starcatcher";
+    /** The one fish entity of Starcatcher's, which wears its fish item. */
+    private static final ResourceLocation STAND_IN = ResourceLocation.fromNamespaceAndPath(MOD_ID, "fish");
+    /** Starcatcher's own fish, which have no entity of their own name: they swim as the stand-in. */
+    private static final TagKey<Item> OWN_FISH = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "starcaught_fishable_fish"));
+
+    private static volatile boolean broken;
+
+    private Starcatcher() {
+    }
+
+    public static boolean loaded() {
+        return Loaded.VALUE && !broken;
+    }
+
+    /**
+     * Its retired rods out of the creative tabs and rebuilt as ours in anglers' inventories, and (on a client) its minigame's
+     * tooltips left off its tackle.
+     */
+    public static void register(IEventBus modBus) {
+        if (!loaded()) {
+            return;
+        }
+        modBus.addListener(StarcatcherRods::hideFromTabs);
+        NeoForge.EVENT_BUS.addListener(StarcatcherRods::onPlayerTick);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOW, StarcatcherTooltips::onTooltip);
+        }
+    }
+
+    /** Whether the item is one of Starcatcher's rods, retired: none without Starcatcher. */
+    public static boolean isRod(Item item) {
+        return loaded() && guard(() -> StarcatcherBridge.isRod(item), false);
+    }
+
+    /** Its rods, one of each, retired from tabs and recipe viewers; none without Starcatcher. */
+    public static List<ItemStack> rods() {
+        return loaded() ? guard(() -> StarcatcherBridge.rods().stream().map(ItemStack::new).toList(), List.of()) : List.of();
+    }
+
+    /** The hook, bobber and bait on one of its rods, in that order. */
+    public static List<ItemStack> rodTackle(ItemStack rod) {
+        return loaded() ? guard(() -> StarcatcherBridge.tackle(rod), List.of()) : List.of();
+    }
+
+    /** Our rod in place of one of its rods (loot), its tackle on it; null for any other stack. */
+    @Nullable
+    public static ItemStack replacement(ItemStack stack) {
+        return isRod(stack.getItem()) ? StarcatcherRods.rebuild(stack, spare -> {
+        }) : null;
+    }
+
+    /** Leaves the recipes of its retired rods out of the recipes being loaded. */
+    public static void dropRodRecipes(Map<ResourceLocation, JsonElement> recipes) {
+        if (loaded()) {
+            guard(() -> {
+                StarcatcherRods.dropRecipes(recipes);
+                return null;
+            }, null);
+        }
+    }
+
+    /** Its hook a stack is, null when it is none (or Starcatcher is not installed). */
+    @Nullable
+    public static HookKind hook(ItemStack stack) {
+        return loaded() ? StarcatcherTackle.hook(stack.getItem()) : null;
+    }
+
+    /** What one of the hooks drawn for its hooks gives, null for any other hook name. */
+    @Nullable
+    public static TackleTable.Part hookPart(String name) {
+        return loaded() ? StarcatcherTackle.hookPart(name) : null;
+    }
+
+    /** What its bobber gives on our float slot, null for any other stack. */
+    @Nullable
+    public static TackleTable.Part bobberPart(ItemStack bobber) {
+        return loaded() ? StarcatcherTackle.bobber(bobber.getItem()) : null;
+    }
+
+    /** What its bait gives on our hook, null for any other stack. */
+    @Nullable
+    public static TackleTable.Part baitPart(ItemStack bait) {
+        return loaded() ? StarcatcherTackle.bait(bait.getItem()) : null;
+    }
+
+    /** The float model its bobber is drawn with; {@code otherwise} for any other stack. */
+    public static String floatKind(ItemStack bobber, String otherwise) {
+        String kind = loaded() ? StarcatcherTackle.floatKind(bobber.getItem()) : null;
+        return kind == null ? otherwise : kind;
+    }
+
+    /** Its bobber's colour on our float; {@code otherwise} for any other stack. */
+    public static int floatColor(ItemStack bobber, int otherwise) {
+        return loaded() ? StarcatcherTackle.floatColor(bobber.getItem(), otherwise) : otherwise;
+    }
+
+    /**
+     * Starcatcher's fish of the kinds {@code takes} (a spoon's predators) by its own chances for the spot, the bait on our hook
+     * counted as its bait, read once for a bite. Fish Tide knows are left to Tide, Aquaculture's to vanilla's table. None without
+     * Starcatcher or when no such fish of its lives there.
+     */
+    public static CatchPool pool(Entity tackle, Player angler, ItemStack rod, ItemStack bait, Predicate<Item> takes) {
+        return loaded() ? guard(() -> StarcatcherBridge.pool(tackle, angler, rod, bait, takes), CatchPool.NONE) : CatchPool.NONE;
+    }
+
+    /**
+     * The catch with a fish of vanilla's (one Tide left as vanilla's, with Tide) rolled again among Starcatcher's ({@link #pool},
+     * read only when it is asked). Unchanged without Starcatcher, for any other catch, or when no such fish lives there.
+     */
+    public static List<ItemStack> reroll(List<ItemStack> loot, Supplier<CatchPool> pool, RandomSource random) {
+        if (!loaded() || loot.isEmpty() || !Tide.vanillaFish(loot.get(0).getItem())) {
+            return loot;
+        }
+        ItemStack fish = guard(() -> pool.get().pick(random), ItemStack.EMPTY);
+        if (fish.isEmpty()) {
+            return loot;
+        }
+        List<ItemStack> rolled = new ArrayList<>(loot);
+        rolled.set(0, fish);
+        return rolled;
+    }
+
+    /** Starcatcher's sizes of a kind as our weights, null when it has none for it. */
+    @Nullable
+    public static FishTraits.Weights weights(Item kind) {
+        return loaded() ? guard(() -> StarcatcherBridge.weights(kind), null) : null;
+    }
+
+    /**
+     * A fish landed on our rod, before it goes into the inventory: its size, weight and rank as Starcatcher keeps them (from our
+     * weight), and its guide entry and counts. True when Starcatcher counted it as a fish caught (it adds the statistic itself).
+     */
+    public static boolean landed(ServerPlayer angler, ItemStack fish, int ticks, boolean perfect) {
+        return loaded() && guard(() -> StarcatcherBridge.landed(angler, fish, ticks, perfect), false);
+    }
+
+    /** Whether Starcatcher's own tooltip shows this fish's size and weight (its caught-fish info is on the item). */
+    public static boolean showsWeight(ItemStack fish) {
+        return loaded() && guard(() -> StarcatcherBridge.hasCaughtInfo(fish), false);
+    }
+
+    /** The stand-in entity a fish of Starcatcher's swims as, when it has none of its own. */
+    public static Optional<EntityType<?>> standIn(Item kind) {
+        if (!loaded() || !new ItemStack(kind).is(OWN_FISH)) {
+            return Optional.empty();
+        }
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(STAND_IN);
+    }
+
+    /** The fish a stand-in wears, as one fresh item; empty for any other entity. */
+    public static ItemStack wornFish(Entity entity) {
+        if (!isStandIn(entity)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack worn = ((LivingEntity) entity).getItemBySlot(EquipmentSlot.CHEST);
+        return worn.isEmpty() ? ItemStack.EMPTY : new ItemStack(worn.getItem());
+    }
+
+    /** A stand-in made to wear this kind (before it is in the world, so it does not pick one of its own). */
+    public static void dress(Entity entity, Item kind) {
+        if (isStandIn(entity)) {
+            ((LivingEntity) entity).setItemSlot(EquipmentSlot.CHEST, new ItemStack(kind));
+        }
+    }
+
+    private static boolean isStandIn(Entity entity) {
+        return loaded() && entity instanceof LivingEntity && STAND_IN.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    private static <T> T guard(Supplier<T> call, T none) {
+        try {
+            return call.get();
+        } catch (RuntimeException | LinkageError e) {
+            if (!broken) {
+                broken = true;
+                HandsOnFishing.LOGGER.warn("Starcatcher compatibility is off: this version of Starcatcher is not the one it was made for", e);
+            }
+            return none;
+        }
+    }
+
+    /** Read once, the first time it is asked: the mod list is complete by then. */
+    private static final class Loaded {
+        static final boolean VALUE = ModList.get().isLoaded(MOD_ID);
+    }
+}

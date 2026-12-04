@@ -7,7 +7,9 @@
   "mixins": [
     "FishFilletRecipeMixin",
     "GoalSelectorMixin",
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "RecipeManagerMixin",
+    "RetiredRodsLootMixin"
   ],
   "client": [
     "client.EntityRendererMixin",

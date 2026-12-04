@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
@@ -104,6 +105,8 @@ public final class HungFish {
             FISH.remove(bobberId);
             return null;
         }
+        // A stand-in of Starcatcher's wears the caught kind: drawn as it, and found again by it next frame.
+        Starcatcher.dress(fish, catchItem);
         fish.wasTouchingWater = true;
         FISH.put(bobberId, fish);
         return fish;

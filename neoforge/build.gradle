@@ -18,7 +18,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run twice: alone (only Diegesis in the mods folder) and with Aquaculture (gameTestServerAqua).
+        // The game tests run four times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Tide (gameTestServerTide) and with Starcatcher (gameTestServerStarcatcher).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -30,6 +31,18 @@ neoForge {
         gameTestServerAqua {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-aqua')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerTide {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-tide')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerStarcatcher {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-starcatcher')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -54,6 +67,16 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Tide 2 and Cloth Config for the game-test run with Tide.
+    tide {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Starcatcher for the game-test run with Starcatcher (the mods it needs are nested in its jar).
+    starcatcher {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -63,7 +86,29 @@ dependencies {
     // its mods folder: the dev client and gameTestServerAqua.
     compileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
     aquaculture "maven.modrinth:aquaculture:${aquaculture_version}"
+    // Tide 2: optional, compiled against (only compat/tide touches it); at run time only in gameTestServerTide's mods folder.
+    compileOnly "maven.modrinth:tide:${tide_version}"
+    // Tide's config types extend Cloth Config's.
+    compileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
+    tide "maven.modrinth:tide:${tide_version}"
+    tide "maven.modrinth:cloth-config:${cloth_config_version}"
+    // Starcatcher: optional, compiled against (only compat/starcatcher touches it), with the libraries nested in its jar
+    // (starcatcherLibs); at run time only in gameTestServerStarcatcher's mods folder, where it brings its nested mods itself.
+    compileOnly "maven.modrinth:starcatcher:${starcatcher_version}"
+    compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
+    starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+}
+
+// The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
+var starcatcherJars = configurations.starcatcher
+tasks.register('starcatcherLibs', Sync) {
+    from({ starcatcherJars.findAll { it.name.startsWith('starcatcher') }.collect { zipTree(it) } }) {
+        include 'META-INF/jarjar/*.jar'
+        eachFile { path = name }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('starcatcher-libs')
 }
 
 var syncAquaMods = tasks.register('syncAquaMods', Sync) {
@@ -73,7 +118,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = [project.file('run/gametest'), project.file('run/gametest-aqua')]
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -85,8 +130,18 @@ var prepareGameTestServer = tasks.register('prepareGameTestServer') {
         }
     }
 }
+var syncTideMods = tasks.register('syncTideMods', Sync) {
+    from(configurations.tide)
+    into 'run/gametest-tide/mods'
+}
+var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
+    from(configurations.starcatcher)
+    into 'run/gametest-starcatcher/mods'
+}
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
 tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
+tasks.named('runGameTestServerTide') { dependsOn syncTideMods, prepareGameTestServer }
+tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
@@ -110,6 +165,8 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             mod_url                : mod_url,
             diegesis_version_range : diegesis_version_range,
             aquaculture_version_range : aquaculture_version_range,
+            tide_version_range     : tide_version_range,
+            starcatcher_version_range : starcatcher_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

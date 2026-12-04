@@ -1,0 +1,7 @@
+{
+  "parent": "handson_fishing:item/rod/float/tide_sprig",
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/tide_chorus",
+    "t": "handson_fishing:item/rod/float/tide_chorus"
+  }
+}

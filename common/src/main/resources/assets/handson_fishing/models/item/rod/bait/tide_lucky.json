@@ -1,0 +1,7 @@
+{
+  "parent": "handson_fishing:item/rod/bait/tide_bait",
+  "textures": {
+    "particle": "handson_fishing:item/rod/bait/tide_lucky",
+    "t": "handson_fishing:item/rod/bait/tide_lucky"
+  }
+}

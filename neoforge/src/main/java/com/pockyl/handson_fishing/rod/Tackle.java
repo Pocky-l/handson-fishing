@@ -7,6 +7,8 @@ import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
 
 /**
  * What goes on the rod's four tackle slots ({@link RodTackle}): our hooks and Aquaculture's, the baits of our tag and
@@ -32,7 +34,15 @@ public final class Tackle {
             return hook.kind();
         }
         HookKind aquaculture = Aquaculture.hook(stack);
-        return aquaculture == null ? HookKind.NONE : aquaculture;
+        if (aquaculture != null) {
+            return aquaculture;
+        }
+        HookKind tide = TideTackle.hook(stack.getItem());
+        if (tide != null) {
+            return tide;
+        }
+        HookKind starcatcher = Starcatcher.hook(stack);
+        return starcatcher == null ? HookKind.NONE : starcatcher;
     }
 
     public static boolean isHook(ItemStack stack) {

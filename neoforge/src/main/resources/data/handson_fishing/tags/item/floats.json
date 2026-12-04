@@ -10,6 +10,50 @@
     {
       "id": "#aquaculture:bobber",
       "required": false
+    },
+    {
+      "id": "#tide:bobbers",
+      "required": false
+    },
+    {
+      "id": "starcatcher:bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:steady_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:clear_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:dripstone_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:vanilla_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:leaf_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:slimey_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:glowing_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:golden_bobber",
+      "required": false
+    },
+    {
+      "id": "starcatcher:cloud_bobber",
+      "required": false
     }
   ]
 }
