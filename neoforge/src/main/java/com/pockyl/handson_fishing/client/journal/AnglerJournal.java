@@ -20,19 +20,22 @@ import com.pockyl.diegesis.api.client.book.PageCanvas;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.LevelGates;
 import com.pockyl.handson_fishing.client.journal.GuideSpreads.Chapter;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * The angler's journal, a book of spreads turned as a book is: the contents (the angler on the left, the guide's chapters as
- * pictures on the right, a door to the fish), the guide a chapter a spread, the fish as a grid and a spread for each kind. Until
+ * pictures on the right, a door to the fish), the guide a chapter a spread, the fish (an index of waters, a grid for each water,
+ * a spread for each kind). Until
  * the first fish is landed it opens at the chapter the angler needs now; after that where it was shut. All of it from the
  * angler's own record ({@link AnglerProgress#client()}).
  */
@@ -51,10 +54,14 @@ public final class AnglerJournal implements BookSource {
     /** The shade of the fold on a left page, kept clear. */
     private static final float FOLD = 5.0F;
 
-    /** What the pages were built from: the record (by identity: a new sync is a new tag), the language, the biome underfoot. */
+    /**
+     * What the pages were built from: the record (by identity: a new sync is a new tag), the language, the biome underfoot, the
+     * book's kinds (new when Starcatcher's data is read again).
+     */
     private Object builtFrom;
     private String builtIn;
     private Object builtHere;
+    private Object builtKinds;
     private List<BookPage> pages = List.of();
     private final Map<Object, BookPageDrawer> lefts = new HashMap<>();
     private final Map<Object, BookPageDrawer> rights = new HashMap<>();
@@ -64,33 +71,56 @@ public final class AnglerJournal implements BookSource {
         AnglerProgress progress = AnglerProgress.client();
         String language = Minecraft.getInstance().getLanguageManager().getSelected();
         Object here = FishSpreads.here();
-        if (progress.data() == builtFrom && language.equals(builtIn) && here.equals(builtHere)) {
+        Object book = FishGuide.version();
+        if (progress.data() == builtFrom && language.equals(builtIn) && here.equals(builtHere) && book == builtKinds) {
             return pages;
         }
         builtFrom = progress.data();
         builtIn = language;
         builtHere = here;
+        builtKinds = book;
         lefts.clear();
         rights.clear();
         List<BookPage> built = new ArrayList<>();
-        List<Item> kinds = FishSpreads.ordered();
-        built.add(spread(CONTENTS, (canvas, page) -> contentsLeft(canvas, progress, kinds),
+        List<FishSpreads.Group> groups = FishSpreads.groups(progress);
+        List<Item> kinds = groups.stream().flatMap(group -> group.kinds().stream()).toList();
+        // The index of waters when there is more than one (vanilla's fish alone live in any water): the door to the fish leads there.
+        boolean indexed = groups.size() > 1;
+        String door = indexed ? FishSpreads.INDEX : FishSpreads.gridKey(0);
+        built.add(spread(CONTENTS, (canvas, page) -> contentsLeft(canvas, progress, kinds, door),
                 (canvas, page) -> contentsRight(canvas, progress)));
         built.add(spread(Chapter.FIRST_ROD.pageKey(), (canvas, page) -> GuideSpreads.firstRodLeft(canvas),
                 (canvas, page) -> GuideSpreads.firstRodRight(canvas)));
         built.add(spread(Chapter.BUILD.pageKey(), (canvas, page) -> GuideSpreads.buildLeft(canvas),
                 (canvas, page) -> GuideSpreads.buildRight(canvas)));
-        int perSpread = FishSpreads.PER_PAGE * 2;
-        int gridSpreads = (kinds.size() + perSpread - 1) / perSpread;
-        for (int spread = 0; spread < gridSpreads; spread++) {
-            int first = spread * perSpread;
-            built.add(spread(FishSpreads.gridKey(spread), (canvas, page) -> FishSpreads.grid(canvas, kinds, first, progress),
-                    (canvas, page) -> FishSpreads.grid(canvas, kinds, first + FishSpreads.PER_PAGE, progress)));
+        // The grid: each water from a page of its own, two pages a spread; where each water and each kind is, for the links.
+        List<FishSpreads.Run> runs = FishSpreads.runs(groups);
+        Map<FishGuide.Habitat, Integer> waterAt = new EnumMap<>(FishGuide.Habitat.class);
+        Map<Item, Integer> kindAt = new HashMap<>();
+        for (int i = 0; i < runs.size(); i++) {
+            FishSpreads.Run run = runs.get(i);
+            waterAt.putIfAbsent(run.group().place(), i / 2);
+            List<Item> of = run.group().kinds();
+            for (int k = run.first(); k < Math.min(of.size(), run.first() + FishSpreads.PER_PAGE); k++) {
+                kindAt.put(of.get(k), i / 2);
+            }
         }
-        for (int i = 0; i < kinds.size(); i++) {
-            Item kind = kinds.get(i);
+        if (indexed) {
+            int caught = progress.kindsOf(kinds);
+            built.add(spread(FishSpreads.INDEX,
+                    (canvas, page) -> FishSpreads.index(canvas, groups, 0, waterAt, caught, kinds.size(), progress),
+                    (canvas, page) -> FishSpreads.index(canvas, groups, FishSpreads.INDEX_ROWS, waterAt, caught, kinds.size(), progress)));
+        }
+        String back = indexed ? FishSpreads.INDEX : CONTENTS;
+        for (int spread = 0; spread * 2 < runs.size(); spread++) {
+            FishSpreads.Run left = runs.get(spread * 2);
+            FishSpreads.Run right = spread * 2 + 1 < runs.size() ? runs.get(spread * 2 + 1) : null;
+            built.add(spread(FishSpreads.gridKey(spread), (canvas, page) -> FishSpreads.grid(canvas, left, progress, back),
+                    (canvas, page) -> FishSpreads.grid(canvas, right, progress, back)));
+        }
+        for (Item kind : kinds) {
             AnglerProgress.Record record = progress.record(kind);
-            int grid = i / perSpread;
+            int grid = kindAt.getOrDefault(kind, 0);
             built.add(spread(FishSpreads.key(kind), (canvas, page) -> FishSpreads.fishLeft(canvas, kind, record, grid),
                     (canvas, page) -> FishSpreads.fishRight(canvas, kind)));
         }
@@ -178,7 +208,7 @@ public final class AnglerJournal implements BookSource {
     }
 
     /** The angler: level and rank, the bar to the next level and what it wants, the tally; then the door to the fish. */
-    private static void contentsLeft(PageCanvas canvas, AnglerProgress progress, List<Item> kinds) {
+    private static void contentsLeft(PageCanvas canvas, AnglerProgress progress, List<Item> kinds, String door) {
         int level = progress.level();
         float x = 5.0F;
         float wide = canvas.width() - FOLD - x - 3.0F;
@@ -199,7 +229,7 @@ public final class AnglerJournal implements BookSource {
                         x, y + 16.0F, wide);
             }
         }
-        fishDoor(canvas, progress, kinds, x, 69.0F, wide);
+        fishDoor(canvas, progress, kinds, door, x, 69.0F, wide);
     }
 
     /** The bar to the next level, and under it the one line that matters now: what the level still wants, else the experience. */
@@ -252,7 +282,7 @@ public final class AnglerJournal implements BookSource {
     }
 
     /** The door to the fish: three of them (caught ones in colour), the count, all of it a link to the grid. */
-    private static void fishDoor(PageCanvas canvas, AnglerProgress progress, List<Item> kinds, float x, float y, float wide) {
+    private static void fishDoor(PageCanvas canvas, AnglerProgress progress, List<Item> kinds, String door, float x, float y, float wide) {
         float high = 12.0F;
         boolean under = canvas.hovered(x, y, wide, high);
         canvas.rect(x, y, wide, high, under ? Ink.GROOVE : Ink.WELL, 0);
@@ -265,7 +295,7 @@ public final class AnglerJournal implements BookSource {
             }
         }
         canvas.text(Component.translatable(JOURNAL + "fish.title", progress.kindsOf(kinds), kinds.size()), x + 30.0F, y + 3.5F, 0.55F);
-        canvas.link(x, y, wide, high, FishSpreads.gridKey(0));
+        canvas.link(x, y, wide, high, door);
     }
 
     /** How to fish: the chapters as pictures, two across, a tick on what the angler has done; one not written yet is faint. */

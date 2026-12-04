@@ -41,6 +41,10 @@
     {
       "id": "aquaculture:tuna",
       "required": false
+    },
+    {
+      "id": "starcatcher:fish",
+      "required": false
     }
   ]
 }

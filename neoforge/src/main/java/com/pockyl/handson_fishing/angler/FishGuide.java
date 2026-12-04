@@ -5,18 +5,26 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.compat.Starcatcher;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Every fish our rods catch and where it lives, read off Aquaculture's fishing loot table (its biome checks) and vanilla's: the
- * journal's catalogue, and the tackle and level each kind wants, worked out from its weights.
+ * Every fish our rod catches in this game and where it lives: the journal's catalogue. Vanilla's four and Aquaculture's (its loot
+ * table's biome checks, written out here), then Starcatcher's fish of the water read from its data (synced to every client, so
+ * the client's book agrees with the server), then any fish a data pack gives weights to ({@link FishTraits}). Also the
+ * tackle and level each kind wants, worked out from its weights.
  */
 public final class FishGuide {
-    /** Where a kind is caught, as Aquaculture's loot table puts it; each with an icon for the journal. */
+    /** Where a kind is caught, as Aquaculture's loot table puts it (Starcatcher's places mapped onto it); each with an icon. */
     public enum Habitat {
         ANY(Items.WATER_BUCKET),
         FRESH(Items.SUGAR_CANE),
@@ -26,7 +34,11 @@ public final class FishGuide {
         DRY(Items.DEAD_BUSH),
         JUNGLE(Items.JUNGLE_SAPLING),
         SWAMP(Items.LILY_PAD),
-        MUSHROOM(Items.RED_MUSHROOM);
+        MUSHROOM(Items.RED_MUSHROOM),
+        /** Cave waters: Starcatcher's underground fish (none of vanilla's or Aquaculture's). */
+        UNDERGROUND(Items.POINTED_DRIPSTONE),
+        /** Lava, fished with a lava-proof hook: Starcatcher's and Lava Fishing's lava fish. */
+        LAVA(Items.LAVA_BUCKET);
 
         private final Item icon;
 
@@ -43,7 +55,28 @@ public final class FishGuide {
         }
     }
 
+    /**
+     * A kind in the book: where it lives, the place in its own mod's words when it has them (translation keys, joined), and when it
+     * comes ({@code journal.handson_fishing.when.<word>}: day, night, twilight, midnight, noon, hours, rain, storm, clear,
+     * full_moon, new_moon, moons).
+     */
+    public record Entry(Item kind, Habitat habitat, List<String> places, List<String> when) {
+        public Entry(Item kind, Habitat habitat) {
+            this(kind, habitat, List.of(), List.of());
+        }
+    }
+
+    /** Lava Fishing's namespace: its fish are lava fish, named in our weight data. */
+    private static final String LAVA_FISHING = "lavafishing";
+
+    /** Vanilla's and Aquaculture's kinds: the book's own, by which the level gates are measured. */
     private static final Map<String, Habitat> HABITATS = new LinkedHashMap<>();
+
+    /** The book as last read, and the data it was read from (Starcatcher's is replaced on each reload and login). */
+    private static volatile Catalogue catalogue;
+
+    private record Catalogue(@Nullable Object starcatcher, Object data, List<Item> kinds, Map<Item, Entry> entries) {
+    }
 
     static {
         put(Habitat.ANY, "minecraft", "cod", "salmon", "pufferfish", "tropical_fish");
@@ -67,8 +100,23 @@ public final class FishGuide {
         }
     }
 
-    /** Every kind there is, as items (those whose mod is missing left out). */
+    /** Every kind in the book, as items: vanilla's, then each fishing mod's that is installed. */
     public static List<Item> kinds() {
+        return catalogue().kinds();
+    }
+
+    /** Every kind in the book with where it lives. */
+    public static Map<Item, Entry> entries() {
+        return catalogue().entries();
+    }
+
+    /** What the book was read from: a new object whenever it changed (the journal rebuilds its pages then). */
+    public static Object version() {
+        return catalogue();
+    }
+
+    /** Vanilla's kinds and Aquaculture's (when installed): the kinds the level gates are measured by. */
+    public static List<Item> gateKinds() {
         List<Item> kinds = new ArrayList<>();
         for (String id : HABITATS.keySet()) {
             Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
@@ -79,15 +127,162 @@ public final class FishGuide {
         return kinds;
     }
 
-    /** Whether the journal lists this kind. */
-    public static boolean listed(Item kind) {
+    /** Whether the kind is one of vanilla's or Aquaculture's. */
+    public static boolean gateKind(Item kind) {
         Identifier id = BuiltInRegistries.ITEM.getKey(kind);
         return id != null && HABITATS.containsKey(id.toString());
     }
 
+    /** Whether the journal lists this kind. */
+    public static boolean listed(Item kind) {
+        return entries().containsKey(kind);
+    }
+
     public static Habitat habitat(Item kind) {
-        Identifier id = BuiltInRegistries.ITEM.getKey(kind);
-        return id == null ? Habitat.ANY : HABITATS.getOrDefault(id.toString(), Habitat.ANY);
+        Entry entry = entries().get(kind);
+        return entry == null ? Habitat.ANY : entry.habitat();
+    }
+
+    /** The entry of a kind; for one the book does not list (another mod's fish caught all the same), of any water. */
+    public static Entry entry(Item kind) {
+        Entry entry = entries().get(kind);
+        return entry == null ? new Entry(kind, Habitat.ANY) : entry;
+    }
+
+    /** Tags were read again (a reload, or the server's sent at login): Starcatcher's fish are chosen by {@code #minecraft:fishes}. */
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        catalogue = null;
+    }
+
+    private static Catalogue catalogue() {
+        Object starcatcher = Starcatcher.journalSource();
+        Object data = FishTraits.all();
+        Catalogue known = catalogue;
+        if (known != null && known.starcatcher() == starcatcher && known.data() == data) {
+            return known;
+        }
+        Map<Item, Entry> entries = new LinkedHashMap<>();
+        for (Item kind : gateKinds()) {
+            entries.put(kind, new Entry(kind, HABITATS.get(BuiltInRegistries.ITEM.getKey(kind).toString())));
+        }
+        for (Entry entry : Starcatcher.journal()) {
+            entries.putIfAbsent(entry.kind(), entry);
+        }
+        // Fish a data pack gives weights to: a pack names the fish its loot brings to the hook (ours name Lava Fishing's lava fish).
+        FishTraits.all().keySet().stream().filter(kind -> !entries.containsKey(kind))
+                .sorted(Comparator.comparing(kind -> String.valueOf(BuiltInRegistries.ITEM.getKey(kind))))
+                .forEach(kind -> entries.put(kind, new Entry(kind,
+                        BuiltInRegistries.ITEM.getKey(kind).getNamespace().equals(LAVA_FISHING) ? Habitat.LAVA : Habitat.ANY)));
+        known = new Catalogue(starcatcher, data, List.copyOf(entries.keySet()), Map.copyOf(entries));
+        catalogue = known;
+        return known;
+    }
+
+    /**
+     * The place named by another mod's words for it (Starcatcher's biomes and heights), as one
+     * of ours: lava first, then caves, then the special biomes, then sea or fresh water; any water when nothing says.
+     */
+    public static Habitat habitatOf(String words) {
+        String w = words.toLowerCase(Locale.ROOT);
+        if (has(w, "lava")) {
+            return Habitat.LAVA;
+        }
+        if (has(w, "underground", "cave", "dripstone", "deep_dark", "deepslate")) {
+            return Habitat.UNDERGROUND;
+        }
+        if (has(w, "mushroom")) {
+            return Habitat.MUSHROOM;
+        }
+        if (has(w, "jungle", "bamboo")) {
+            return Habitat.JUNGLE;
+        }
+        if (has(w, "swamp", "mangrove")) {
+            return Habitat.SWAMP;
+        }
+        if (has(w, "desert", "arid", "badlands", "savanna")) {
+            return Habitat.DRY;
+        }
+        boolean sea = has(w, "ocean", "saltwater", "sea", "coast", "beach", "shipwreck", "monument");
+        if (sea && has(w, "frozen", "cold")) {
+            return Habitat.COLD_SEA;
+        }
+        if (sea) {
+            return Habitat.SEA;
+        }
+        if (has(w, "river", "lake", "freshwater", "cherry", "forest", "plains", "mountain", "frozen", "ice")) {
+            return Habitat.FRESH;
+        }
+        return Habitat.ANY;
+    }
+
+    private static boolean has(String words, String... any) {
+        for (String word : any) {
+            if (words.contains(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The hours a fish comes at, as one word ({@code null}: any hour): {@code covered} tells whether a time of day (ticks, 0 the
+     * sunrise) is one of them, read at each hour's middle. Night and day want most of theirs and little of the other; twilight
+     * both ends of the day without noon or midnight; midnight and noon only hours around them; any other mix "some hours".
+     */
+    @Nullable
+    public static String hoursOf(java.util.function.LongPredicate covered) {
+        boolean[] hour = new boolean[24];
+        int all = 0;
+        for (int h = 0; h < 24; h++) {
+            hour[h] = covered.test(h * 1000L + 500L);
+            all += hour[h] ? 1 : 0;
+        }
+        if (all >= 22) {
+            return null;
+        }
+        double day = share(hour, 1, 10);
+        double night = share(hour, 13, 22);
+        if (night >= 0.8D && day <= 0.3D) {
+            return "night";
+        }
+        if (day >= 0.8D && night <= 0.3D) {
+            return "day";
+        }
+        boolean dusk = share(hour, 11, 13) >= 0.6D;
+        boolean dawn = hour[23] || hour[0];
+        if (dusk && dawn && share(hour, 4, 8) <= 0.2D && share(hour, 17, 20) <= 0.25D) {
+            return "twilight";
+        }
+        if (share(hour, 16, 20) * 5 >= all) {
+            return "midnight";
+        }
+        if (share(hour, 4, 8) * 5 >= all) {
+            return "noon";
+        }
+        return "hours";
+    }
+
+    private static double share(boolean[] hour, int from, int to) {
+        int in = 0;
+        for (int h = from; h <= to; h++) {
+            in += hour[h] ? 1 : 0;
+        }
+        return (double) in / (to - from + 1);
+    }
+
+    /** The moon a fish comes under, as one word: Minecraft's phase 0 is the full moon, 4 the new one. */
+    @Nullable
+    public static String moonOf(List<Integer> phases) {
+        if (phases.isEmpty() || phases.size() >= 8) {
+            return null;
+        }
+        if (phases.size() == 1 && phases.get(0) == 0) {
+            return "full_moon";
+        }
+        if (phases.size() == 1 && phases.get(0) == 4) {
+            return "new_moon";
+        }
+        return "moons";
     }
 
     /** The power of a big fish of the kind (four fifths of its largest): what a rod must hold for it. */

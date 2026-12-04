@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Starcatcher's hooks, bobbers and baits go on the rod as its parts, each with its own stats and look. The echoing hook and the seeking worm bring fish not yet in its guide more often, and the meteorological bait brings fish of any hour and weather.
 - Starcatcher's rods are retired: no recipe makes them, and loot gives a Rod Blank instead. A Starcatcher's Rod in your inventory becomes a Rod Blank with its hook, bobber, bait, enchantments and name.
 - With Starcatcher, its fishing guide comes with your first fish on the rod, and a book with any fish makes one.
+- Starcatcher's fish live in the water as the mod's own do: small kinds swim in schools, predators (pike, bass, snappers, tuna and more) dash into schools of smaller fish, carp and catfish feed at the bottom, and they gulp air, leap and come to thrown food.
+- The Angler's Journal lists every fish the rod can catch, Starcatcher's too, each with where it lives and, when its mod says, the hours and weather it bites in. The fish are grouped by water, with an index of waters to jump to.
 
 ### Fixed
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.

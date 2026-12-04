@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.Optional;
@@ -139,7 +140,8 @@ public final class LakeFish {
         for (int i = 0; i < ROLLS; i++) {
             for (ItemStack stack : table.getRandomItems(params)) {
                 Optional<EntityType<?>> type = LiveFish.typeOf(stack.getItem());
-                if (type.isPresent() && type.get().builtInRegistryHolder().is(FishMind.LIVELY)) {
+                // Never Starcatcher's stand-in: made by its type alone it would wear no fish and pick one of its own.
+                if (type.isPresent() && type.get().builtInRegistryHolder().is(FishMind.LIVELY) && Starcatcher.standIn(stack.getItem()).isEmpty()) {
                     return type.get();
                 }
             }

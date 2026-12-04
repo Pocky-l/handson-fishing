@@ -112,7 +112,7 @@ final class BalanceTests {
         check(helper, shown > 0.08F && shown < 0.17F, "about one in eight turns away: " + shown);
         check(helper, held > trials * 0.4F, "most come as one the rod holds: " + held);
         check(helper, !CatchRoll.fit(Items.COD, 10.0D, wooden, random).refuses(), "a cod the rod holds never turns away for it");
-        for (Item kind : FishGuide.kinds()) {
+        for (Item kind : FishGuide.gateKinds()) {
             if (Catches.minWeight(kind) >= 25.0D) {
                 int none = 0;
                 for (int i = 0; i < 200; i++) {
