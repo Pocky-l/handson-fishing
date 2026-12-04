@@ -24,6 +24,11 @@ public final class CatchPool {
         this.total = total;
     }
 
+    /** Whether the pool has no fish. */
+    public boolean isEmpty() {
+        return total <= 0.0D;
+    }
+
     /** One fish by weight, made as it is picked; empty when the pool has none. */
     public ItemStack pick(RandomSource random) {
         if (total <= 0.0D) {

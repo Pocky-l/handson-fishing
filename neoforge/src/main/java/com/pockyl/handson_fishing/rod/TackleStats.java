@@ -55,7 +55,7 @@ public final class TackleStats {
     /** What a rod's stats are read from. */
     public static Rig rig(ItemStack rod) {
         boolean ours = rod.getItem() instanceof RodItem;
-        RodMaterial material = ours ? RodData.material(rod) : RodMaterial.of(rod.getItem());
+        RodMaterial material = ours ? RodData.material(rod) : RetiredRods.material(rod.getItem());
         if (material == null) {
             material = RodMaterial.WOODEN;
         }

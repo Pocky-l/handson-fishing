@@ -61,6 +61,12 @@ public final class WaterCues {
     private static final float RAIN_CHANCE = 0.35F;
     private static final double RAIN_AROUND = 1.6D;
 
+    /** Share of the splashes that pop as lava, and of bubbles and wake that smoke, on lava. */
+    private static final float LAVA_POPS = 0.3F;
+    private static final float LAVA_SMOKE = 0.4F;
+    /** Whether the cues being made are on lava: set where each cue starts (the client thread only). */
+    private static boolean lava;
+
     private WaterCues() {
     }
 
@@ -69,6 +75,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
+        lava = lavaUnder(level, tackle.position());
         RandomSource random = level.getRandom();
         if (id == TackleEntity.NIBBLE_EVENT) {
             int sensitivity = Math.max(0, tackle.stats().get(Stat.SENSITIVITY) - Stat.NEUTRAL);
@@ -104,7 +111,7 @@ public final class WaterCues {
             double y = surface(level, at, at.y);
             int splashes = id == TackleEntity.THROWN_EVENT ? 14 : 6;
             for (int i = 0; i < splashes; i++) {
-                level.addParticle(ParticleTypes.SPLASH, at.x + random.triangle(0.0D, 0.4D), y + 0.05D, at.z + random.triangle(0.0D, 0.4D),
+                particle(level, ParticleTypes.SPLASH, at.x + random.triangle(0.0D, 0.4D), y + 0.05D, at.z + random.triangle(0.0D, 0.4D),
                         0.0D, 0.08D, 0.0D);
             }
             ring(tackle, 10, 0.25D, 0.07D, ParticleTypes.SPLASH);
@@ -201,15 +208,16 @@ public final class WaterCues {
         double surface = surface(level, from, from.y);
         double spread = 0.15D + 0.05D * power;
         for (int i = 0; i < 6 + 4 * power; i++) {
-            level.addParticle(ParticleTypes.SPLASH, from.x + random.triangle(0.0D, spread), surface + 0.05D, from.z + random.triangle(0.0D,
+            particle(level, ParticleTypes.SPLASH, from.x + random.triangle(0.0D, spread), surface + 0.05D, from.z + random.triangle(0.0D,
                     spread), 0.0D, 0.1D, 0.0D);
         }
-        level.addParticle(FishingParticles.RING.get(), from.x, surface, from.z, 0.6D + 0.25D * power, FLOAT_HOLE, 0.0D);
+        particle(level, FishingParticles.RING.get(), from.x, surface, from.z, 0.6D + 0.25D * power, FLOAT_HOLE, 0.0D);
         sound(from, FishingSounds.LIFT.get(), 0.6F + 0.15F * power, 1.2F - 0.08F * power + random.nextFloat() * 0.2F);
     }
 
     /** The catch is taken off the hook: the hook's click, and a fish's last flop in the hand that takes it. */
     public static void unhooked(TackleEntity tackle) {
+        lava = lavaUnder(tackle.level(), tackle.position());
         RandomSource random = tackle.level().getRandom();
         sound(tackle.position(), FishingSounds.UNHOOK.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         if (tackle.fishWeight() > 0.0F) {
@@ -236,6 +244,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
+        lava = lavaUnder(level, tackle.position());
         RandomSource random = level.getRandom();
         TackleState state = tackle.state();
         Player holder = tackle.angler();
@@ -251,7 +260,7 @@ public final class WaterCues {
             double z = tackle.getZ() + (random.nextDouble() * 2.0D - 1.0D) * RAIN_AROUND;
             double surface = WaterSurface.at(level, x, tackle.getY() + 0.2D, z);
             if (!Double.isNaN(surface)) {
-                level.addParticle(FishingParticles.RING.get(), x, surface, z, 0.15D + random.nextDouble() * 0.15D, 0.0D, 0.0D);
+                particle(level, FishingParticles.RING.get(), x, surface, z, 0.15D + random.nextDouble() * 0.15D, 0.0D, 0.0D);
             }
         }
         if (state == TackleState.LIFT && tackle.tickCount - view.hungTick <= 1 && !tackle.caught().isEmpty()) {
@@ -263,7 +272,7 @@ public final class WaterCues {
             Vec3 toTip = view.lineTip.subtract(view.lineFrom);
             if (toTip.lengthSqr() >= 1.0D) {
                 Vec3 out = view.lineFrom.add(toTip.normalize().scale(LINE_DRIP_AT + random.nextDouble() * 0.5D));
-                level.addParticle(ParticleTypes.FALLING_WATER, out.x, out.y, out.z, 0.0D, 0.0D, 0.0D);
+                particle(level, ParticleTypes.FALLING_WATER, out.x, out.y, out.z, 0.0D, 0.0D, 0.0D);
             }
         }
         double moved = Math.sqrt(Mth.square(tackle.getX() - tackle.xo) + Mth.square(tackle.getZ() - tackle.zo));
@@ -316,7 +325,7 @@ public final class WaterCues {
             Vec3 at = live != null ? LiveFish.mouth(live, 1.0F) : tackle.position();
             double y = surface(level, at, at.y);
             for (int i = 0; i < 6; i++) {
-                level.addParticle(ParticleTypes.SPLASH, at.x + random.triangle(0.0D, 0.3D), y + 0.05D, at.z + random.triangle(0.0D, 0.3D),
+                particle(level, ParticleTypes.SPLASH, at.x + random.triangle(0.0D, 0.3D), y + 0.05D, at.z + random.triangle(0.0D, 0.3D),
                         0.0D, 0.05D, 0.0D);
             }
             boolean fishy = tackle.caught().is(ItemTags.FISHES) || tackle.size() > 0.0F;
@@ -324,7 +333,7 @@ public final class WaterCues {
         }
         if (state == TackleState.LIFT && (view.liftAge() <= Catch.liftTicks(tackle.pole()) || tackle.tickCount % 4 == 0)) {
             // Water runs off the catch as it comes out, then drips while it hangs.
-            level.addParticle(ParticleTypes.FALLING_WATER, tackle.getX() + random.triangle(0.0D, 0.15D), tackle.getY() - 0.2D,
+            particle(level, ParticleTypes.FALLING_WATER, tackle.getX() + random.triangle(0.0D, 0.15D), tackle.getY() - 0.2D,
                     tackle.getZ() + random.triangle(0.0D, 0.15D), 0.0D, 0.0D, 0.0D);
         }
         float tension = view.tension(1.0F);
@@ -344,7 +353,7 @@ public final class WaterCues {
     private static void junk(TackleEntity tackle, ClientLevel level, RandomSource random, double moved) {
         double surface = surface(level, tackle.position(), tackle.getY());
         if (tackle.getY() < surface - 0.25D && tackle.tickCount % 4 == 0) {
-            level.addParticle(ParticleTypes.BUBBLE, tackle.getX() + random.triangle(0.0D, 0.1D), tackle.getY() + 0.1D,
+            particle(level, ParticleTypes.BUBBLE, tackle.getX() + random.triangle(0.0D, 0.1D), tackle.getY() + 0.1D,
                     tackle.getZ() + random.triangle(0.0D, 0.1D), 0.0D, 0.04D, 0.0D);
         }
         if (moved < 0.02D || tackle.tickCount % 3 != 0) {
@@ -357,7 +366,7 @@ public final class WaterCues {
             return;
         }
         for (int i = 0; i < 3; i++) {
-            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, bed), tackle.getX() + random.triangle(0.0D, 0.25D), floor + 0.05D,
+            particle(level, new BlockParticleOption(ParticleTypes.BLOCK, bed), tackle.getX() + random.triangle(0.0D, 0.25D), floor + 0.05D,
                     tackle.getZ() + random.triangle(0.0D, 0.25D), 0.0D, 0.0D, 0.0D);
         }
     }
@@ -369,12 +378,12 @@ public final class WaterCues {
         if (tackle.tickCount % (fish ? DRIP_FISH : DRIP_JUNK) == 0) {
             double along = fish ? view.hungLength * (0.4D + 0.5D * random.nextDouble()) : 0.2D;
             double spread = fish ? 0.05D : 0.12D;
-            level.addParticle(ParticleTypes.FALLING_WATER, hook.x + view.hangDown.x * along + (random.nextDouble() - 0.5D) * spread,
+            particle(level, ParticleTypes.FALLING_WATER, hook.x + view.hangDown.x * along + (random.nextDouble() - 0.5D) * spread,
                     hook.y + view.hangDown.y * along, hook.z + view.hangDown.z * along + (random.nextDouble() - 0.5D) * spread, 0.0D, 0.0D,
                     0.0D);
         }
         if (treasure(tackle.caught()) && tackle.tickCount % GLINT == 0) {
-            level.addParticle(ParticleTypes.WAX_ON, hook.x + (random.nextDouble() - 0.5D) * 0.4D, hook.y - 0.2D + random.nextDouble() * 0.3D,
+            particle(level, ParticleTypes.WAX_ON, hook.x + (random.nextDouble() - 0.5D) * 0.4D, hook.y - 0.2D + random.nextDouble() * 0.3D,
                     hook.z + (random.nextDouble() - 0.5D) * 0.4D, 0.0D, 0.02D, 0.0D);
         }
     }
@@ -395,11 +404,11 @@ public final class WaterCues {
             double outZ = wayX * side;
             double back = 0.1D + random.nextDouble() * moved;
             double out = spread * (0.5D + random.nextDouble() * 0.5D);
-            level.addParticle(ParticleTypes.FISHING, tackle.getX() - wayX * back + outX * out, y, tackle.getZ() - wayZ * back + outZ * out,
+            particle(level, ParticleTypes.FISHING, tackle.getX() - wayX * back + outX * out, y, tackle.getZ() - wayZ * back + outZ * out,
                     0.0D, 0.0D, 0.0D);
         }
         if (random.nextFloat() < WAKE_SPLASH * Math.min(moved, 0.35D) / 0.2D) {
-            level.addParticle(ParticleTypes.SPLASH, tackle.getX() + wayX * 0.08D, surface + 0.05D, tackle.getZ() + wayZ * 0.08D, 0.0D,
+            particle(level, ParticleTypes.SPLASH, tackle.getX() + wayX * 0.08D, surface + 0.05D, tackle.getZ() + wayZ * 0.08D, 0.0D,
                     0.0D, 0.0D);
         }
     }
@@ -413,14 +422,14 @@ public final class WaterCues {
             float angle = start + Mth.TWO_PI * i / count;
             double x = Mth.cos(angle);
             double z = Mth.sin(angle);
-            level.addParticle(particle, tackle.getX() + x * radius, y + 0.02D, tackle.getZ() + z * radius, x * speed, 0.01D, z * speed);
+            particle(level, particle, tackle.getX() + x * radius, y + 0.02D, tackle.getZ() + z * radius, x * speed, 0.01D, z * speed);
         }
     }
 
     /** One of our flat rings on the water at the float, {@code size} blocks across when spread. */
     private static void ripple(TackleEntity tackle, double size) {
         ClientLevel level = (ClientLevel) tackle.level();
-        level.addParticle(FishingParticles.RING.get(), tackle.getX(), surface(level, tackle.position(), tackle.getY()), tackle.getZ(), size, FLOAT_HOLE,
+        particle(level, FishingParticles.RING.get(), tackle.getX(), surface(level, tackle.position(), tackle.getY()), tackle.getZ(), size, FLOAT_HOLE,
                 0.0D);
     }
 
@@ -432,7 +441,53 @@ public final class WaterCues {
     private static void sound(Vec3 at, SoundEvent sound, float volume, float pitch) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null) {
-            level.playLocalSound(at.x, at.y, at.z, sound, SoundSource.NEUTRAL, volume, pitch, false);
+            SoundEvent heard = lava ? lavaSound(sound) : sound;
+            level.playLocalSound(at.x, at.y, at.z, heard, SoundSource.NEUTRAL, volume, pitch, false);
         }
+    }
+
+    /**
+     * A particle of the cues, put as it is on water; on lava the lava's own instead ({@code lava-fishing.md}): its pops for the
+     * splashes (fewer), smoke for the bubbles and the wake, falling lava for the drips, no water rings.
+     */
+    private static void particle(ClientLevel level, ParticleOptions type, double x, double y, double z, double dx, double dy, double dz) {
+        if (!lava) {
+            level.addParticle(type, x, y, z, dx, dy, dz);
+            return;
+        }
+        RandomSource random = level.getRandom();
+        if (type == ParticleTypes.SPLASH) {
+            if (random.nextFloat() < LAVA_POPS) {
+                level.addParticle(ParticleTypes.LAVA, x, y, z, 0.0D, 0.0D, 0.0D);
+            }
+        } else if (type == ParticleTypes.BUBBLE || type == ParticleTypes.FISHING) {
+            if (random.nextFloat() < LAVA_SMOKE) {
+                level.addParticle(ParticleTypes.SMOKE, x, y + 0.05D, z, 0.0D, 0.03D, 0.0D);
+            }
+        } else if (type == ParticleTypes.FALLING_WATER) {
+            level.addParticle(ParticleTypes.FALLING_LAVA, x, y, z, 0.0D, 0.0D, 0.0D);
+        } else if (type.getType() != FishingParticles.RING.get()) {
+            level.addParticle(type, x, y, z, dx, dy, dz);
+        }
+    }
+
+    /** What lava makes of a splash: a pop. */
+    private static SoundEvent lavaSound(SoundEvent sound) {
+        if (sound == SoundEvents.FISHING_BOBBER_SPLASH || sound == SoundEvents.GENERIC_SPLASH || sound == FishingSounds.LAND.get()
+                || sound == FishingSounds.LIFT.get() || sound == FishingSounds.THRASH.get()) {
+            return SoundEvents.LAVA_POP;
+        }
+        return sound;
+    }
+
+    /** Whether the first liquid at or under {@code at} (a few blocks down: a fish lifted out of it) is lava. */
+    private static boolean lavaUnder(net.minecraft.world.level.Level level, Vec3 at) {
+        BlockPos.MutableBlockPos pos = BlockPos.containing(at).mutable();
+        for (int i = 0; i < 4; i++, pos.move(0, -1, 0)) {
+            if (!level.getFluidState(pos).isEmpty()) {
+                return WaterSurface.lava(level, pos);
+            }
+        }
+        return false;
     }
 }

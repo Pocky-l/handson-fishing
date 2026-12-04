@@ -24,7 +24,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
-import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.rod.RetiredRods;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.Dyes;
 
@@ -57,8 +57,8 @@ public final class RodModels {
     public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
         Map<Identifier, ItemModel> items = event.getBakingResult().itemStackModels();
         int wrapped = wrap(items, FishingItems.ROD.getId());
-        for (RodMaterial material : RodMaterial.values()) {
-            wrapped += wrap(items, material.item());
+        for (Identifier rod : RetiredRods.rods().keySet()) {
+            wrapped += wrap(items, rod);
         }
         HandsOnFishing.LOGGER.debug("Rod models in place of {} item models", wrapped);
     }

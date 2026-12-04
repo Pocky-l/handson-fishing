@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.rod;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,7 +15,9 @@ import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Aquaculture's four rods and vanilla's: no longer crafted (their recipes are overridden by data), not offered in creative tabs or
@@ -38,6 +41,21 @@ public final class RetiredRods {
         return stacks;
     }
 
+    /** The retired rod items by id, each with the material it shows and is replaced by (they need not exist in this game). */
+    public static Map<Identifier, RodMaterial> rods() {
+        Map<Identifier, RodMaterial> rods = new LinkedHashMap<>();
+        for (RodMaterial material : RodMaterial.values()) {
+            rods.put(material.item(), material);
+        }
+        return rods;
+    }
+
+    /** The material of a retired rod item (vanilla's, Aquaculture's); null for any other item. */
+    @Nullable
+    public static RodMaterial material(Item item) {
+        return RodMaterial.of(item);
+    }
+
     /** Takes them out of every creative tab (vanilla's Tools, Aquaculture's own). */
     public static void hideFromTabs(BuildCreativeModeTabContentsEvent event) {
         for (ItemStack stack : stacks()) {
@@ -55,7 +73,7 @@ public final class RetiredRods {
         if (starcatcher != null) {
             return starcatcher;
         }
-        RodMaterial material = RodMaterial.of(stack.getItem());
+        RodMaterial material = material(stack.getItem());
         if (material == null) {
             return null;
         }
