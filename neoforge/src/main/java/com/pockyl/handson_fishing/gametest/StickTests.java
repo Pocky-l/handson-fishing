@@ -4,6 +4,7 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -11,7 +12,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -20,9 +25,12 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.VillagerTrade;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 
@@ -260,6 +268,32 @@ final class StickTests {
             check(helper, modified.get(2).is(FishingItems.ROD.get()) && RodData.material(modified.get(2)) == RodMaterial.DIAMOND,
                     "Aquaculture's diamond rod became our diamond blank");
         }
+        helper.succeed();
+    }
+
+    /** Vanilla's fisherman offers our wooden blank, enchanted, where its trade data says an enchanted fishing rod. */
+    static void retiredRodsInTrades(GameTestHelper helper) {
+        VillagerTrade trade = helper.getLevel().registryAccess().lookupOrThrow(Registries.VILLAGER_TRADE)
+                .getValue(id("minecraft", "fisherman/3/emerald_enchanted_fishing_rod"));
+        check(helper, trade != null, "vanilla's fisherman has the enchanted rod trade");
+        Villager villager = EntityType.VILLAGER.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5D, 1.0D, 1.5D));
+        villager.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        LootParams params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, at)
+                .withParameter(LootContextParams.THIS_ENTITY, villager)
+                .withParameter(LootContextParams.ADDITIONAL_COST_COMPONENT_ALLOWED, Unit.INSTANCE)
+                .create(LootContextParamSets.VILLAGER_TRADE);
+        // The trade drops a rod its enchanting left bare: draw until one is offered.
+        MerchantOffer offer = null;
+        for (int i = 0; i < 20 && offer == null; i++) {
+            offer = trade.getOffer(new LootContext.Builder(params).create(Optional.empty()));
+        }
+        check(helper, offer != null, "the trade offers something");
+        ItemStack sold = offer.getResult();
+        check(helper, sold.is(FishingItems.ROD.get()) && RodData.material(sold) == RodMaterial.WOODEN && sold.isEnchanted(),
+                "the fisherman sells our wooden blank, enchanted: " + sold.getComponents());
+        check(helper, offer.getItemCostA().item().is(BuiltInRegistries.ITEM.wrapAsHolder(Items.EMERALD)) && offer.getMaxUses() == 3,
+                "at vanilla's price: " + offer.getItemCostA());
         helper.succeed();
     }
 

@@ -52,6 +52,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void retiredRodsInTrades(GameTestHelper helper) {
+        StickTests.retiredRodsInTrades(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void sceneSlots(GameTestHelper helper) {
         StickTests.sceneSlots(helper);
     }

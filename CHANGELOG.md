@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lava fishing: with a lava-proof hook on the line the float rides lava as it rides water, and the fight is the same. Without one, a cast onto lava hisses and the line comes back. Nothing of the mod itself lives in lava: the fish come from mods that add lava fish.
 - Lava Fishing support: its obsidian, double obsidian, glowstone, quartz, soul sand and obsidian note hooks go on the rod and fish lava, each with its own stats and look. Its lava fish, junk and treasure come from lava and the Nether's lava, with weights of their own. Its two rods are retired: no recipe makes them, and one you have still works as before.
 - Starcatcher's amethyst hook goes on the rod and fishes lava: Starcatcher's lava fish of that place come to it.
+- A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
 
 ### Fixed
 - Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
