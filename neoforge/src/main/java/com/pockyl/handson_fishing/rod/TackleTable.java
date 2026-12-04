@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
@@ -110,6 +111,10 @@ public final class TackleTable {
         if (bobber.isEmpty()) {
             return Part.NONE;
         }
+        Part starcatcher = Starcatcher.bobberPart(bobber);
+        if (starcatcher != null) {
+            return starcatcher;
+        }
         return switch (FloatItem.kindOf(bobber)) {
             // Slim: every nibble shows, fish do not notice it; too light to cast far.
             case "quill" -> part(Stat.SENSITIVITY, 2, Stat.STEALTH, 1, Stat.CAST, -1);
@@ -150,7 +155,7 @@ public final class TackleTable {
             case "redstone" -> part(Stat.SENSITIVITY, 3);
             case "note" -> new Part(Map.of(), List.of(NOTE));
             case "nether_star" -> new Part(points(Stat.LUCK, 1), List.of(LAVA));
-            default -> Part.NONE;
+            default -> orNone(Starcatcher.hookPart(kind.name()));
         };
     }
 
@@ -165,6 +170,10 @@ public final class TackleTable {
         Identifier id = BuiltInRegistries.ITEM.getKey(bait.getItem());
         if (id == null) {
             return Part.NONE;
+        }
+        Part starcatcher = Starcatcher.baitPart(bait);
+        if (starcatcher != null) {
+            return starcatcher;
         }
         return switch (id.toString()) {
             // Every fish likes a worm, and a spider's eye.
@@ -231,6 +240,10 @@ public final class TackleTable {
         Identifier id = BuiltInRegistries.ITEM.getKey(reel.getItem());
         String path = id == null ? "" : id.getPath();
         return path.endsWith("_reel") ? path.substring(0, path.length() - "_reel".length()) : path;
+    }
+
+    private static Part orNone(@Nullable Part part) {
+        return part == null ? Part.NONE : part;
     }
 
     private static String feature(String name) {

@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
 import com.pockyl.handson_fishing.look.Ramp;
@@ -104,8 +105,9 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         ItemStack line = slots.getStackInSlot(RodTackle.LINE);
         ItemStack bobber = slots.getStackInSlot(RodTackle.BOBBER);
         return new RodParts(RodMaterial.WOODEN, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
-                bait.isEmpty() ? null : bait.getItem(), lineColorOf(line), color(bobber, DyeRamps.AQUACULTURE_BOBBER), DyeRamps.FLOAT_BODY,
-                DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
+                bait.isEmpty() ? null : bait.getItem(), lineColorOf(line),
+                color(bobber, Starcatcher.floatColor(bobber, DyeRamps.AQUACULTURE_BOBBER)),
+                DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
     }
 
     /** These parts on a rod of {@code material} with {@code reel}; {@code full}: a retired rod, line and float always shown. */

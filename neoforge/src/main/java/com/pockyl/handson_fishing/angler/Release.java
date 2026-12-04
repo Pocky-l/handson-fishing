@@ -1,7 +1,6 @@
 package com.pockyl.handson_fishing.angler;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -20,9 +20,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 
@@ -63,13 +65,21 @@ public final class Release {
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer angler)) {
             return;
         }
-        BlockPos at = hit.getBlockPos();
-        Entity swimmer = type.get().spawn(server, at, EntitySpawnReason.BUCKET);
+        Entity swimmer = type.get().create(server, EntitySpawnReason.BUCKET);
         if (swimmer == null) {
             return;
         }
+        // Dressed, placed and readied before it joins the world, as a fish swimming in is: a stand-in of Starcatcher's would
+        // otherwise pick a fish of its own on its first tick.
+        Starcatcher.dress(swimmer, fish.getItem());
         Vec3 place = hit.getLocation().subtract(0.0D, 0.3D, 0.0D);
         swimmer.snapTo(place.x, place.y, place.z, player.getYRot(), 0.0F);
+        if (swimmer instanceof Mob mob) {
+            EventHooks.finalizeMobSpawn(mob, server, server.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.BUCKET, null);
+        }
+        if (!server.addFreshEntity(swimmer)) {
+            return;
+        }
         LiveFish.markLetGo(swimmer);
         int stars = Catches.stars(fish);
         boolean again = Catches.again(fish);

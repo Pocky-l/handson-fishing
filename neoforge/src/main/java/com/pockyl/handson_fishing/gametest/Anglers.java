@@ -19,7 +19,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
+import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -27,6 +29,9 @@ import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.util.AbstractSet;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.UUID;
 
 /**
@@ -101,10 +106,32 @@ final class Anglers {
         ServerPlayer joining = new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        // NeoForge refuses a payload on a channel the connection never agreed on, and other mods (Starcatcher's libraries) send
+        // theirs at login: the test player takes other mods' payloads, while ours stay unsent, as to a client without the mod.
+        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new OtherModsChannels());
         level.getServer().getPlayerList().placeNewPlayer(connection, joining,
                 net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
         joining.teleportTo(level, bank.x, bank.y, bank.z, java.util.Set.of(), 0.0F, 30.0F, true);
         return joining;
+    }
+
+    /** Every channel but ours and NeoForge's own (its config sync on 26.x wants a player who logged in through the real steps). */
+    private static final class OtherModsChannels extends AbstractSet<Identifier> {
+        @Override
+        public boolean contains(Object id) {
+            return id instanceof Identifier location && !location.getNamespace().equals(HandsOnFishing.MOD_ID)
+                    && !location.getNamespace().equals("neoforge");
+        }
+
+        @Override
+        public Iterator<Identifier> iterator() {
+            return Collections.emptyIterator();
+        }
+
+        @Override
+        public int size() {
+            return 0;
+        }
     }
 
     /** Our rod of {@code material} with a line, a float when {@code floats}, and a reel when {@code reel}. */

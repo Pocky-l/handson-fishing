@@ -38,6 +38,8 @@ public final class FishingGameTests {
             SpoonTests.class, StartTests.class);
     /** The tests that need Aquaculture, registered only when it is installed ({@code runGameTestServerAqua}). */
     private static final List<Class<?>> AQUACULTURE = List.of(AquacultureTests.class, FilletTests.class);
+    /** The tests that need Starcatcher, registered only when it is installed ({@code runGameTestServerStarcatcher}). */
+    private static final List<Class<?>> STARCATCHER = List.of(StarcatcherTests.class);
     /** Blocks kept clear round each test's structure: a cast flies far, and must not come down in another test. */
     private static final int PADDING = 12;
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,
@@ -59,6 +61,9 @@ public final class FishingGameTests {
         List<Class<?>> holders = new ArrayList<>(CLASSES);
         if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
             holders.addAll(AQUACULTURE);
+        }
+        if (com.pockyl.handson_fishing.compat.Starcatcher.loaded()) {
+            holders.addAll(STARCATCHER);
         }
         for (Class<?> holder : holders) {
             for (Method method : holder.getDeclaredMethods()) {
