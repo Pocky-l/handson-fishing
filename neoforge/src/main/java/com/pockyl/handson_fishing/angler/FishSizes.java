@@ -51,4 +51,17 @@ public final class FishSizes {
         }
         return held.scale();
     }
+
+    /** Drops the sizes no bobber spoke of lately and the held ones past their time: landed fish are never asked for again. */
+    public static void prune(long gameTime) {
+        SIZES.values().removeIf(size -> gameTime - size.at() > 5L || size.at() > gameTime);
+        long now = System.nanoTime();
+        HELD.values().removeIf(held -> now > held.untilNanos());
+    }
+
+    /** A new world or level: its entity ids mean other fish. */
+    public static void clear() {
+        SIZES.clear();
+        HELD.clear();
+    }
 }

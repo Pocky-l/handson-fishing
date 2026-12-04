@@ -4,6 +4,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -82,6 +83,27 @@ public final class AnglerLink {
     /** A client left its world: none of its tackles is out any more. */
     public static void clearClient() {
         CLIENT.clear();
+    }
+
+    /**
+     * Forgets the client's tackles that are gone or in another level than {@code level}: a level left by a dimension change
+     * drops its entities without removing them, and a tackle kept here would keep that level in memory.
+     */
+    public static void pruneClient(Level level) {
+        if (!CLIENT.isEmpty()) {
+            CLIENT.values().removeIf(tackle -> tackle.isRemoved() || tackle.level() != level);
+        }
+    }
+
+    /** The server stopped: no tackle of it is out any more, and none may keep its levels in memory. */
+    public static void clearServer() {
+        SERVER.clear();
+    }
+
+    /** {@code level} is unloaded: its tackles are gone with it. */
+    public static void forgetLevel(Level level) {
+        SERVER.values().removeIf(tackle -> tackle.level() == level);
+        CLIENT.values().removeIf(tackle -> tackle.level() == level);
     }
 
     /**
