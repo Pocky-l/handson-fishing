@@ -2,11 +2,11 @@ package com.pockyl.handson_fishing.gametest;
 
 import com.pockyl.handson_fishing.rod.RodTackle;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -190,7 +190,7 @@ public final class SpoonTests {
         onPole.discard();
         // A quill float is sensitive; a spoon on the same rod leaves the float's points out.
         ItemStack quilled = Anglers.rod(RodMaterial.WOODEN, true, false);
-        RodTackle.of(quilled).setStackInSlot(RodSlots.BOBBER, FishingItems.QUILL_FLOAT.get().getDefaultInstance());
+        RodTackle.slots(quilled).setStackInSlot(RodSlots.BOBBER, FishingItems.QUILL_FLOAT.get().getDefaultInstance());
         int withFloat = TackleStats.of(quilled).get(Stat.SENSITIVITY);
         RodData.setLure(quilled, spoon.copy());
         int withSpoon = TackleStats.of(quilled).get(Stat.SENSITIVITY);

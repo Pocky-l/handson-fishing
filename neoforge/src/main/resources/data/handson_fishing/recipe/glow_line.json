@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
-    "aquaculture:fishing_line",
+    "#handson_fishing:glow_line_bases",
     "minecraft:glow_ink_sac"
   ],
   "result": {

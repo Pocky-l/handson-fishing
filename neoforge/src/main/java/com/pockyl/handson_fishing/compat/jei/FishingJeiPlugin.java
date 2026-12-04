@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.compat.jei;
 
-import com.teammetallurgy.aquaculture.init.AquaItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -11,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.rod.RetiredRods;
 
 /**
@@ -29,8 +29,10 @@ public final class FishingJeiPlugin implements IModPlugin {
     /** Aquaculture's fillet recipes show its fixed amounts: the fillet says that a bigger fish gives more. */
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addIngredientInfo(new ItemStack(AquaItems.FISH_FILLET.get()), VanillaTypes.ITEM_STACK,
-                Component.translatable("jei." + HandsOnFishing.MOD_ID + ".fillets"));
+        ItemStack fillet = Aquaculture.fillet(1);
+        if (!fillet.isEmpty()) {
+            registration.addIngredientInfo(fillet, VanillaTypes.ITEM_STACK, Component.translatable("jei." + HandsOnFishing.MOD_ID + ".fillets"));
+        }
     }
 
     @Override

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:string",
+    "handson_fishing:silk_line",
+    "handson_fishing:braided_line",
+    "handson_fishing:glow_line",
+    {
+      "id": "#aquaculture:fishing_line",
+      "required": false
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -72,6 +73,9 @@ public final class Release {
         LiveFish.markLetGo(swimmer);
         int stars = Catches.stars(fish);
         boolean again = Catches.again(fish);
+        // Read before the stack is used up: a weighed fish is a stack of one, empty (air) after the shrink.
+        Item kind = fish.getItem();
+        double weight = Catches.weight(fish);
         if (!player.getAbilities().instabuild) {
             fish.shrink(1);
         }
@@ -80,7 +84,7 @@ public final class Release {
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.FISH_SWIM, SoundSource.PLAYERS, 0.6F, 1.0F);
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.25F, 1.4F);
         if (stars >= STARS_FOR_XP && !again) {
-            int xp = AnglerProgress.of(angler).release(fish.getItem(), stars, Catches.weight(fish), angler.level().getGameTime());
+            int xp = AnglerProgress.of(angler).release(kind, stars, weight, angler.level().getGameTime());
             angler.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", swimmer.getName(), xp)
                     .withStyle(ChatFormatting.AQUA));
             AnglerNetwork.sync(angler);

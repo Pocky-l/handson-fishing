@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,13 +21,13 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
+import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 import com.pockyl.handson_fishing.tackle.WaterSurface;
@@ -156,7 +156,7 @@ public final class WaterCues {
                 ring(tackle, 6, 0.1D, 0.02D, ParticleTypes.BUBBLE);
                 sound(at, SoundEvents.FISHING_BOBBER_SPLASH, 0.25F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
                 sound(at, FishingSounds.TAKE.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
-                SoundEvent note = CatchRoll.hook(tackle.rod()).getCatchSound();
+                SoundEvent note = CatchRoll.hook(tackle.rod()).catchSound();
                 if (note != null) {
                     // Aquaculture's note hook rings at the take.
                     sound(at, note, 1.0F, 1.0F);

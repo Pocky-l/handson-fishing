@@ -3,11 +3,13 @@ package com.pockyl.handson_fishing.gametest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.LevelGates;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 
 import java.util.List;
 
@@ -30,7 +32,7 @@ public final class ExperienceTests {
     public static void tenthCarpPaysATenth(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
         AnglerProgress progress = AnglerProgress.of(player);
-        Item carp = Anglers.item("aquaculture", "carp");
+        Item carp = Anglers.kind("carp", Items.SALMON);
         int base = AnglerProgress.baseXp(4, 5);
         AnglerProgress.Landed first = progress.add(carp, 30.0D, 4, 5, 0.0D, true, 0L);
         check(helper, first.xp() == base + AnglerProgress.NEW_KIND_XP + AnglerProgress.NEW_PLACE_XP && first.newPlace(),
@@ -51,9 +53,11 @@ public final class ExperienceTests {
         helper.succeed();
     }
 
-    /** Experience past a mark waits at the gate: the level rises only when the journal has the kinds it wants. */
-    @GameTest(template = "pool", timeoutTicks = 20)
-    public static void experienceWaitsAtGate(GameTestHelper helper) {
+    /**
+     * Experience past a mark waits at the gate: the level rises only when the journal has the kinds it wants. Aquaculture's pack
+     * (registered only with it, {@link AquacultureTests}): vanilla's four kinds want none until level 4.
+     */
+    static void experienceWaitsAtGate(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
         AnglerProgress progress = AnglerProgress.of(player);
         List<Item> kinds = FishGuide.kinds();
@@ -73,7 +77,7 @@ public final class ExperienceTests {
         helper.succeed();
     }
 
-    /** A pack without Aquaculture's jungle fish can still reach the top level; with them, the jungle is wanted. */
+    /** A pack without jungle fish (vanilla's alone too) can still reach the top level; with Aquaculture's, the jungle is wanted. */
     @GameTest(template = "pool", timeoutTicks = 20)
     public static void packWithoutJungleReachesTop(GameTestHelper helper) {
         Player player = Anglers.onBank(helper, false);
@@ -91,6 +95,11 @@ public final class ExperienceTests {
             check(helper, needs.isEmpty(), "level " + level + " without the jungle wants " + needs);
         }
         List<LevelGates.Need> top = LevelGates.missing(progress, AnglerProgress.MAX_LEVEL, all);
+        if (!Aquaculture.loaded()) {
+            check(helper, top.isEmpty(), "vanilla's fish alone reach the top: " + top);
+            helper.succeed();
+            return;
+        }
         check(helper, top.size() == 1 && top.get(0).what().equals("habitats") && top.get(0).habitats().equals(List.of(FishGuide.Habitat.JUNGLE)),
                 "with the jungle fish in the pack the jungle is wanted: " + top);
         helper.succeed();
