@@ -19,12 +19,12 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishGuide;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The fish: a grid of every kind, those living where the angler stands first (marked), then by the level they bite from; a kind
@@ -193,7 +193,8 @@ final class FishSpreads {
             where.append(Component.literal(" ")).append(Component.translatable(JOURNAL + "here.short").withStyle(style -> style.withColor(Ink.WATER & 0xFFFFFF)));
         }
         y = fact(canvas, new ItemStack(habitat.icon()), Component.translatable(JOURNAL + "where"), where, y);
-        y = fact(canvas, rodIcon(strength), Component.translatable(JOURNAL + "rod"), Component.translatable(JOURNAL + "rod." + strength), y);
+        y = fact(canvas, rodIcon(strength), Component.translatable(JOURNAL + "rod"), Component.translatable(JOURNAL + "rod." + strength
+                + (strength >= 5 && !Aquaculture.loaded() ? "_alone" : "")), y);
         y = fact(canvas, new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable(JOURNAL + "angler"),
                 from <= 1 ? Component.translatable(JOURNAL + "level.any") : Component.translatable(JOURNAL + "level.from", from), y);
         fact(canvas, tipIcon(tip), Component.translatable(JOURNAL + "tip"), Component.translatable(JOURNAL + "tip." + tip), y);
@@ -232,7 +233,7 @@ final class FishSpreads {
     }
 
     static String pounds(double weight) {
-        return String.format(Locale.ROOT, weight >= 100.0D ? "%.0f" : "%.1f", weight);
+        return Catches.pounds(weight);
     }
 
     private static ItemStack rodIcon(int strength) {
@@ -251,7 +252,7 @@ final class FishSpreads {
         return switch (tip) {
             case "small" -> new ItemStack(FishingItems.QUILL_FLOAT.get());
             case "big" -> new ItemStack(FishingItems.BRAIDED_LINE.get());
-            default -> GuideSpreads.item("aquaculture", "worm");
+            default -> GuideSpreads.item("aquaculture", "worm", Items.SPIDER_EYE);
         };
     }
 }

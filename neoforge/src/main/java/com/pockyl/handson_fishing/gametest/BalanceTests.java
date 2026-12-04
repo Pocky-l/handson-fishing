@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -11,14 +10,15 @@ import net.minecraft.world.item.Items;
 
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishGuide;
-import com.pockyl.handson_fishing.tackle.CatchRoll;
-import com.pockyl.handson_fishing.tackle.FishFight;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.TackleStats;
 import com.pockyl.handson_fishing.station.RodSlots;
+import com.pockyl.handson_fishing.tackle.CatchRoll;
+import com.pockyl.handson_fishing.tackle.FishFight;
 
 /** The tackle's stats: summed from the parts as the table gives them, and what they do in the bite and the fight. */
 final class BalanceTests {
@@ -28,7 +28,7 @@ final class BalanceTests {
     /** A plain wooden rod is neutral but its blank's comfort; each part moves the stats it names, a pole has no drag of its own. */
     static void statsFromParts(GameTestHelper helper) {
         ItemStack rod = rod(RodMaterial.WOODEN, FishingItems.WOODEN_REEL.get());
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, new ItemStack(item("aquaculture", "fishing_line")));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.LINE, new ItemStack(Items.STRING));
         TackleStats plain = TackleStats.of(rod);
         check(helper, plain.strength() == 2 && plain.get(Stat.COMFORT) == Stat.NEUTRAL && plain.get(Stat.DRAG) == Stat.NEUTRAL
                 && plain.get(Stat.CAST) == Stat.NEUTRAL && plain.luck() == 0 && plain.hasReel(), "a plain wooden rod");
@@ -53,7 +53,7 @@ final class BalanceTests {
                 "a pole: light, holds less, no drag");
 
         ItemStack best = rod(RodMaterial.NEPTUNIUM, FishingItems.NEPTUNIUM_REEL.get());
-        AquaFishingRodItem.getHandler(best).setStackInSlot(RodSlots.LINE, new ItemStack(FishingItems.BRAIDED_LINE.get()));
+        RodTackle.slots(best).setStackInSlot(RodSlots.LINE, new ItemStack(FishingItems.BRAIDED_LINE.get()));
         TackleStats strong = TackleStats.of(best);
         check(helper, strong.strength() == Stat.MAX && strong.holdsUpTo() == CatchRoll.MONSTER, "the strongest rod holds any fish, monsters too");
 
@@ -134,7 +134,7 @@ final class BalanceTests {
         check(helper, soft > 0 && hard > soft, "a comfortable rod's line eases sooner: " + soft + " against " + hard);
 
         ItemStack rod = rod(RodMaterial.WOODEN, FishingItems.WOODEN_REEL.get());
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.PUFFER_FLOAT.get()));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.PUFFER_FLOAT.get()));
         TackleStats puffer = TackleStats.of(rod);
         check(helper, puffer.get(Stat.TROPHY) == 1 && puffer.trophy(0.5D) > 0.6D && puffer.trophy(0.0D) == 0.0D && puffer.trophy(1.0D) == 1.0D,
                 "a puffer float leans the weight toward the heavy end");

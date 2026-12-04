@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -23,15 +22,17 @@ import com.pockyl.handson_fishing.angler.Fillets;
 
 import static com.pockyl.handson_fishing.gametest.FightTests.check;
 
-/** Fillets by size: a bigger fish gives more, a giant is cut a stack at a time down to its bones, a fish without weight as before. */
-@GameTestHolder(HandsOnFishing.MOD_ID)
+/**
+ * Fillets by size: a bigger fish gives more, a giant is cut a stack at a time down to its bones, a fish without weight as before.
+ * Aquaculture's fillets: registered only with it ({@link AquacultureTests}).
+ */
 @PrefixGameTestTemplate(false)
 public final class FilletTests {
     private FilletTests() {
     }
 
     /** A weighed fish gives its kind's fillets times its size to the 1.5: a heavy Atlantic cod about three times a light one. */
-    @GameTest(template = "pool", timeoutTicks = 20)
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 20)
     public static void filletsBySize(GameTestHelper helper) {
         Item cod = Anglers.item("aquaculture", "atlantic_cod");
         int light = cut(helper, weighed(cod, Catches.minWeight(cod), false));
@@ -45,7 +46,7 @@ public final class FilletTests {
     }
 
     /** A fish without weight gives Aquaculture's own amount. */
-    @GameTest(template = "pool", timeoutTicks = 20)
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 20)
     public static void weightlessFishUnchanged(GameTestHelper helper) {
         int fillets = cut(helper, new ItemStack(Items.COD));
         check(helper, fillets == AquacultureAPI.FISH_DATA.getFilletAmount(Items.COD), "a plain cod gives Aquaculture's " + fillets);
@@ -53,7 +54,7 @@ public final class FilletTests {
     }
 
     /** A giant is cut a stack at a time, its rest back in the grid named "Cut" and lighter each time, down to its bones. */
-    @GameTest(template = "pool", timeoutTicks = 20)
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 20)
     public static void giantCutInParts(GameTestHelper helper) {
         Item cod = Anglers.item("aquaculture", "atlantic_cod");
         ItemStack giant = weighed(cod, Catches.weightAt(cod, 8.0D), true);

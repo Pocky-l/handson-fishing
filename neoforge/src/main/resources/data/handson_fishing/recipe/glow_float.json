@@ -3,7 +3,7 @@
   "category": "equipment",
   "ingredients": [
     {
-      "item": "aquaculture:bobber"
+      "tag": "handson_fishing:glow_float_bases"
     },
     {
       "item": "minecraft:glow_ink_sac"

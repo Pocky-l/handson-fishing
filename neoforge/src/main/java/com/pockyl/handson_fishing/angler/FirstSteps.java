@@ -1,12 +1,14 @@
 package com.pockyl.handson_fishing.angler;
 
-import com.teammetallurgy.aquaculture.init.AquaItems;
-import com.pockyl.handson_fishing.HandsOnFishing;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraft.world.item.ItemStack;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 
 /**
  * The journal's first goals that no catch counts, marked on the angler once: the first cast of a rod built by hand, and the
@@ -30,7 +32,8 @@ public final class FirstSteps {
 
     /** Fillets taken out of a crafting grid: a fish was cut. */
     public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
-        if (event.getCrafting().is(AquaItems.FISH_FILLET.get())) {
+        ItemStack fillet = Aquaculture.fillet(1);
+        if (!fillet.isEmpty() && event.getCrafting().is(fillet.getItem())) {
             mark(event.getEntity(), FILLET);
         }
     }

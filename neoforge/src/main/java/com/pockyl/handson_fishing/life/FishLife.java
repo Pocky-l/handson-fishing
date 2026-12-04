@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.life;
 
-import com.teammetallurgy.aquaculture.entity.ai.goal.FollowTypeSchoolLeaderGoal;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -17,6 +16,7 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.SwimmerPanicGoal;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -62,7 +62,7 @@ public final class FishLife {
             if (schooling.isFollower()) {
                 schooling.stopFollowing();
             }
-            remove(fish, goal -> goal instanceof FollowFlockLeaderGoal || goal instanceof FollowTypeSchoolLeaderGoal);
+            remove(fish, goal -> goal instanceof FollowFlockLeaderGoal || Aquaculture.isSchoolGoal(goal));
         }
         if (!schools) {
             remove(fish, goal -> goal instanceof RandomSwimmingGoal);

@@ -1,25 +1,25 @@
 package com.pockyl.handson_fishing.station;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import com.pockyl.diegesis.api.state.SlotStorage;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.SpoonItem;
 
 /**
- * The rod's own slots as the held scene works them: the reel and the lure (kept by us on the stack) and Aquaculture's four (hook,
- * bait, line, bobber, in its item handler, the same its tackle box fills). What goes on needs what it goes on: a line a reel, a
- * hook or a bobber a line, bait a hook, a lure a line on a reel.
+ * The rod's own slots as the held scene works them: the reel and the lure (kept on the stack, {@link RodData}) and the four of
+ * its tackle (hook, bait, line, bobber, {@link RodTackle}). What goes on needs what it goes on: a hook or a bobber a line, bait a
+ * hook, a lure a line on a reel.
  */
 public final class RodSlots {
-    /** Aquaculture's slots in its handler. */
-    public static final int HOOK = 0;
-    public static final int BAIT = 1;
-    public static final int LINE = 2;
-    public static final int BOBBER = 3;
+    /** The tackle slots ({@link RodTackle}). */
+    public static final int HOOK = RodTackle.HOOK;
+    public static final int BAIT = RodTackle.BAIT;
+    public static final int LINE = RodTackle.LINE;
+    public static final int BOBBER = RodTackle.BOBBER;
 
     private RodSlots() {
     }
@@ -92,7 +92,7 @@ public final class RodSlots {
         return RodData.reelKind(rod) != null && RodData.hasLine(rod);
     }
 
-    /** Aquaculture's hook, bait, line and bobber slots. */
+    /** The hook, bait, line and bobber slots. */
     public static SlotStorage tackle(ItemStack rod) {
         return new SlotStorage() {
             @Override
@@ -121,7 +121,7 @@ public final class RodSlots {
             }
 
             private ItemStackHandler handler() {
-                return AquaFishingRodItem.getHandler(rod);
+                return RodTackle.slots(rod);
             }
         };
     }
@@ -131,7 +131,7 @@ public final class RodSlots {
      * hook and bobber on the line, bait on the hook; none of the three while a lure takes the line's end.
      */
     public static boolean carrierOn(ItemStack rod, int index) {
-        ItemStackHandler tackle = AquaFishingRodItem.getHandler(rod);
+        ItemStackHandler tackle = RodTackle.slots(rod);
         if (index != LINE && RodData.hasLure(rod)) {
             return false;
         }

@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.client;
 
-import com.teammetallurgy.aquaculture.entity.FishMountEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.network.chat.Component;
@@ -19,8 +18,9 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Fillets;
 import com.pockyl.handson_fishing.angler.FishSizes;
-import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -65,8 +65,11 @@ public final class FishLook {
             scale = FishSizes.of(fish.getId(), fish.level().getGameTime());
         } else if (entity instanceof ItemEntity item) {
             scale = itemScale(item.getItem(), ItemDisplayContext.GROUND);
-        } else if (entity instanceof FishMountEntity mount) {
-            scale = mountScale(mount);
+        } else {
+            ItemStack mounted = Aquaculture.mountedFish(entity);
+            if (mounted != null) {
+                scale = mountScale(mounted);
+            }
         }
         if (scale <= 1.0F) {
             return false;
@@ -84,8 +87,8 @@ public final class FishLook {
     }
 
     /** The scale a fish on Aquaculture's mount is drawn at: its item's weight, as in an item frame. */
-    public static float mountScale(FishMountEntity mount) {
-        return itemScale(mount.getDisplayedItem(), ItemDisplayContext.FIXED);
+    public static float mountScale(ItemStack mounted) {
+        return itemScale(mounted, ItemDisplayContext.FIXED);
     }
 
     /** The scale a stack is drawn at in this place: its weight's, slots and the GUI left as they are. */
@@ -115,11 +118,17 @@ public final class FishLook {
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         }
         event.getToolTip().add(Math.min(1, event.getToolTip().size()), line);
+        // Aquaculture shows a fish's weight itself; alone, the mod says it.
+        double weight = Catches.weight(stack);
+        if (!Aquaculture.loaded() && weight > 0.0D) {
+            event.getToolTip().add(Math.min(2, event.getToolTip().size()), Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".weight",
+                    Catches.pounds(weight)).withStyle(ChatFormatting.GRAY));
+        }
         // What the knife gives for it, as plainly as its size: a big fish is paid by its size.
         int fillets = Fillets.left(stack, false);
         if (fillets > 0) {
             String key = Fillets.isCut(stack) ? "fillets_left" : "fillets";
-            event.getToolTip().add(Math.min(2, event.getToolTip().size()),
+            event.getToolTip().add(Math.min(3, event.getToolTip().size()),
                     Component.translatable("tooltip." + HandsOnFishing.MOD_ID + "." + key, fillets).withStyle(ChatFormatting.GRAY));
         }
     }

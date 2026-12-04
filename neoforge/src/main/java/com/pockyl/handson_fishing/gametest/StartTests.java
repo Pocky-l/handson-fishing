@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -23,8 +22,10 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -46,24 +47,25 @@ public final class StartTests {
     }
 
     /**
-     * The blank, the wooden reel, the fishing line and the cork float are crafted from wood and string alone, the journal from a
-     * book and string; a rod rigged with them casts.
+     * The blank, the wooden reel and the cork float are crafted from wood and string alone, the journal from a book and string;
+     * string itself is the line (with Aquaculture its line too); a rod rigged with them casts.
      */
     @GameTest(template = "pool", timeoutTicks = 40)
     public static void woodAndStringRod(GameTestHelper helper) {
-        Item line = Anglers.item("aquaculture", "fishing_line");
         woodAndString(helper, "handson_fishing:rod", FishingItems.ROD.get(), false);
         woodAndString(helper, "minecraft:fishing_rod", FishingItems.ROD.get(), false);
         woodAndString(helper, "handson_fishing:wooden_reel", FishingItems.WOODEN_REEL.get(), false);
-        woodAndString(helper, "aquaculture:fishing_line", line, false);
+        if (Aquaculture.loaded()) {
+            woodAndString(helper, "aquaculture:fishing_line", Anglers.item("aquaculture", "fishing_line"), false);
+        }
         woodAndString(helper, "handson_fishing:cork_float", FishingItems.CORK_FLOAT.get(), false);
         woodAndString(helper, "handson_fishing:angler_journal", FishingItems.JOURNAL.get(), true);
         Anglers.pour(helper);
         Player player = Anglers.onBank(helper, false);
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.LINE, new ItemStack(line));
-        AquaFishingRodItem.getHandler(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.LINE, new ItemStack(Items.STRING));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(FishingItems.CORK_FLOAT.get()));
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         InteractionResultHolder<ItemStack> cast = rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         TackleEntity tackle = AnglerLink.of(player);

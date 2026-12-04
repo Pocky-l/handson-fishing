@@ -21,8 +21,9 @@ public final class RodAssets {
     /** A line tied to the tip, shown see-through in the rod's scene where a line goes on a rod without a reel. */
     static final ResourceLocation KNOT = HandsOnFishing.id("item/rod/line/knot");
     static final ResourceLocation DISPLAY = HandsOnFishing.id("item/rod/display");
-    /** Aquaculture's hooks, by {@code Hook.getName()}. */
-    public static final List<String> HOOKS = List.of("iron", "gold", "diamond", "light", "heavy", "double", "redstone", "note", "nether_star");
+    /** The hooks drawn, by {@link com.pockyl.handson_fishing.rod.HookKind#name}: ours (bone; iron and gold share Aquaculture's), then Aquaculture's. */
+    public static final List<String> HOOKS = List.of("bone", "iron", "gold", "diamond", "light", "heavy", "double", "redstone", "note",
+            "nether_star");
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",
             "golden", "prismarine", "neptunium");

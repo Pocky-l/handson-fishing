@@ -35,13 +35,13 @@ final class AnglerTests {
     static void catchStarsAndSize(GameTestHelper helper) {
         check(helper, Catches.stars(0.2D, false) == 1 && Catches.stars(0.5D, false) == 2 && Catches.stars(0.7D, false) == 3
                 && Catches.stars(0.95D, false) == 4 && Catches.stars(1.6D, true) == 5, "stars by share");
-        Item tuna = item("aquaculture", "tuna");
-        double max = Catches.maxWeight(tuna);
-        float small = Catches.scale(tuna, Catches.minWeight(tuna));
-        float big = Catches.scale(tuna, max);
-        float giant = Catches.scale(tuna, max * 2.0D);
+        Item cod = Items.COD;
+        double max = Catches.maxWeight(cod);
+        float small = Catches.scale(cod, Catches.minWeight(cod));
+        float big = Catches.scale(cod, max);
+        float giant = Catches.scale(cod, max * 2.0D);
         check(helper, small < 1.0F && big > 1.0F && giant > big, "sizes by weight: " + small + " " + big + " " + giant);
-        ItemStack fish = new ItemStack(tuna);
+        ItemStack fish = new ItemStack(cod);
         Catches.write(fish, max * 1.5D, 1.5D, true);
         check(helper, Catches.stars(fish) == 5 && Catches.giant(fish) && Catches.weight(fish) > max && Catches.scale(fish) > big,
                 "a giant's stack carries its weight and stars");
@@ -84,7 +84,7 @@ final class AnglerTests {
         helper.succeed();
     }
 
-    /** A tuna never comes to a beginner's bait; to an old hand it does. */
+    /** A tuna (Aquaculture's; registered only with it) never comes to a beginner's bait; to an old hand it does. */
     static void bigFishKeepAway(GameTestHelper helper) {
         Anglers.Out beginner = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, false);
         Anglers.Out master = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, false);

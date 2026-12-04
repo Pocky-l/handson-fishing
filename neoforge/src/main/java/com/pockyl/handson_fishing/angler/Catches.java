@@ -1,18 +1,19 @@
 package com.pockyl.handson_fishing.angler;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.init.AquaDataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import com.pockyl.handson_fishing.registry.FishingComponents;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.port.StackData;
 
+import java.util.Locale;
+
 /**
- * What a landed fish carries: its weight in Aquaculture's own component (its tooltip and fish mounts read it), and our stars and
+ * What a landed fish carries: its weight (our component, and Aquaculture's too when it is installed: its tooltip and fish mounts read it), and our stars and
  * giant mark. Stars are how rare the fish is for its kind, by its weight against the kind's largest: one for an ordinary fish,
  * four for one near the top, five for a giant (heavier than the kind ever grows). The size it is drawn at in the world follows its
  * weight.
@@ -52,13 +53,13 @@ public final class Catches {
             own.putBoolean(GIANT, true);
         }
         StackData.editRoot(fish, tag -> tag.put(KEY, own));
-        // Our stars say it now: Aquaculture's "Large" and "Massive" in front of the name would say it twice.
-        fish.remove(AquaDataComponents.FISH_SIZE.get());
     }
 
-    /** Sets the fish's weight in Aquaculture's component, to the hundredth of a pound. */
+    /** Sets the fish's weight, to the hundredth of a pound: ours, and Aquaculture's when it is installed. */
     public static void setWeight(ItemStack fish, double weight) {
-        fish.set(AquaDataComponents.FISH_WEIGHT.get(), (float) (Math.round(weight * 100.0D) / 100.0D));
+        float rounded = (float) (Math.round(weight * 100.0D) / 100.0D);
+        fish.set(FishingComponents.FISH_WEIGHT.get(), rounded);
+        Aquaculture.setFishWeight(fish, rounded);
     }
 
     /** Marks a landed fish as one let go before. */
@@ -87,10 +88,30 @@ public final class Catches {
         return own != null && own.getBoolean(KILLED);
     }
 
+    /** A weight as the player reads it: whole pounds from 100 up, else one decimal. */
+    public static String pounds(double weight) {
+        return String.format(Locale.ROOT, weight >= 100.0D ? "%.0f" : "%.1f", weight);
+    }
+
     /** The fish's weight in pounds; below 0 when it was not weighed. */
     public static double weight(ItemStack fish) {
-        Float weight = fish.get(AquaDataComponents.FISH_WEIGHT.get());
-        return weight == null ? -1.0D : weight;
+        Float weight = fish.get(FishingComponents.FISH_WEIGHT.get());
+        // A fish weighed by Aquaculture alone, or landed before the mod kept its own: Aquaculture's weight.
+        return weight != null ? weight : Aquaculture.fishWeight(fish);
+    }
+
+    /**
+     * A fish weighed only in Aquaculture's component (landed before the mod kept its own) gets ours too, while Aquaculture is
+     * installed: a world that loses Aquaculture later keeps the weight. Aquaculture's stays for its tooltip and mounts.
+     */
+    public static void moveOldWeight(ItemStack fish) {
+        if (fish.isEmpty() || fish.has(FishingComponents.FISH_WEIGHT.get())) {
+            return;
+        }
+        double old = Aquaculture.fishWeight(fish);
+        if (old >= 0.0D) {
+            fish.set(FishingComponents.FISH_WEIGHT.get(), (float) old);
+        }
     }
 
     /** Its stars, 0 for a fish without ours. */
@@ -104,24 +125,20 @@ public final class Catches {
         return own != null && own.getBoolean(GIANT);
     }
 
-    /** The lightest a fish of this kind is; 0 for what is no fish. */
+    /** The lightest a fish of this kind is ({@link FishTraits}); 0 for what is no fish. */
     public static double minWeight(Item kind) {
-        if (AquacultureAPI.FISH_DATA.hasWeight(kind)) {
-            return AquacultureAPI.FISH_DATA.getMinWeight(kind, 0.1D);
-        }
-        return isFish(kind) ? 0.1D : 0.0D;
+        FishTraits.Weights weights = FishTraits.of(kind);
+        return weights == null ? 0.0D : weights.min();
     }
 
     /** The heaviest a fish of this kind grows (a giant goes past it); 0 for what is no fish. */
     public static double maxWeight(Item kind) {
-        if (AquacultureAPI.FISH_DATA.hasWeight(kind)) {
-            return AquacultureAPI.FISH_DATA.getMaxWeight(kind, 100.0D);
-        }
-        return isFish(kind) ? 100.0D : 0.0D;
+        FishTraits.Weights weights = FishTraits.of(kind);
+        return weights == null ? 0.0D : weights.max();
     }
 
     public static boolean isFish(Item kind) {
-        return new ItemStack(kind).is(ItemTags.FISHES) || AquacultureAPI.FISH_DATA.hasWeight(kind);
+        return FishTraits.of(kind) != null;
     }
 
     /**

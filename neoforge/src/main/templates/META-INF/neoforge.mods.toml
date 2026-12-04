@@ -40,7 +40,7 @@ enumExtensions="META-INF/enumextensions.json"
 
 [[dependencies.${mod_id}]]
     modId="aquaculture"
-    type="required"
+    type="optional"
     versionRange="${aquaculture_version_range}"
     ordering="AFTER"
     side="BOTH"

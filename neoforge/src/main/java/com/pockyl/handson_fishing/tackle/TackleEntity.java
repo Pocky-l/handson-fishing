@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.tackle;
 
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -23,6 +22,7 @@ import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.Map;
@@ -186,8 +186,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         pole = isPole(rod);
         // A spoon takes the line's end in place of the float and the hook; a pole cannot cast one.
         spoon = !pole && RodData.hasLure(rod);
-        floats = !spoon && !AquaFishingRodItem.getBobber(rod).isEmpty();
-        baited = !spoon && !AquaFishingRodItem.getBait(rod).isEmpty();
+        floats = !spoon && !RodTackle.bobber(rod).isEmpty();
+        baited = !spoon && !RodTackle.bait(rod).isEmpty();
     }
 
     /** Whether {@code rod} has its line tied to the tip, with no reel to let it out. */

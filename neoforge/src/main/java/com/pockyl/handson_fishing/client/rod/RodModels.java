@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
@@ -97,8 +98,7 @@ public final class RodModels {
         FishingItems.FLOATS.forEach(item -> event.register(tackle, item.get()));
         // A spoon's painted back (0-2) in its colour.
         FishingItems.SPOONS.forEach(item -> event.register(tackle, item.get()));
-        // Aquaculture's line, undyed a light monofilament (AquaLineColor): registered after Aquaculture's own handler, so it wins.
-        event.register((stack, index) -> index > 0 ? -1 : 0xFF000000 | Dyes.color(stack),
-                com.teammetallurgy.aquaculture.init.AquaItems.FISHING_LINE.get());
+        // Aquaculture's line, undyed a light monofilament: registered after Aquaculture's own handler, so it wins.
+        Aquaculture.registerItemColors(event);
     }
 }
