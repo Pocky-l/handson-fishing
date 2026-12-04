@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -24,6 +25,11 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerTrades;
 import net.neoforged.neoforge.common.CommonHooks;
 
 import com.pockyl.diegesis.api.state.SlotStorage;
@@ -39,6 +45,7 @@ import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The rod built by hand, as a server can check it: its recipes, the materials installed on it, casting, and the retired rods. */
@@ -260,6 +267,26 @@ final class StickTests {
             check(helper, modified.get(2).is(FishingItems.ROD.get()) && RodData.material(modified.get(2)) == RodMaterial.DIAMOND,
                     "Aquaculture's diamond rod became our diamond blank");
         }
+        helper.succeed();
+    }
+
+    /** Vanilla's fisherman offers our wooden blank, enchanted, where his trades would offer an enchanted fishing rod. */
+    static void retiredRodsInTrades(GameTestHelper helper) {
+        List<VillagerTrades.ItemListing> listings = List.of(VillagerTrades.TRADES.get(VillagerProfession.FISHERMAN).get(3));
+        Villager villager = EntityType.VILLAGER.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5D, 1.0D, 1.5D));
+        villager.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        ItemStack sold = ItemStack.EMPTY;
+        for (VillagerTrades.ItemListing listing : listings) {
+            MerchantOffer offer = listing.getOffer(helper.getLevel(), villager, helper.getLevel().getRandom());
+            check(helper, offer == null || !offer.getResult().is(Items.FISHING_ROD), "no trade sells vanilla's rod");
+            if (offer != null && offer.getResult().is(FishingItems.ROD.get())) {
+                sold = offer.getResult();
+                check(helper, offer.getItemCostA().item().value() == Items.EMERALD, "at vanilla's price: " + offer.getItemCostA());
+            }
+        }
+        check(helper, sold.is(FishingItems.ROD.get()) && RodData.material(sold) == RodMaterial.WOODEN && sold.isEnchanted(),
+                "the fisherman sells our wooden blank, enchanted: " + sold.getComponents());
         helper.succeed();
     }
 
