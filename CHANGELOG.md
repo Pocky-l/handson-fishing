@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Angler's Journal lists every fish the rod can catch, Starcatcher's too, each with where it lives and, when its mod says, the hours and weather it bites in. The fish are grouped by water, with an index of waters to jump to.
 - Lava fishing: with a lava-proof hook on the line the float rides lava as it rides water, and the fight is the same. Without one, a cast onto lava hisses and the line comes back. Nothing of the mod itself lives in lava: the fish come from mods that add lava fish.
 - Starcatcher's amethyst hook goes on the rod and fishes lava: Starcatcher's lava fish of that place come to it.
+- A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
 
 ### Fixed
 - Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.

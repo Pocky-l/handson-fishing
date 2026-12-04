@@ -8,7 +8,8 @@
     "FishFilletRecipeMixin",
     "GoalSelectorMixin",
     "LivingEntityMixin",
-    "RecipeMapMixin"
+    "RecipeMapMixin",
+    "VillagerTradeMixin"
   ],
   "client": [
     "client.EntityRendererMixin",
