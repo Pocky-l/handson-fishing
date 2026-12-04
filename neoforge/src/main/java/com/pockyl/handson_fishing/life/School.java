@@ -1,7 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -25,16 +24,17 @@ public final class School {
     /** The golden angle: places round the leader never line up, however many there are. */
     private static final double GOLDEN = 2.39996D;
 
-    private final EntityType<?> kind;
+    /** Its kind ({@link FishMind#kind}): an entity type, or the item a stand-in wears, so Starcatcher's kinds school apart. */
+    private final Object kind;
     private final Level level;
     private final int most;
     /** The leader first, then the followers in the order they joined: each one's index is its place. */
     private final List<AbstractFish> members = new ArrayList<>();
 
     private School(AbstractFish leader) {
-        this.kind = leader.getType();
+        this.kind = FishMind.of(leader).kind;
         this.level = leader.level();
-        this.most = leader.getBbWidth() < 0.4F ? 8 : 5;
+        this.most = FishMind.of(leader).size < 0.4F ? 8 : 5;
         members.add(leader);
     }
 
@@ -62,7 +62,7 @@ public final class School {
         }
         AABB around = fish.getBoundingBox().inflate(JOIN);
         List<AbstractFish> near = fish.level().getEntitiesOfClass(AbstractFish.class, around,
-                other -> other != fish && other.getType() == fish.getType() && FishMind.has(other) && FishMind.free(other));
+                other -> other != fish && FishMind.has(other) && FishMind.kind(other) == mind.kind && FishMind.free(other));
         near.sort(Comparator.comparingDouble(fish::distanceToSqr));
         for (AbstractFish other : near) {
             School school = FishMind.of(other).school;
@@ -128,7 +128,7 @@ public final class School {
     }
 
     private boolean in(AbstractFish member) {
-        return !member.isRemoved() && member.getType() == kind && FishMind.free(member) && member.level() == level;
+        return !member.isRemoved() && FishMind.kind(member) == kind && FishMind.free(member) && member.level() == level;
     }
 
     /**

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherRods;
@@ -184,6 +185,17 @@ public final class Starcatcher {
         return loaded() ? guard(() -> StarcatcherBridge.weights(kind), null) : null;
     }
 
+    /** Starcatcher's fish registry as it is now (a new one after each reload and login), for the journal; null without it. */
+    @Nullable
+    public static Object journalSource() {
+        return loaded() ? guard(StarcatcherBridge::source, null) : null;
+    }
+
+    /** Starcatcher's fish of the water that come to our rod, each with where and when its guide says it comes; none without it. */
+    public static List<FishGuide.Entry> journal() {
+        return loaded() ? guard(StarcatcherBridge::journal, List.of()) : List.of();
+    }
+
     /**
      * A fish landed on our rod, before it goes into the inventory: its size, weight and rank as Starcatcher keeps them (from our
      * weight), and its guide entry and counts. True when Starcatcher counted it as a fish caught (it adds the statistic itself).
@@ -221,7 +233,8 @@ public final class Starcatcher {
         }
     }
 
-    private static boolean isStandIn(Entity entity) {
+    /** Whether {@code entity} is Starcatcher's one fish entity, dressed as each of its kinds by the fish it wears. */
+    public static boolean isStandIn(Entity entity) {
         return loaded() && entity instanceof LivingEntity && STAND_IN.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
     }
 

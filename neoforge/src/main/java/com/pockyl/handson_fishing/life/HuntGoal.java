@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.life;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -12,8 +13,8 @@ import com.pockyl.handson_fishing.tackle.LiveFish;
 import java.util.EnumSet;
 
 /**
- * A predator hunts a school of a smaller kind: it steals up slowly, then dashes into it; the school bursts apart and now and then
- * one of them leaps clear of the water. Nothing is eaten: the lake keeps its fish for the anglers.
+ * A predator hunts a school of a smaller kind (by {@link FishMind#size}): it steals up slowly, then dashes into it; the school bursts
+ * apart and now and then one of them leaps clear of the water. Nothing is eaten: the lake keeps its fish for the anglers.
  */
 final class HuntGoal extends Goal {
     /** On average a predator hunts once in this many ticks at an activity of 1. */
@@ -30,14 +31,15 @@ final class HuntGoal extends Goal {
 
     private enum Phase { STALK, DASH, GLIDE, DONE }
 
-    private final AbstractFish fish;
+    /** A fish, or a big swimmer of the {@code lively} tag that is no {@link AbstractFish}. */
+    private final WaterAnimal fish;
     private Phase phase = Phase.DONE;
     @Nullable
     private School prey;
     private Vec3 dashWay = Vec3.ZERO;
     private int ticks;
 
-    HuntGoal(AbstractFish fish) {
+    HuntGoal(WaterAnimal fish) {
         this.fish = fish;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
@@ -62,11 +64,12 @@ final class HuntGoal extends Goal {
     /** The nearest school of a smaller kind it can reach by water. */
     @Nullable
     private School prey(ServerLevel level) {
+        FishMind mind = FishMind.of(fish);
         School nearest = null;
         double best = Double.MAX_VALUE;
         AABB around = fish.getBoundingBox().inflate(NOTICE);
         for (AbstractFish other : level.getEntitiesOfClass(AbstractFish.class, around,
-                one -> one.getType() != fish.getType() && one.getBbWidth() < fish.getBbWidth() && FishMind.has(one))) {
+                one -> FishMind.has(one) && FishMind.of(one).size < mind.size && FishMind.kind(one) != mind.kind)) {
             School school = FishMind.of(other).school;
             double distance = other.distanceToSqr(fish);
             if (school != null && school.size() >= 2 && distance < best
