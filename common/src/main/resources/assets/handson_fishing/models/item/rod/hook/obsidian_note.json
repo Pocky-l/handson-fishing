@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_lava",
+    "t": "handson_fishing:item/rod/hooks_lava"
+  },
+  "elements": [
+    {
+      "name": "hook_obsidian_note",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            12,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            14,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

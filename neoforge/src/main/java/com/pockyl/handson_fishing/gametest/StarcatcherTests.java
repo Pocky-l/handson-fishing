@@ -287,6 +287,7 @@ public final class StarcatcherTests {
         check(helper, Tackle.hook(sc("split_hook")).doubleCatch() > 0.0D
                 && TackleTable.of(sc("split_hook")).features().contains(TackleTable.DOUBLE), "its split hook catches two now and then");
         check(helper, TackleTable.of(sc("echoing_hook")).features().contains(StarcatcherTackle.NEW_KINDS), "the echoing hook calls new kinds");
+        check(helper, TackleTable.of(sc("amethyst_hook")).features().contains(TackleTable.LAVA), "the amethyst hook fishes lava");
         // Every bobber is drawn as its item looks: a model of its own, never one of our floats, none shared by two bobbers.
         Set<String> floatKinds = new HashSet<>();
         for (String bobber : List.of("bobber", "vanilla_bobber", "steady_bobber", "clear_bobber", "golden_bobber", "glowing_bobber",

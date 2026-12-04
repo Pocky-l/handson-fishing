@@ -76,12 +76,18 @@ public final class TideBridge {
      * vanilla's table gives those already, by their own mod's rules.
      */
     public static CatchPool pool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random) {
+        return pool(level, at, rod, luck, takes, random, false);
+    }
+
+    /** As {@link #pool(ServerLevel, Vec3, ItemStack, int, Predicate, RandomSource)}; {@code lava}: the float rides lava (Tide's medium). */
+    public static CatchPool pool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random,
+            boolean lava) {
         SendableDataMap<FishData> data = TideData.FISH == null ? null : TideData.FISH.get();
         if (data == null) {
             return CatchPool.NONE;
         }
         Item hook = RodTackle.hookStack(rod).getItem();
-        FishingContext context = context(level, at, rod, luck, random, TideTackle.temperatureShift(hook));
+        FishingContext context = context(level, at, rod, luck, random, TideTackle.temperatureShift(hook), lava ? "lava" : "water");
         boolean twilight = TideTackle.twilight(hook);
         CatchPool.Builder pool = new CatchPool.Builder();
         for (Map.Entry<ResourceLocation, FishData> entry : data.data.entrySet()) {
@@ -140,9 +146,14 @@ public final class TideBridge {
      * cold below 0), added as Tide adds it for its own hook.
      */
     private static FishingContext context(ServerLevel level, Vec3 at, ItemStack rod, int luck, RandomSource random, float warmer) {
+        return context(level, at, rod, luck, random, warmer, "water");
+    }
+
+    private static FishingContext context(ServerLevel level, Vec3 at, ItemStack rod, int luck, RandomSource random, float warmer,
+            String medium) {
         BlockPos pos = BlockPos.containing(at);
         Holder<Biome> biome = level.getBiome(pos);
-        return new FishingContext(level, null, rod, random, at, pos, luck, "water", biome,
+        return new FishingContext(level, null, rod, random, at, pos, luck, medium, biome,
                 TideUtils.findClosestNonWaterBiome(level, pos, 12, 2).orElse(biome), level.dimension(),
                 Mth.clamp(TideUtils.getTemperatureAt(pos, level) + warmer, -1.0F, 1.0F), level.getMoonPhase(), SeasonsCompat.getSeason(level));
     }

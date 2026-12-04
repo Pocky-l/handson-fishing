@@ -6,6 +6,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.LavaFishing;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -40,7 +42,10 @@ public final class TackleTable {
     public static final String DOUBLE = feature("double");
     /** Aquaculture's note hook: its note sounds at the take. */
     public static final String NOTE = feature("note");
-    /** Aquaculture's nether star hook: fishes lava (Aquaculture's own fishing there). */
+    /**
+     * A lava-proof hook: the float rides lava too ({@code tackle/LavaRoll}). Aquaculture's hooks whose fluids hold lava (Lava
+     * Fishing's), Tide's lavaproof hook, Starcatcher's amethyst hook.
+     */
     public static final String LAVA = feature("lava");
     /** A spoon: a long cast, bites only while it moves; only predators take it; a loose one goes on a reel's line only. */
     public static final String SPOON = feature("spoon");
@@ -147,6 +152,17 @@ public final class TackleTable {
         if (kind.isNone()) {
             return Part.NONE;
         }
+        Part part = byName(kind);
+        if (Aquaculture.lavaHook(hook) && !part.features().contains(LAVA)) {
+            // Aquaculture's hooks for lava (Lava Fishing's, any addon's): the float rides lava with them.
+            List<String> features = new java.util.ArrayList<>(part.features());
+            features.add(0, LAVA);
+            part = new Part(part.points(), List.copyOf(features));
+        }
+        return part;
+    }
+
+    private static Part byName(HookKind kind) {
         return switch (kind.name()) {
             // Carved from a bone for the first rod: thick, fish feel it.
             case "bone" -> part(Stat.STEALTH, -1);
@@ -163,10 +179,12 @@ public final class TackleTable {
             // A long moment to strike.
             case "redstone" -> part(Stat.SENSITIVITY, 3);
             case "note" -> new Part(Map.of(), List.of(NOTE));
-            case "nether_star" -> new Part(points(Stat.LUCK, 1), List.of(LAVA));
+            // Aquaculture's own hook for water: its luck (it never fished lava).
+            case "nether_star" -> part(Stat.LUCK, 1);
             default -> {
                 Part tide = TideTackle.hookPart(kind.name());
-                yield tide != null ? tide : orNone(Starcatcher.hookPart(kind.name()));
+                Part lavaFishing = LavaFishing.hookPart(kind.name());
+                yield tide != null ? tide : lavaFishing != null ? lavaFishing : orNone(Starcatcher.hookPart(kind.name()));
             }
         };
     }
