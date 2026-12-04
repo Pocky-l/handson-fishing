@@ -9,6 +9,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
 import com.pockyl.handson_fishing.look.Ramp;
@@ -61,7 +63,7 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
     @Nullable
     public static RodParts of(ItemStack stack) {
         boolean ours = stack.getItem() instanceof RodItem;
-        RodMaterial material = ours ? RodData.material(stack) : RodMaterial.of(stack.getItem());
+        RodMaterial material = ours ? RodData.material(stack) : RetiredRods.material(stack.getItem());
         if (material == null) {
             return null;
         }
@@ -105,8 +107,9 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         ItemStack line = slots.getStackInSlot(RodTackle.LINE);
         ItemStack bobber = slots.getStackInSlot(RodTackle.BOBBER);
         return new RodParts(RodMaterial.WOODEN, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
-                bait.isEmpty() ? null : bait.getItem(), lineColorOf(line), color(bobber, DyeRamps.AQUACULTURE_BOBBER), DyeRamps.FLOAT_BODY,
-                DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
+                bait.isEmpty() ? null : bait.getItem(), lineColorOf(line),
+                color(bobber, TideTackle.floatColor(bobber.getItem(), Starcatcher.floatColor(bobber, DyeRamps.AQUACULTURE_BOBBER))),
+                DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
     }
 
     /** These parts on a rod of {@code material} with {@code reel}; {@code full}: a retired rod, line and float always shown. */
@@ -127,9 +130,9 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         return lure != null;
     }
 
-    /** A line's colour: its dye, else (string, any line that takes no dye) a pale monofilament. */
+    /** A line's colour: its dye, else Tide's line's own, else (string, any other line that takes no dye) a pale monofilament. */
     public static int lineColorOf(ItemStack line) {
-        return color(line, DyeRamps.UNDYED_LINE);
+        return color(line, line.isEmpty() ? DyeRamps.UNDYED_LINE : TideTackle.lineColor(line.getItem(), DyeRamps.UNDYED_LINE));
     }
 
     /** The colour of a dyeable tackle item (a line, a bobber, a spoon). */

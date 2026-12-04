@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_tide",
+    "t": "handson_fishing:item/rod/hooks_tide"
+  },
+  "elements": [
+    {
+      "name": "hook_fiery",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            0,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

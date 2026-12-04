@@ -262,7 +262,7 @@ public final class AnglerJournal implements BookSource {
                 canvas.silhouette(fish, x + 1.5F + i * 9.0F, y + 2.0F, 8.0F, 0xFF000000);
             }
         }
-        canvas.text(Component.translatable(JOURNAL + "fish.title", progress.kinds(), kinds.size()), x + 30.0F, y + 3.5F, 0.55F);
+        canvas.text(Component.translatable(JOURNAL + "fish.title", progress.kindsOf(kinds), kinds.size()), x + 30.0F, y + 3.5F, 0.55F);
         canvas.link(x, y, wide, high, FishSpreads.gridKey(0));
     }
 

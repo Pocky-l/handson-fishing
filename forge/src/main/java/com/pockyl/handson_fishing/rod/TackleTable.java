@@ -6,6 +6,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
@@ -94,6 +96,10 @@ public final class TackleTable {
         if (line.isEmpty()) {
             return Part.NONE;
         }
+        Part tide = TideTackle.line(line.getItem());
+        if (tide != null) {
+            return tide;
+        }
         return switch (LineItem.styleOf(line)) {
             // Thin: fish come sooner and trust it, but it holds less.
             case SILK -> part(Stat.BITE, 1, Stat.STEALTH, 1, Stat.STRENGTH, -1);
@@ -109,6 +115,14 @@ public final class TackleTable {
     public static Part bobber(ItemStack bobber) {
         if (bobber.isEmpty()) {
             return Part.NONE;
+        }
+        Part tide = TideTackle.bobber(bobber.getItem());
+        if (tide != null) {
+            return tide;
+        }
+        Part starcatcher = Starcatcher.bobberPart(bobber);
+        if (starcatcher != null) {
+            return starcatcher;
         }
         return switch (FloatItem.kindOf(bobber)) {
             // Slim: every nibble shows, fish do not notice it; too light to cast far.
@@ -150,7 +164,10 @@ public final class TackleTable {
             case "redstone" -> part(Stat.SENSITIVITY, 3);
             case "note" -> new Part(Map.of(), List.of(NOTE));
             case "nether_star" -> new Part(points(Stat.LUCK, 1), List.of(LAVA));
-            default -> Part.NONE;
+            default -> {
+                Part tide = TideTackle.hookPart(kind.name());
+                yield tide != null ? tide : orNone(Starcatcher.hookPart(kind.name()));
+            }
         };
     }
 
@@ -165,6 +182,14 @@ public final class TackleTable {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(bait.getItem());
         if (id == null) {
             return Part.NONE;
+        }
+        Part tide = TideTackle.bait(bait.getItem());
+        if (tide != null) {
+            return tide;
+        }
+        Part starcatcher = Starcatcher.baitPart(bait);
+        if (starcatcher != null) {
+            return starcatcher;
         }
         return switch (id.toString()) {
             // Every fish likes a worm, and a spider's eye.
@@ -231,6 +256,10 @@ public final class TackleTable {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(reel.getItem());
         String path = id == null ? "" : id.getPath();
         return path.endsWith("_reel") ? path.substring(0, path.length() - "_reel".length()) : path;
+    }
+
+    private static Part orNone(@Nullable Part part) {
+        return part == null ? Part.NONE : part;
     }
 
     private static String feature(String name) {

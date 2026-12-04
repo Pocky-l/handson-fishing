@@ -1,0 +1,137 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/tide_iron",
+    "t": "handson_fishing:item/rod/float/tide_iron"
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            7,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            11,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            15,
+            3
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            3,
+            7
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            7,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "knot",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            4,
+            9,
+            5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            10,
+            4,
+            11,
+            5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            4,
+            13,
+            5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            14,
+            4,
+            15,
+            5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            6,
+            9,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

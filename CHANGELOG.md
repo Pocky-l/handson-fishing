@@ -12,9 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - String goes on the rod as its plain line. Bread, sweet and glow berries, spider eyes and rotten flesh are baits, each with its own effect.
 - Without Aquaculture 2, the mod's items are in the Pocky Mods creative tab, and a fish's tooltip shows its weight.
 - Rods built with Aquaculture 2 keep all their parts.
+- Aquaculture 2's tackle box no longer takes the rod: change its parts on the rod itself (sneak and use it).
 
 ### Added
 - Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
+- Tide 2 support: where vanilla's fish would bite, Tide's fish of that water come to the rod, with the same fight, stars and weights by their size. Fish caught on the rod unlock Tide's journal entries with their length, and Tide's baits work as bait.
+- Tide 2's hooks, lines, bobbers and baits go on the rod as its parts, each with its own stats and look. The fiery, permafrost and twilight hooks still change which of Tide's fish bite.
+- Tide 2's rods are retired like vanilla's: no recipe makes them, and loot gives a Rod Blank of the nearest material instead. Its lava and void hooks are retired with them for now. A Tide rod already in your inventory (and vanilla's rod, which Tide makes its own) becomes a Rod Blank of its material with its line, hook, bobber and bait on it, so Tide's minigame no longer runs.
+- A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
+- Starcatcher support: where vanilla's fish would bite (and Tide has not taken their place), Starcatcher's fish of that water come to the rod by its own chances, the bait on the hook counted as its bait. They swim in as Starcatcher's fish, weigh by its sizes, unlock its fishing guide with their size and weight, and its baits work as bait.
+- Starcatcher's hooks, bobbers and baits go on the rod as its parts, each with its own stats and look. The echoing hook and the seeking worm bring fish not yet in its guide more often, and the meteorological bait brings fish of any hour and weather.
+- Starcatcher's rods are retired: no recipe makes them, and loot gives a Rod Blank instead. A Starcatcher's Rod in your inventory becomes a Rod Blank with its hook, bobber, bait, enchantments and name.
+- With Starcatcher, its fishing guide comes with your first fish on the rod, and a book with any fish makes one.
 
 ### Fixed
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.

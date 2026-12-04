@@ -1,0 +1,39 @@
+package com.pockyl.handson_fishing.loot;
+
+import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraftforge.event.village.VillagerTradesEvent;
+import net.minecraftforge.event.village.WandererTradesEvent;
+
+import com.pockyl.handson_fishing.rod.RetiredRods;
+
+import java.util.List;
+
+/**
+ * A trade that would sell a retired rod (the fisherman's enchanted fishing rod, any mod's rod) sells our rod of the same material
+ * instead, its enchantments kept, at the same price. Offers already made to a villager stay as they are.
+ */
+public final class RetiredRodsTrades {
+    private RetiredRodsTrades() {
+    }
+
+    public static void onVillagerTrades(VillagerTradesEvent event) {
+        event.getTrades().values().forEach(RetiredRodsTrades::wrap);
+    }
+
+    public static void onWandererTrades(WandererTradesEvent event) {
+        wrap(event.getGenericTrades());
+        wrap(event.getRareTrades());
+    }
+
+    private static void wrap(List<VillagerTrades.ItemListing> listings) {
+        listings.replaceAll(listing -> (trader, random) -> swap(listing.getOffer(trader, random)));
+    }
+
+    private static MerchantOffer swap(MerchantOffer offer) {
+        ItemStack rod = offer == null ? null : RetiredRods.replacement(offer.getResult());
+        return rod == null ? offer : new MerchantOffer(offer.getBaseCostA(), offer.getCostB(), rod, offer.getUses(), offer.getMaxUses(),
+                offer.getXp(), offer.getPriceMultiplier(), offer.getDemand());
+    }
+}

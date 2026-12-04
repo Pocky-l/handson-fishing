@@ -8,6 +8,8 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.look.RodTints;
 import com.pockyl.handson_fishing.rod.FloatItem;
@@ -63,6 +65,12 @@ final class RodLibrary {
             Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("aquaculture", name));
             if (bait != null && item != null) {
                 baits.put(item, bait);
+            }
+            if (bait != null) {
+                StarcatcherTackle.baitsDrawnAs(name).forEach(drawn -> baits.put(drawn, bait));
+            }
+            if (bait != null) {
+                TideTackle.baitsDrawnAs(name).forEach(drawn -> baits.put(drawn, bait));
             }
         }
         for (String metal : RodAssets.SPOONS) {

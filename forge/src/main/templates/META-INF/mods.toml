@@ -41,3 +41,17 @@ displayTest="MATCH_VERSION"
     versionRange="${aquaculture_version_range}"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="tide"
+    mandatory=false
+    versionRange="${tide_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="starcatcher"
+    mandatory=false
+    versionRange="${starcatcher_version_range}"
+    ordering="AFTER"
+    side="BOTH"

@@ -8,6 +8,10 @@
     {
       "id": "#aquaculture:fishing_line",
       "required": false
+    },
+    {
+      "id": "#tide:lines",
+      "required": false
     }
   ]
 }

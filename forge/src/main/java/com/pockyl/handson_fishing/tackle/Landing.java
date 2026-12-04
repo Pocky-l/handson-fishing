@@ -16,8 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.items.ItemStackHandler;
 
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.HookKind;
@@ -34,7 +37,8 @@ import java.util.List;
  * The items go straight into the inventory (no thrown item flies across), weighed as they were fought; the experience, the
  * fish-caught statistic and the fishing advancements as vanilla gives them (the trigger is fired with a stand-in hook, so
  * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
- * angler's journal and progress take the fish; a trophy chimes. No fished event is sent: other mods' fishing never sees ours.
+ * angler's journal and progress take the fish (and Tide's journal and Starcatcher's guide, with them); a trophy chimes. No fished event is sent: other
+ * mods' fishing never sees ours.
  */
 final class Landing {
     private Landing() {
@@ -69,10 +73,21 @@ final class Landing {
                             0.25F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
                 }
             }
+            // Stacks Starcatcher counted as fish caught already: the statistic is not given twice.
+            List<ItemStack> counted = new ArrayList<>();
             if (angler instanceof ServerPlayer player) {
                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger(player, rod, CatchRoll.probe(tackle), caught);
+                // Tide's journal and Starcatcher's guide count a catch on our rod as one on their own; the first fish of a weighed
+                // fight at the top stars is Starcatcher's perfect catch.
+                boolean perfect = tackle.onLine.weighed && Catches.stars(first) >= Catches.MAX_STARS;
+                for (ItemStack fish : caught) {
+                    Tide.landed(player, fish);
+                    if (Starcatcher.landed(player, fish, tackle.onLine.fightTicks(), perfect && fish == first)) {
+                        counted.add(fish);
+                    }
+                }
             }
-            give(angler, caught, random);
+            give(angler, caught, counted, random);
             useBait(angler, rod, random);
         }
         int power = power(tackle);
@@ -96,12 +111,15 @@ final class Landing {
         return hooked == null || hooked.isEmpty() ? 0 : CatchRoll.power(hooked.get(0).getItem(), tackle.onLine.weight);
     }
 
-    /** Into the inventory (at the feet when it is full), each with vanilla's experience and the fish-caught statistic. */
-    private static void give(Player angler, List<ItemStack> caught, RandomSource random) {
+    /**
+     * Into the inventory (at the feet when it is full), each with vanilla's experience and the fish-caught statistic (but for those
+     * in {@code counted}, which have it already).
+     */
+    private static void give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
         Level level = angler.level();
         for (ItemStack stack : caught) {
             ItemStack item = stack.copy();
-            if (item.is(ItemTags.FISHES)) {
+            if (item.is(ItemTags.FISHES) && counted.stream().noneMatch(done -> done == stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
             if (!angler.getInventory().add(item)) {

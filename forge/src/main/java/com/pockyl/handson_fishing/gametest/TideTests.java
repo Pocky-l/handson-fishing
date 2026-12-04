@@ -1,0 +1,338 @@
+package com.pockyl.handson_fishing.gametest;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.RegisterGameTestsEvent;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.compat.Tide;
+import com.pockyl.handson_fishing.compat.tide.TideBridge;
+import com.pockyl.handson_fishing.compat.tide.TideRods;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
+import com.pockyl.handson_fishing.look.DyeRamps;
+import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.registry.FishingItems;
+import com.pockyl.handson_fishing.rod.HookKind;
+import com.pockyl.handson_fishing.rod.RetiredRods;
+import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.rod.RodParts;
+import com.pockyl.handson_fishing.rod.RodTackle;
+import com.pockyl.handson_fishing.rod.Stat;
+import com.pockyl.handson_fishing.rod.Tackle;
+import com.pockyl.handson_fishing.rod.TackleTable;
+import com.pockyl.handson_fishing.tackle.CatchRoll;
+import com.pockyl.handson_fishing.tackle.LiveFish;
+import com.pockyl.handson_fishing.tackle.TackleEntity;
+import com.pockyl.handson_fishing.tackle.TackleState;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import static com.pockyl.handson_fishing.gametest.FightTests.check;
+
+/**
+ * The game tests that need Tide 2: its fish in vanilla's place at our hook, its sizes as our weights, its baits on our hook and a
+ * catch on our rod in its journal. Registered only when it is installed ({@link #register}); {@code runGameTestServerTide} runs
+ * these.
+ */
+@PrefixGameTestTemplate(false)
+public final class TideTests {
+    private TideTests() {
+    }
+
+    public static void register(RegisterGameTestsEvent event) {
+        if (Tide.loaded()) {
+            event.register(TideTests.class);
+        }
+    }
+
+    /**
+     * Rolled at a float, vanilla's fish come as Tide's fish of the spot, while vanilla's table still decides how often a fish comes
+     * at all: about nine rolls in ten, junk the rest.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
+    public static void tideFishComeInVanillasPlace(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, false);
+        int rolls = 2000;
+        int fish = 0;
+        int tide = 0;
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (int i = 0; i < rolls; i++) {
+            List<ItemStack> loot = CatchRoll.roll(angler.tackle());
+            if (loot.isEmpty() || !loot.get(0).is(ItemTags.FISHES)) {
+                continue;
+            }
+            fish++;
+            String id = BuiltInRegistries.ITEM.getKey(loot.get(0).getItem()).toString();
+            kinds.merge(id, 1, Integer::sum);
+            if (id.startsWith(Tide.MOD_ID + ":")) {
+                tide++;
+            }
+        }
+        angler.leave(helper);
+        HandsOnFishing.LOGGER.info("Fish rolled with Tide in the test pool: {}", kinds);
+        double share = fish / (double) rolls;
+        check(helper, share > 0.85D && share < 0.95D, "vanilla's table still decides fish or junk: fish share " + share);
+        check(helper, tide > fish / 4, "Tide's fish come in vanilla's place: " + kinds);
+        helper.succeed();
+    }
+
+    /**
+     * Tide's fish weigh by its sizes (a fish of {@code L} cm weighs {@code 0.01 L^3} grams): from its typical smallest to its
+     * record. Vanilla's fish keep our own data's weights.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideFishWeighByTheirSize(GameTestHelper helper) {
+        Item trout = Anglers.item(Tide.MOD_ID, "rainbow_trout");
+        FishTraits.Weights weights = FishTraits.of(trout);
+        check(helper, weights != null && FishTraits.known(trout), "Tide's rainbow trout has weights");
+        // Tide's trout: typically 50 to 75 cm, the record 110 cm.
+        check(helper, Math.abs(weights.min() - TideBridge.pounds(50.0D)) < 0.01D && Math.abs(weights.max() - TideBridge.pounds(110.0D)) < 0.01D,
+                "50 cm to 110 cm: " + weights);
+        check(helper, Math.abs(TideBridge.length(TideBridge.pounds(75.0D)) - 75.0D) < 0.1D, "a weight turns back into its length");
+        check(helper, FishTraits.of(Items.COD) == FishTraits.all().get(Items.COD),
+                "vanilla's cod keeps our data's weights");
+        helper.succeed();
+    }
+
+    /** Tide's baits go on our hook as plain bait: the pull of bread. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideBaitsArePlainBait(GameTestHelper helper) {
+        for (String name : List.of("bait", "lucky_bait", "magnetic_bait")) {
+            ItemStack bait = new ItemStack(Anglers.item(Tide.MOD_ID, name));
+            check(helper, Tackle.isBait(bait) && Tackle.baitLure(bait) == Tackle.baitLure(new ItemStack(Items.BREAD)),
+                    "Tide's " + name + " is a plain bait");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A fish of Tide's in the water (Tide's own entity, by the item's name) comes to our hook, is played and landed on our rod; it
+     * lands with Tide's length from our weight and is written into the angler's Tide journal.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 1600)
+    public static void tideCatchGoesInItsJournal(GameTestHelper helper) {
+        Item perch = Anglers.item(Tide.MOD_ID, "yellow_perch");
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true, true);
+        ServerPlayer player = (ServerPlayer) angler.player();
+        AbstractFish wild = (AbstractFish) LiveFish.typeOf(perch).orElseThrow().create(helper.getLevel());
+        Vec3 at = helper.absoluteVec(new Vec3(4.5D, 0.5D, 6.5D));
+        wild.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        wild.setPersistenceRequired();
+        helper.getLevel().addFreshEntity(wild);
+        boolean[] came = {false};
+        helper.runAfterDelay(5, () -> {
+            TackleEntity tackle = angler.tackle();
+            tackle.onLine().somethingComes(List.of(new ItemStack(perch)));
+            LiveFish live = tackle.onLine().liveFish();
+            came[0] = live != null && live.entity() == wild && LiveFish.itemOf(wild).is(perch);
+            tackle.onLine().hook(List.of(new ItemStack(perch)), angler.rod());
+        });
+        helper.onEachTick(() -> {
+            TackleEntity tackle = angler.tackle();
+            if (!tackle.isRemoved() && tackle.state().fighting() && tackle.state() != TackleState.LIFT
+                    && !tackle.onLine().fight().locked()) {
+                angler.reel();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(angler.tackle().isRemoved(), "still fishing: " + angler.tackle().state());
+            check(helper, came[0], "Tide's own perch in the pool came to the hook");
+            ItemStack landed = ItemStack.EMPTY;
+            for (ItemStack stack : player.getInventory().items) {
+                if (stack.is(perch)) {
+                    landed = stack;
+                }
+            }
+            check(helper, !landed.isEmpty(), "the perch is in the inventory");
+            double weight = Catches.weight(landed);
+            double length = TideBridge.lengthOn(landed);
+            check(helper, weight > 0.0D && Math.abs(length - TideBridge.length(weight)) < 0.05D,
+                    "its length is its weight's: " + length + " cm for " + weight + " lb");
+            check(helper, TideBridge.inJournal(player, perch), "and Tide's journal has it");
+            angler.leave(helper);
+        });
+    }
+
+    /**
+     * Tide's rods and its lava and void hooks are retired: no recipe makes one, loot that gives one (Tide's own modifiers, which run
+     * after ours, among it) gives our blank of the nearest material, and they are out of the creative tabs' list.
+     */
+    /**
+     * A rod of Tide's in a world (and vanilla's, which Tide makes its own) is rebuilt as ours in the inventory: blank of its
+     * material, its line, hook, bobber and one bait on our slots, the other baits given back.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideRodRebuiltInTheInventory(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        ItemStack baits = new ItemStack(Anglers.item(Tide.MOD_ID, "bait"), 3);
+        player.getInventory().setItem(4, TideBridge.rodWith(Anglers.item(Tide.MOD_ID, "iron_fishing_rod"),
+                new ItemStack(Anglers.item(Tide.MOD_ID, "golden_line")), new ItemStack(Anglers.item(Tide.MOD_ID, "fiery_hook")),
+                new ItemStack(Anglers.item(Tide.MOD_ID, "red_bobber")), List.of(baits)));
+        player.getInventory().setItem(5, new ItemStack(Items.FISHING_ROD));
+        check(helper, TideRods.rebuildIn(player), "the rods were found");
+        ItemStack rod = player.getInventory().getItem(4);
+        check(helper, rod.getItem() instanceof RodItem && RodData.material(rod) == RodMaterial.IRON, "our iron blank in its slot");
+        check(helper, RodTackle.line(rod).is(Anglers.item(Tide.MOD_ID, "golden_line"))
+                && RodTackle.hookStack(rod).is(Anglers.item(Tide.MOD_ID, "fiery_hook"))
+                && RodTackle.bobber(rod).is(Anglers.item(Tide.MOD_ID, "red_bobber")) && RodTackle.bait(rod).getCount() == 1,
+                "its line, hook, bobber and one bait on our slots");
+        check(helper, player.getInventory().countItem(Anglers.item(Tide.MOD_ID, "bait")) == 2, "the other two baits given back");
+        ItemStack plain = player.getInventory().getItem(5);
+        check(helper, plain.getItem() instanceof RodItem && RodTackle.line(plain).is(Items.STRING), "vanilla's rod, Tide's here, is ours");
+        check(helper, !TideRods.rebuildIn(player), "nothing left to rebuild");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideRodsRetired(GameTestHelper helper) {
+        RecipeManager recipes = helper.getLevel().getRecipeManager();
+        Set<Item> retired = new HashSet<>();
+        TideTackle.rods().keySet().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
+        TideTackle.retiredTackle().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
+        check(helper, retired.size() == 15 && !retired.contains(Items.AIR), "Tide's 13 rods and 2 hooks exist: " + retired.size());
+        for (Recipe<?> recipe : recipes.getRecipes()) {
+            Item made = recipe.getResultItem(helper.getLevel().registryAccess()).getItem();
+            check(helper, !retired.contains(made), "a recipe still makes " + made + ": " + recipe.getId());
+        }
+        check(helper, recipes.byKey(ResourceLocation.tryParse("tide:stone_fishing_rod")).isEmpty(), "Tide's stone rod recipe is gone");
+        check(helper, Tackle.isHook(new ItemStack(Anglers.item(Tide.MOD_ID, "fishing_hook")))
+                && recipes.byKey(ResourceLocation.tryParse("tide:fishing_hook")).isPresent(), "its plain hook stays, and fits ours");
+
+        ItemStack echo = RetiredRods.replacement(new ItemStack(Anglers.item(Tide.MOD_ID, "echo_fishing_rod")));
+        check(helper, echo != null && echo.is(FishingItems.ROD.get()) && RodData.material(echo) == RodMaterial.DIAMOND,
+                "Tide's echo rod in loot is our diamond blank: " + echo);
+        check(helper, RetiredRods.material(Anglers.item(Tide.MOD_ID, "stone_fishing_rod")) == RodMaterial.WOODEN
+                && RetiredRods.stacks().stream().anyMatch(stack -> stack.is(Anglers.item(Tide.MOD_ID, "midas_fishing_rod"))),
+                "its rods count as retired");
+
+        // The elder guardian's drop: Tide's modifier adds its prismarine rod half the time, after ours ran.
+        int ours = 0;
+        for (int i = 0; i < 40; i++) {
+            LootContext context = new LootContext.Builder(new LootParams.Builder(helper.getLevel()).create(LootContextParamSets.EMPTY))
+                    .create(null);
+            ObjectArrayList<ItemStack> loot = ForgeHooks.modifyLoot(ResourceLocation.tryParse("minecraft:entities/elder_guardian"),
+                    new ObjectArrayList<>(), context);
+            for (ItemStack stack : loot) {
+                check(helper, !retired.contains(stack.getItem()), "a Tide rod left in the loot: " + stack);
+                if (stack.is(FishingItems.ROD.get()) && RodData.material(stack) == RodMaterial.IRON) {
+                    ours++;
+                }
+            }
+        }
+        check(helper, ours > 0, "Tide's prismarine rod came as our iron blank");
+        helper.succeed();
+    }
+
+    /** Tide's hooks, lines, bobbers and baits go on our rod's slots, each with its stats in our balance; the lava hook does not. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideTackleFitsOurSlots(GameTestHelper helper) {
+        check(helper, Tackle.fits(RodTackle.HOOK, tide("fishing_hook")) && Tackle.hook(tide("fishing_hook")) == HookKind.IRON,
+                "Tide's fishing hook is our iron hook");
+        check(helper, Tackle.fits(RodTackle.HOOK, tide("fiery_hook"))
+                && TackleTable.of(tide("fiery_hook")).features().contains(TideTackle.WARMS), "the fiery hook warms the water");
+        check(helper, TackleTable.of(tide("twilight_hook")).features().contains(TideTackle.TWILIGHT), "the twilight hook turns the hours");
+        check(helper, !Tackle.fits(RodTackle.HOOK, tide("lavaproof_hook")) && !Tackle.fits(RodTackle.HOOK, tide("void_hook")),
+                "the lava and void hooks do not go on");
+        for (String line : List.of("fishing_line", "copper_line", "iron_line", "golden_line", "diamond_line")) {
+            check(helper, Tackle.fits(RodTackle.LINE, tide(line)), "Tide's " + line + " is a line");
+        }
+        check(helper, TackleTable.of(tide("golden_line")).get(Stat.LUCK) == 1, "the golden line keeps its luck");
+        check(helper, TackleTable.of(tide("fishing_line")).isEmpty(), "its plain line is plain");
+        for (String bobber : List.of("red_bobber", "duck_bobber", "feather_bobber", "apple_bobber", "netherite_bobber")) {
+            check(helper, Tackle.fits(RodTackle.BOBBER, tide(bobber)), "Tide's " + bobber + " is a float");
+        }
+        check(helper, TackleTable.of(tide("feather_bobber")).equals(TackleTable.of(new ItemStack(FishingItems.QUILL_FLOAT.get()))),
+                "the feather bobber is our quill");
+        check(helper, TackleTable.of(tide("red_bobber")).isEmpty(), "a dyed bobber is plain");
+        check(helper, TackleTable.of(tide("lucky_bait")).get(Stat.LUCK) == 1 && TackleTable.of(tide("abyss_bait")).get(Stat.TROPHY) == 1,
+                "its baits have their stats");
+        helper.succeed();
+    }
+
+    /** Tide's tackle on our rod is drawn with our parts: its hook's own model, its line's colour, its bobber's float and colour. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tidePartsDrawn(GameTestHelper helper) {
+        ItemStack rod = new ItemStack(FishingItems.ROD.get());
+        var tackle = RodTackle.slots(rod);
+        tackle.setStackInSlot(RodTackle.HOOK, tide("permafrost_hook"));
+        tackle.setStackInSlot(RodTackle.BAIT, tide("bait"));
+        tackle.setStackInSlot(RodTackle.LINE, tide("copper_line"));
+        tackle.setStackInSlot(RodTackle.BOBBER, tide("golden_apple_bobber"));
+        RodParts parts = RodParts.of(rod);
+        check(helper, parts != null && "tide_permafrost".equals(parts.hook()) && parts.bait() == Anglers.item(Tide.MOD_ID, "bait"),
+                "its hook and bait: " + parts);
+        check(helper, parts.lineColor() == 0xCC6E2B, String.format("a copper line: %06X", parts.lineColor()));
+        check(helper, TideTackle.APPLE.equals(parts.floatKind()) && parts.bobberColor() == 0xF5C62E,
+                "a golden apple float: " + parts.floatKind() + String.format(" %06X", parts.bobberColor()));
+        tackle.setStackInSlot(RodTackle.BOBBER, tide("cyan_bobber"));
+        RodParts cyan = RodParts.of(rod);
+        check(helper, cyan.floatKind().equals(TideTackle.DYED) && cyan.bobberColor() == DyeRamps.dyeColor(DyeColor.CYAN),
+                "a dyed bobber is Tide's white bobber with the band in its dye");
+        // Every bobber of Tide's on the rod looks as its item does: a float model of its own (ours only for the same duck), shipped.
+        for (String path : TideTackle.bobberPaths()) {
+            tackle.setStackInSlot(RodTackle.BOBBER, tide(path));
+            String kind = RodParts.of(rod).floatKind();
+            boolean own = path.equals("duck_bobber") ? kind.equals("duck") : TideTackle.FLOAT_MODELS.contains(kind);
+            check(helper, own && HandsOnFishing.class.getResource("/assets/handson_fishing/models/item/rod/float/" + kind + ".json") != null,
+                    path + " is drawn as " + kind);
+        }
+        // Its baits as what is in their tins: the special ones each a lump of its own, the plain bait ours.
+        for (String bait : List.of("bait", "lucky_bait", "magnetic_bait", "incandescent_bait", "abyss_bait")) {
+            String model = TideTackle.baitModel(bait);
+            check(helper, (bait.equals("bait") == model.equals(TideTackle.BAIT_MODEL))
+                    && HandsOnFishing.class.getResource("/assets/handson_fishing/models/item/rod/bait/" + model + ".json") != null,
+                    bait + " is drawn as " + model);
+        }
+        RodParts retired = RodParts.of(tide("golden_fishing_rod"));
+        check(helper, retired != null && retired.material() == RodMaterial.GOLD, "a Tide rod of an old world looks as our golden blank");
+        helper.succeed();
+    }
+
+    /** The fiery hook warms the water Tide reads for its fish by a quarter, the permafrost hook cools it, as on Tide's own hook. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void tideHooksChangeTheWater(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(BlockPos.ZERO);
+        ItemStack plain = new ItemStack(FishingItems.ROD.get());
+        ItemStack fiery = plain.copy();
+        RodTackle.slots(fiery).setStackInSlot(RodTackle.HOOK, tide("fiery_hook"));
+        ItemStack cold = plain.copy();
+        RodTackle.slots(cold).setStackInSlot(RodTackle.HOOK, tide("permafrost_hook"));
+        float base = TideBridge.temperature(helper.getLevel(), pos, plain);
+        float warmer = TideBridge.temperature(helper.getLevel(), pos, fiery);
+        float colder = TideBridge.temperature(helper.getLevel(), pos, cold);
+        check(helper, Math.abs(Math.min(1.0F, base + 0.25F) - warmer) < 1.0E-4F && Math.abs(Math.max(-1.0F, base - 0.25F) - colder) < 1.0E-4F,
+                "warmer " + warmer + ", colder " + colder + " than " + base);
+        helper.succeed();
+    }
+
+    private static ItemStack tide(String path) {
+        return new ItemStack(Anglers.item(Tide.MOD_ID, path));
+    }
+}

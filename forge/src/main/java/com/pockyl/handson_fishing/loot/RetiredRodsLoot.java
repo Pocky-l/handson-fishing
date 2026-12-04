@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.common.loot.LootModifier;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -36,8 +37,11 @@ public final class RetiredRodsLoot extends LootModifier {
         super(conditions);
     }
 
+    /** The modifier, and the same swap in villagers' and the wandering trader's trades ({@link RetiredRodsTrades}). */
     public static void register(IEventBus modBus) {
         SERIALIZERS.register(modBus);
+        MinecraftForge.EVENT_BUS.addListener(RetiredRodsTrades::onVillagerTrades);
+        MinecraftForge.EVENT_BUS.addListener(RetiredRodsTrades::onWandererTrades);
     }
 
     @Override

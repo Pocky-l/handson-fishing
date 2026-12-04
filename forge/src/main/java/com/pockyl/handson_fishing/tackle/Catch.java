@@ -90,6 +90,8 @@ public final class Catch {
     double weight;
     double share;
     boolean weighed;
+    /** The tackle's age when the hook was set: the fight's start. */
+    int hookedAt;
     /** The fish hooked was one an angler let go before: landed, it pays no experience. */
     boolean again;
     /** The rod the fish was hooked on: the catch is landed with it even when the angler holds something else by then. */
@@ -136,7 +138,8 @@ public final class Catch {
             return;
         }
         Player holder = tackle.angler();
-        List<ItemStack> rolled = forced != null ? forced : CatchRoll.roll(tackle);
+        Supplier<List<ItemStack>> roller = CatchRoll.roller(tackle);
+        List<ItemStack> rolled = forced != null ? forced : roller.get();
         lureTicks = -1;
         if (rolled.isEmpty()) {
             return;
@@ -150,7 +153,7 @@ public final class Catch {
         // treasure rolled meanwhile are passed over), keeping the water's share of junk and treasure as Aquaculture has it.
         // A small kind still comes when no other does; with only too big kinds, nothing comes this time.
         if (first.is(ItemTags.FISHES) && !fits(first.getItem(), holder)) {
-            rolled = forLevel(rolled, forced == null ? () -> CatchRoll.roll(tackle) : List::of, kind -> CatchRoll.comes(kind, holder),
+            rolled = forLevel(rolled, forced == null ? roller : List::of, kind -> CatchRoll.comes(kind, holder),
                     kind -> fits(kind, holder));
             if (rolled == null) {
                 lureTicks = halfWait();
@@ -454,6 +457,7 @@ public final class Catch {
     /** The catch is on: weighed, its power from its weight, the fight against the rod's strength. Public for the tests. */
     public void hook(List<ItemStack> rolled, ItemStack withRod) {
         hooked = rolled;
+        hookedAt = tackle.tickCount;
         again = fish != null && LiveFish.letGoBefore(fish.entity());
         if (fish != null) {
             fish.hooked();
@@ -481,6 +485,11 @@ public final class Catch {
         tackle.setTension(fight.tension());
         tackle.setFlags(fish != null ? TackleEntity.HOLDS : (byte) 0);
         tackle.to(TackleState.FIGHT);
+    }
+
+    /** Ticks since the hook was set: the fight's length so far, the catch time Starcatcher's guide keeps. */
+    int fightTicks() {
+        return Math.max(1, tackle.tickCount - hookedAt);
     }
 
     /** The live fish the server leads, for the tests. */

@@ -6,6 +6,8 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
+import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.FloatItem;
@@ -13,6 +15,7 @@ import com.pockyl.handson_fishing.rod.FloatItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** The model ids the rod's look is made of; what each must contain is fixed in the mod's asset contract. */
 public final class RodAssets {
@@ -21,14 +24,18 @@ public final class RodAssets {
     /** A line tied to the tip, shown see-through in the rod's scene where a line goes on a rod without a reel. */
     static final ResourceLocation KNOT = HandsOnFishing.id("item/rod/line/knot");
     static final ResourceLocation DISPLAY = HandsOnFishing.id("item/rod/display");
-    /** The hooks drawn, by {@link com.pockyl.handson_fishing.rod.HookKind#name}: ours (bone; iron and gold share Aquaculture's), then Aquaculture's. */
-    public static final List<String> HOOKS = List.of("bone", "iron", "gold", "diamond", "light", "heavy", "double", "redstone", "note",
-            "nether_star");
+    /**
+     * The hooks drawn, by {@link com.pockyl.handson_fishing.rod.HookKind#name}: ours (bone; iron and gold share Aquaculture's), then
+     * Aquaculture's, then those made for Starcatcher's hooks and Tide's.
+     */
+    public static final List<String> HOOKS = Stream.of(List.of("bone", "iron", "gold", "diamond", "light", "heavy", "double", "redstone",
+            "note", "nether_star"), StarcatcherTackle.HOOK_MODELS, TideTackle.HOOK_MODELS).flatMap(List::stream).toList();
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",
             "golden", "prismarine", "neptunium");
-    /** The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind. */
-    public static final List<String> FLOATS = List.of(FloatItem.DEFAULT_KIND, "quill", "cork", "glow", "duck", "toadstool", "puffer");
+    /** The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind, then those for Starcatcher's and Tide's. */
+    public static final List<String> FLOATS = Stream.of(List.of(FloatItem.DEFAULT_KIND, "quill", "cork", "glow", "duck", "toadstool",
+            "puffer"), StarcatcherTackle.FLOAT_MODELS, TideTackle.FLOAT_MODELS).flatMap(List::stream).toList();
     /** Where the line leaves a reel other than at the top of the default drum, in the rod frame (the art's notes). */
     private static final Map<String, Vector3fc> REEL_EXITS = Map.of(
             "wooden", new Vector3f(8, 11.5F, 4), "copper", new Vector3f(8, 11.5F, 4), "exposed_copper", new Vector3f(8, 11.5F, 4),
@@ -36,8 +43,8 @@ public final class RodAssets {
             "golden", new Vector3f(8, 11.5F, 4), "prismarine", new Vector3f(8, 11.5F, 4),
             "iron", new Vector3f(8, 13.5F, 5.5F), "neptunium", new Vector3f(8, 13.5F, 5.5F));
     private static final Vector3fc REEL_EXIT = new Vector3f(RodLayout.LINE_PATH[0][0], RodLayout.LINE_PATH[0][1], RodLayout.LINE_PATH[0][2]);
-    /** Aquaculture's baits, by item id path. */
-    static final List<String> BAITS = List.of("worm", "leech", "minnow");
+    /** Aquaculture's baits, by item id path (Starcatcher's worms are drawn as the worm), then the lumps drawn for Tide's baits. */
+    static final List<String> BAITS = Stream.of(List.of("worm", "leech", "minnow"), TideTackle.BAIT_MODELS).flatMap(List::stream).toList();
     /** The spoons drawn, by metal (the spoon item {@code <metal>_spoon}). */
     public static final List<String> SPOONS = List.of("iron", "copper", "golden");
 

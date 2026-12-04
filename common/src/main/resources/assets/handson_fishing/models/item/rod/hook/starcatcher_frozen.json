@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_starcatcher",
+    "t": "handson_fishing:item/rod/hooks_starcatcher"
+  },
+  "elements": [
+    {
+      "name": "hook_frozen",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            4,
+            12,
+            7
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            4,
+            14,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

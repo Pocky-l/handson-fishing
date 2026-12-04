@@ -5,10 +5,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A player's angling: experience, the level it makes, and the record of every kind of fish caught (how many, the heaviest, the
@@ -298,6 +302,28 @@ public final class AnglerProgress {
     /** How many kinds were caught. */
     public int kinds() {
         return data.getCompound(FISH).size();
+    }
+
+    /** How many of {@code kinds} were caught (the journal's count: fish it does not list are left out). */
+    public int kindsOf(List<Item> kinds) {
+        int caught = 0;
+        for (Item kind : kinds) {
+            caught += record(kind) != null ? 1 : 0;
+        }
+        return caught;
+    }
+
+    /** Every kind caught, as items (kinds whose mod is gone left out). */
+    public List<Item> caughtKinds() {
+        List<Item> kinds = new ArrayList<>();
+        for (String key : data.getCompound(FISH).getAllKeys()) {
+            ResourceLocation id = ResourceLocation.tryParse(key);
+            Item item = id == null ? null : ForgeRegistries.ITEMS.getValue(id);
+            if (item != null && item != Items.AIR) {
+                kinds.add(item);
+            }
+        }
+        return kinds;
     }
 
     /** The record of one kind; null when it was never caught. */
