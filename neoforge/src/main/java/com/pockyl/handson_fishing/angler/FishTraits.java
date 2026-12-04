@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,8 +26,9 @@ import java.util.Map;
 /**
  * How heavy each kind of fish grows. Data first: {@code data/<namespace>/handson_fishing/fish/<item>.json} names the item
  * {@code <namespace>:<item>} and gives {@code min_weight} and {@code max_weight} in pounds (ours ship for vanilla's fish; a
- * pack adds any mod's). Then Aquaculture's own weights, when it is installed. Any other fish of {@code #minecraft:fishes} gets
- * {@link #DEFAULT}. The server sends its data to each player, so a fish is drawn at the same size on every screen.
+ * pack adds any mod's). Then Aquaculture's own weights, when it is installed, then Starcatcher's sizes as weights. Any other fish of
+ * {@code #minecraft:fishes} gets {@link #DEFAULT}. The server sends its data to each player, so a fish is drawn at the same size on
+ * every screen.
  */
 public final class FishTraits {
     /** A kind's lightest and heaviest weight, in pounds. */
@@ -41,6 +43,8 @@ public final class FishTraits {
         }
     }
 
+    /** The lightest a fish is weighed at, pounds: weights are kept to a hundredth (vanilla's tropical fish's smallest). */
+    public static final double LIGHTEST = 0.01D;
     /** A fish nothing says the weight of: a middling fish. */
     public static final Weights DEFAULT = new Weights(0.5D, 12.0D);
     private static final String FOLDER = "handson_fishing/fish";
@@ -63,12 +67,16 @@ public final class FishTraits {
         if (weights != null) {
             return weights;
         }
+        weights = Starcatcher.weights(kind);
+        if (weights != null) {
+            return weights;
+        }
         return new ItemStack(kind).is(ItemTags.FISHES) ? DEFAULT : null;
     }
 
-    /** Whether data or Aquaculture says this kind's weights (not only the default of a fish). */
+    /** Whether data, Aquaculture or Starcatcher says this kind's weights (not only the default of a fish). */
     public static boolean known(Item kind) {
-        return data.containsKey(kind) || Aquaculture.weights(kind) != null;
+        return data.containsKey(kind) || Aquaculture.weights(kind) != null || Starcatcher.weights(kind) != null;
     }
 
     public static Map<Item, Weights> all() {

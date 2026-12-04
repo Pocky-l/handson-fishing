@@ -21,6 +21,7 @@ import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.client.FishingClient;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.Feed;
 import com.pockyl.handson_fishing.life.FishLife;
 import com.pockyl.handson_fishing.life.LifeCommand;
@@ -56,6 +57,7 @@ public final class HandsOnFishingForge {
         RetiredRodsLoot.register(modBus);
         modBus.addListener(RetiredRods::hideFromTabs);
         Aquaculture.register(modBus);
+        Starcatcher.register(modBus);
         RodStation.register();
         JournalStation.register();
         AnglerNetwork.register(modBus);

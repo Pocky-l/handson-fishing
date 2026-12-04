@@ -102,7 +102,7 @@ final class FishSpreads {
     static void grid(PageCanvas canvas, List<Item> kinds, int first, AnglerProgress progress) {
         if (canvas.leftPage()) {
             AnglerJournal.contentsLink(canvas);
-            Ink.heading(canvas, Component.translatable(JOURNAL + "fish.title", progress.kinds(), kinds.size()), 14.0F,
+            Ink.heading(canvas, Component.translatable(JOURNAL + "fish.title", progress.kindsOf(kinds), kinds.size()), 14.0F,
                     canvas.width() - 7.0F, 4.0F, 0.7F);
         } else {
             float x = canvas.left() + 3.0F;

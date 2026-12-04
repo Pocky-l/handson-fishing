@@ -45,6 +45,13 @@ enumExtensions="META-INF/enumextensions.json"
     ordering="AFTER"
     side="BOTH"
 
+[[dependencies.${mod_id}]]
+    modId="starcatcher"
+    type="optional"
+    versionRange="${starcatcher_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
 [[mixins]]
 config="${mod_id}.mixins.json"
 

@@ -1,0 +1,341 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/starcatcher_steady",
+    "t": "handson_fishing:item/rod/float/starcatcher_steady"
+  },
+  "elements": [
+    {
+      "name": "steady_tip",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            13,
+            1,
+            14
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            3,
+            14
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            13,
+            5,
+            14
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            7,
+            14
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            13,
+            9,
+            14
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "steady_top",
+      "from": [
+        7,
+        5,
+        7
+      ],
+      "to": [
+        9,
+        7,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            4,
+            10,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            11,
+            4,
+            13,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            14,
+            4,
+            16,
+            6
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            2,
+            10
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            3,
+            8,
+            5,
+            10
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "steady_body",
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            7,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            11,
+            3
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            15,
+            3
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            3,
+            7
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            7,
+            7
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "steady_bottom",
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        9,
+        2,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            8,
+            8,
+            9
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            9,
+            8,
+            11,
+            9
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            8,
+            14,
+            9
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            10,
+            8,
+            11
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "steady_tail",
+      "from": [
+        7.5,
+        0,
+        7.5
+      ],
+      "to": [
+        8.5,
+        1,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            15,
+            1,
+            16
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2,
+            15,
+            3,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            15,
+            5,
+            16
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            15,
+            7,
+            16
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            8,
+            15,
+            9,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "leaf",
+      "from": [
+        9.5,
+        2,
+        8
+      ],
+      "to": [
+        11.5,
+        6,
+        8
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            12,
+            10,
+            14,
+            14
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

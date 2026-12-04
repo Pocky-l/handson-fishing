@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.look.RodTints;
 import com.pockyl.handson_fishing.rod.FloatItem;
@@ -62,6 +63,9 @@ final class RodLibrary {
             Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("aquaculture", name));
             if (bait != null && item != null) {
                 baits.put(item, bait);
+            }
+            if (bait != null) {
+                StarcatcherTackle.baitsDrawnAs(name).forEach(drawn -> baits.put(drawn, bait));
             }
         }
         for (String metal : RodAssets.SPOONS) {

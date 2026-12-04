@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.google.common.base.Suppliers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -34,6 +35,8 @@ import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.CatchPool;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodTackle;
@@ -43,10 +46,13 @@ import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * What comes to the hook, and how heavy a fish of it is. The catch is vanilla's fishing table as it is, with whatever other mods
- * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck. The
+ * put in it (Aquaculture its fish and junk, at load, its biome choice in its data): rolled at the hook with the rod's luck; with
+ * Starcatcher, a fish of vanilla's is rolled again among its fish of the spot ({@link Starcatcher#reroll}). The
  * table's treasure and Aquaculture's neptunium ask whether a fishing hook fishes open water, so the roll is given a stand-in hook
  * that is never in the world and answers for our float. Weights follow {@link FishTraits}, leaned by the rod and the angler's level.
  */
@@ -63,6 +69,20 @@ public final class CatchRoll {
 
     /** The catch for this cast now: never empty in water; empty with no angler. */
     public static List<ItemStack> roll(TackleEntity tackle) {
+        return roll(tackle, new Pools(tackle, kind -> true));
+    }
+
+    /** Rolls for one bite: each call a new roll, Starcatcher's fish read once for all of them. */
+    public static Supplier<List<ItemStack>> roller(TackleEntity tackle) {
+        Pools pools = new Pools(tackle, kind -> true);
+        return () -> roll(tackle, pools);
+    }
+
+    /**
+     * As {@link #roll(TackleEntity)}, with Starcatcher's fish (when it rolls a fish of vanilla's again) from {@code pools}:
+     * vanilla's fish stays when it has none such for the spot.
+     */
+    private static List<ItemStack> roll(TackleEntity tackle, Pools pools) {
         Player angler = tackle.angler();
         if (angler == null || !(tackle.level() instanceof ServerLevel server)) {
             return List.of();
@@ -89,7 +109,26 @@ public final class CatchRoll {
                         server.getBiome(tackle.blockPosition()).unwrapKey().map(key -> key.identifier().toString()).orElse("?"));
             }
         }
-        return loot;
+        // With Starcatcher: a fish of vanilla's becomes one of Starcatcher's that lives here (the bait on the hook as its bait; a
+        // spoon has none).
+        return Starcatcher.reroll(loot, pools.starcatcher, tackle.randomSource());
+    }
+
+    /**
+     * Starcatcher's fish for one bite at the tackle, of the kinds {@code takes}: read the first time a roll asks (only a fish of
+     * vanilla's is rolled again), then kept for the bite's other rolls.
+     */
+    private static final class Pools {
+        final Supplier<CatchPool> starcatcher;
+
+        Pools(TackleEntity tackle, Predicate<Item> takes) {
+            starcatcher = Suppliers.memoize(() -> {
+                Player angler = tackle.angler();
+                ItemStack rod = tackle.rod();
+                ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
+                return angler == null ? CatchPool.NONE : Starcatcher.pool(tackle, angler, rod, bait, takes);
+            });
+        }
     }
 
     /** A stand-in fishing hook at the tackle, for what asks for a hook (the table's open water, the fishing advancements). */
@@ -119,8 +158,11 @@ public final class CatchRoll {
      */
     public static List<ItemStack> rollPredator(TackleEntity tackle) {
         Player angler = tackle.angler();
+        Predicate<Item> hunts = kind -> new ItemStack(kind).is(PREDATORS) && comes(kind, angler);
+        // Starcatcher's predators for this spot are read once for all the tries.
+        Pools pools = new Pools(tackle, hunts);
         for (int i = 0; i < PREDATOR_TRIES; i++) {
-            List<ItemStack> loot = roll(tackle);
+            List<ItemStack> loot = roll(tackle, pools);
             if (loot.isEmpty()) {
                 return loot;
             }
