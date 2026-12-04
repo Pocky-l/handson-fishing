@@ -57,6 +57,11 @@ public final class LeavingFish {
         AnglerNetwork.fishSize(fish.entity(), scale, MOST_TICKS + 10);
     }
 
+    /** The server stopped: the fish swimming off are gone with its levels. */
+    public static void clear() {
+        LEAVING.clear();
+    }
+
     public static void onTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && !LEAVING.isEmpty()) {
             LEAVING.removeIf(LeavingFish::tick);

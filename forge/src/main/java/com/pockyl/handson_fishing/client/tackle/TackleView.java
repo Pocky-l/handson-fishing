@@ -1,16 +1,20 @@
 package com.pockyl.handson_fishing.client.tackle;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.angler.FishSizes;
+import com.pockyl.handson_fishing.client.rod.HungFish;
+import com.pockyl.handson_fishing.client.rod.RodTips;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,6 +31,10 @@ public final class TackleView {
     private static final float EASE = 0.5F;
 
     private static final Map<TackleEntity, TackleView> VIEWS = new WeakHashMap<>();
+    /** How often the sizes of fish no bobber speaks of any more are dropped (ticks). */
+    private static final long PRUNE_TICKS = 100L;
+    /** The level the client was in at the last tick, to see it change. */
+    private static WeakReference<ClientLevel> seenLevel = new WeakReference<>(null);
 
     private float tensionOld;
     private float tension;
@@ -111,10 +119,22 @@ public final class TackleView {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) {
+        ClientLevel level = minecraft.level;
+        if (level != seenLevel.get()) {
+            // Another world or level (a dimension change): what was kept of the old one goes, or it would keep it in memory.
+            seenLevel = new WeakReference<>(level);
+            RodTips.clear();
+            FishSizes.clear();
+        }
+        HungFish.prune(level);
+        if (level == null) {
             AnglerLink.clearClient();
             VIEWS.clear();
             return;
+        }
+        AnglerLink.pruneClient(level);
+        if (level.getGameTime() % PRUNE_TICKS == 0L) {
+            FishSizes.prune(level.getGameTime());
         }
         if (minecraft.isPaused()) {
             return;

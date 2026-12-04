@@ -1,7 +1,10 @@
 package com.pockyl.handson_fishing.forge;
 
+import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -11,6 +14,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.FishByHand;
 import com.pockyl.handson_fishing.tackle.LeavingFish;
 import com.pockyl.handson_fishing.tackle.LiveFish;
@@ -67,6 +71,16 @@ public final class HandsOnFishingForge {
         MinecraftForge.EVENT_BUS.addListener(FishByHand::onDrops);
         MinecraftForge.EVENT_BUS.addListener(FishByHand::onJoin);
         MinecraftForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        // Nothing of a stopped server or an unloaded level is kept: a world left in singleplayer would stay in memory.
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            AnglerLink.clearServer();
+            LeavingFish.clear();
+        });
+        MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof Level level) {
+                AnglerLink.forgetLevel(level);
+            }
+        });
         MinecraftForge.EVENT_BUS.addListener(FishLife::onJoin);
         MinecraftForge.EVENT_BUS.addListener(Feed::onJoin);
         MinecraftForge.EVENT_BUS.addListener(FishLife::onLeave);

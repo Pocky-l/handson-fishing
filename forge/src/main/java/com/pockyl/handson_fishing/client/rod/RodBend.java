@@ -50,6 +50,15 @@ final class RodBend {
     private final float[] turn = new float[STEPS + 1];
     private final float[] rise = new float[STEPS + 1];
     private final float[] lean = new float[STEPS + 1];
+    // Scratch for drawing: the rod is drawn every frame, hundreds of vertices, so nothing is allocated per quad or vertex.
+    private final Corner[] corners = {new Corner(), new Corner(), new Corner(), new Corner()};
+    private final Corner p0 = new Corner();
+    private final Corner p1 = new Corner();
+    private final Corner q0 = new Corner();
+    private final Corner q1 = new Corner();
+    private final Vector3f face = new Vector3f();
+    private final Vector3f at = new Vector3f();
+    private final Vector3f normal = new Vector3f();
     /** The way the rod bends, a unit vector across it (y 0). */
     private final Vector3f way;
 
@@ -155,7 +164,7 @@ final class RodBend {
     void draw(PoseStack pose, VertexConsumer out, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
         Matrix4f matrix = pose.last().pose();
         Matrix3f normals = pose.last().normal();
-        Corner[] c = {new Corner(), new Corner(), new Corner(), new Corner()};
+        Corner[] c = corners;
         for (BakedQuad quad : quads) {
             int colour = quad.isTinted() ? Minecraft.getInstance().getItemColors().getColor(stack, quad.getTintIndex()) : -1;
             float r = (colour >> 16 & 255) / 255.0F;
@@ -168,7 +177,7 @@ final class RodBend {
                 c[v].read(data, v * stride);
                 top = Math.max(top, c[v].y);
             }
-            Vector3f face = quad.getDirection().step();
+            face.set(quad.getDirection().getStepX(), quad.getDirection().getStepY(), quad.getDirection().getStepZ());
             if (top <= BASE_Y || face.y != 0.0F) {
                 emit(out, matrix, normals, c[0], c[1], c[2], c[3], face, r, g, b, light, overlay);
                 continue;
@@ -180,10 +189,6 @@ final class RodBend {
             Corner b0 = firstEdgeUp ? c[3] : c[1];
             Corner b1 = c[2];
             int slices = Math.max(1, Mth.ceil(Math.abs(a1.y - a0.y)));
-            Corner p0 = new Corner();
-            Corner p1 = new Corner();
-            Corner q0 = new Corner();
-            Corner q1 = new Corner();
             for (int k = 0; k < slices; k++) {
                 float t0 = (float) k / slices;
                 float t1 = (float) (k + 1) / slices;
@@ -202,13 +207,19 @@ final class RodBend {
 
     private void emit(VertexConsumer out, Matrix4f matrix, Matrix3f normals, Corner v0, Corner v1, Corner v2, Corner v3, Vector3f face,
             float r, float g, float b, int light, int overlay) {
-        for (Corner v : new Corner[] {v0, v1, v2, v3}) {
-            Vector3f at = apply(new Vector3f(v.x, v.y, v.z));
-            Vector3f normal = turn(new Vector3f(face), v.y);
-            out.vertex(matrix, at.x, at.y, at.z).color(r, g, b, 1.0F).uv(v.u, v.v).overlayCoords(overlay)
-                    .uv2(Math.max(light & 0xFFFF, v.light & 0xFFFF) | Math.max(light >>> 16, v.light >>> 16) << 16)
-                    .normal(normals, normal.x, normal.y, normal.z).endVertex();
-        }
+        vertex(out, matrix, normals, v0, face, r, g, b, light, overlay);
+        vertex(out, matrix, normals, v1, face, r, g, b, light, overlay);
+        vertex(out, matrix, normals, v2, face, r, g, b, light, overlay);
+        vertex(out, matrix, normals, v3, face, r, g, b, light, overlay);
+    }
+
+    private void vertex(VertexConsumer out, Matrix4f matrix, Matrix3f normals, Corner v, Vector3f face, float r, float g, float b,
+            int light, int overlay) {
+        apply(at.set(v.x, v.y, v.z));
+        turn(normal.set(face), v.y);
+        out.vertex(matrix, at.x, at.y, at.z).color(r, g, b, 1.0F).uv(v.u, v.v).overlayCoords(overlay)
+                .uv2(Math.max(light & 0xFFFF, v.light & 0xFFFF) | Math.max(light >>> 16, v.light >>> 16) << 16)
+                .normal(normals, normal.x, normal.y, normal.z).endVertex();
     }
 
     /** One corner of a baked quad: its place in model pixels, texture coordinates and baked light. */

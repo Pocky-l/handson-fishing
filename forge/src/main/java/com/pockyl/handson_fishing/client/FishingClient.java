@@ -48,7 +48,8 @@ public final class FishingClient {
         MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onGather);
         MinecraftForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
-        MinecraftForge.EVENT_BUS.addListener(FishLook::onPre);
+        // Last, as FishPose: a renderer cancelled after the push would never pop it (Post is not fired then).
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishLook::onPre);
         MinecraftForge.EVENT_BUS.addListener(FishLook::onPost);
         MinecraftForge.EVENT_BUS.addListener(FishLook::onTooltip);
     }
