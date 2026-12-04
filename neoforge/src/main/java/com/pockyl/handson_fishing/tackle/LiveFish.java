@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.Attention;
 
 import java.util.Comparator;
@@ -97,16 +98,21 @@ public final class LiveFish {
 
     // ---- Who comes ----
 
-    /** The item a fish lands as: the item named as its entity, or empty when there is none. */
+    /** The item a fish lands as: the item named as its entity (or the one Starcatcher's stand-in wears), or empty when there is none. */
     public static ItemStack itemOf(Entity fish) {
+        ItemStack worn = Starcatcher.wornFish(fish);
+        if (!worn.isEmpty()) {
+            return worn;
+        }
         Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(fish.getType());
         Item item = BuiltInRegistries.ITEM.getValue(id);
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
-    /** The entity a fish item swims as, if there is one by its name. */
+    /** The entity a fish item swims as, if there is one by its name; Starcatcher's fish swim as its stand-in. */
     public static Optional<EntityType<?>> typeOf(Item item) {
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(item));
+        Optional<EntityType<?>> own = BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(item));
+        return own.isPresent() ? own : Starcatcher.standIn(item);
     }
 
     /**
@@ -237,6 +243,8 @@ public final class LiveFish {
             }
             return null;
         }
+        // A stand-in of Starcatcher's wears the kind that comes.
+        Starcatcher.dress(fish, catchItem);
         // Facing the hook: it swims in.
         fish.snapTo(at.x, at.y, at.z, angle * Mth.RAD_TO_DEG + 90.0F, 0.0F);
         EventHooks.finalizeMobSpawn(fish, level, level.getCurrentDifficultyAt(fish.blockPosition()), EntitySpawnReason.NATURAL, null);

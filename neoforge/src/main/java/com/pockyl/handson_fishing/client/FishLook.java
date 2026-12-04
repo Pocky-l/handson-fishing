@@ -20,6 +20,7 @@ import com.pockyl.handson_fishing.angler.Fillets;
 import com.pockyl.handson_fishing.angler.FishSizes;
 import com.pockyl.handson_fishing.client.journal.AnglerJournal;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.HashSet;
@@ -135,9 +136,9 @@ public final class FishLook {
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         }
         event.getToolTip().add(Math.min(1, event.getToolTip().size()), line);
-        // Aquaculture shows a fish's weight itself; alone, the mod says it.
+        // Aquaculture shows a fish's weight itself, and so does Starcatcher on a fish it keeps its info on; else the mod says it.
         double weight = Catches.weight(stack);
-        if (!Aquaculture.loaded() && weight > 0.0D) {
+        if (!Aquaculture.loaded() && weight > 0.0D && !Starcatcher.showsWeight(stack)) {
             event.getToolTip().add(Math.min(2, event.getToolTip().size()), Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".weight",
                     Catches.pounds(weight)).withStyle(ChatFormatting.GRAY));
         }

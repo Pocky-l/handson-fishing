@@ -5,6 +5,54 @@
     "minecraft:spider_eye",
     "minecraft:sweet_berries",
     "minecraft:rotten_flesh",
-    "minecraft:glow_berries"
+    "minecraft:glow_berries",
+    {
+      "id": "starcatcher:worm",
+      "required": false
+    },
+    {
+      "id": "starcatcher:almighty_worm",
+      "required": false
+    },
+    {
+      "id": "starcatcher:seeking_worm",
+      "required": false
+    },
+    {
+      "id": "starcatcher:gunpowder_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:cherry_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:lush_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:sculk_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:dripstone_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:murkwater_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:legendary_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:meteorological_bait",
+      "required": false
+    },
+    {
+      "id": "starcatcher:targeted_bait",
+      "required": false
+    }
   ]
 }
