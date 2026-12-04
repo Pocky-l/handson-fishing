@@ -50,7 +50,8 @@ public final class FishingClient {
         NeoForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
         NeoForge.EVENT_BUS.addListener(TackleTooltips::onGather);
         NeoForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
-        NeoForge.EVENT_BUS.addListener(FishLook::onPre);
+        // Last, as FishPose: a renderer cancelled after the push would never pop it (Post is not fired then).
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishLook::onPre);
         NeoForge.EVENT_BUS.addListener(FishLook::onPost);
         NeoForge.EVENT_BUS.addListener(FishLook::onTooltip);
     }

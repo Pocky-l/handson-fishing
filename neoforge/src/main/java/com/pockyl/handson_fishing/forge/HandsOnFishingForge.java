@@ -1,7 +1,10 @@
 package com.pockyl.handson_fishing.forge;
 
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -10,6 +13,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.FishByHand;
 import com.pockyl.handson_fishing.tackle.LeavingFish;
 import com.pockyl.handson_fishing.tackle.LiveFish;
@@ -65,6 +69,16 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener(FishByHand::onDrops);
         NeoForge.EVENT_BUS.addListener(FishByHand::onJoin);
         NeoForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        // Nothing of a stopped server or an unloaded level is kept: a world left in singleplayer would stay in memory.
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            AnglerLink.clearServer();
+            LeavingFish.clear();
+        });
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof Level level) {
+                AnglerLink.forgetLevel(level);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(FishLife::onJoin);
         NeoForge.EVENT_BUS.addListener(Feed::onJoin);
         NeoForge.EVENT_BUS.addListener(FishLife::onLeave);

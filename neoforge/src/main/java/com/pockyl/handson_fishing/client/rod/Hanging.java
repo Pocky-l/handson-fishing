@@ -27,6 +27,7 @@ import com.pockyl.handson_fishing.rod.RodParts;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -49,6 +50,9 @@ final class Hanging {
     /** The ropes of rods in hands, by holder and hand; of rods elsewhere (on the ground, in a frame, in a scene), by stack. */
     private static final Map<Long, Held> HELD = new HashMap<>();
     private static final Map<ItemStack, Held> LOOSE = new WeakHashMap<>();
+    /** The quads of each hung model and crank, gathered once: they are drawn every frame. Weak: a resource reload bakes new models. */
+    private static final Map<BakedModel, List<BakedQuad>> QUADS = new WeakHashMap<>();
+    private static final Map<BakedModel, List<BakedQuad>> PLAIN_QUADS = new WeakHashMap<>();
     private static long lastSweep;
 
     private Hanging() {
@@ -288,7 +292,7 @@ final class Hanging {
         }
         pose.translate(-RodLayout.ATTACH, -RodLayout.ATTACH, -RodLayout.ATTACH);
         pose.scale(16.0F, 16.0F, 16.0F);
-        for (BakedQuad quad : new QuadSet().add(model, index -> index).all()) {
+        for (BakedQuad quad : QUADS.computeIfAbsent(model, key -> new QuadSet().add(key, index -> index).all())) {
             int rgb = 0xFFFFFF;
             if (quad.isTinted()) {
                 int index = quad.getTintIndex();
@@ -316,7 +320,7 @@ final class Hanging {
         pose.mulPose(new Quaternionf().rotationX(degrees * Mth.DEG_TO_RAD));
         pose.translate(0.0F, -AXLE_Y, -AXLE_Z);
         pose.scale(16.0F, 16.0F, 16.0F);
-        for (BakedQuad quad : new QuadSet().add(crank, QuadSet::plain).all()) {
+        for (BakedQuad quad : PLAIN_QUADS.computeIfAbsent(crank, key -> new QuadSet().add(key, QuadSet::plain).all())) {
             out.putBulkData(pose.last(), quad, 1.0F, 1.0F, 1.0F, 1.0F, light, overlay);
         }
         pose.popPose();

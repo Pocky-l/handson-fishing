@@ -40,7 +40,7 @@ public final class FishLook {
     }
 
     public static void onPre(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof AbstractFish fish)) {
+        if (event.isCanceled() || !(event.getEntity() instanceof AbstractFish fish)) {
             return;
         }
         float scale = FishSizes.of(fish.getId(), fish.level().getGameTime());
