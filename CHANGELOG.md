@@ -22,8 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With Starcatcher, its fishing guide comes with your first fish on the rod, and a book with any fish makes one.
 - Starcatcher's fish live in the water as the mod's own do: small kinds swim in schools, predators (pike, bass, snappers, tuna and more) dash into schools of smaller fish, carp and catfish feed at the bottom, and they gulp air, leap and come to thrown food.
 - The Angler's Journal lists every fish the rod can catch, Starcatcher's too, each with where it lives and, when its mod says, the hours and weather it bites in. The fish are grouped by water, with an index of waters to jump to.
+- Lava fishing: with a lava-proof hook on the line the float rides lava as it rides water, and the fight is the same. Without one, a cast onto lava hisses and the line comes back. Nothing of the mod itself lives in lava: the fish come from mods that add lava fish.
+- Starcatcher's amethyst hook goes on the rod and fishes lava: Starcatcher's lava fish of that place come to it.
 
 ### Fixed
+- Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.

@@ -28,7 +28,8 @@ public final class RodAssets {
      * Aquaculture's, then those made for Starcatcher's hooks.
      */
     public static final List<String> HOOKS = Stream.of(List.of("bone", "iron", "gold", "diamond", "light", "heavy", "double", "redstone",
-            "note", "nether_star"), StarcatcherTackle.HOOK_MODELS).flatMap(List::stream).toList();
+            "note", "nether_star"), StarcatcherTackle.HOOK_MODELS)
+            .flatMap(List::stream).toList();
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",
             "golden", "prismarine", "neptunium");
