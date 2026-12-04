@@ -16,6 +16,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Fillets;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.life.Startle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.tackle.CatchWeights;
@@ -38,12 +39,12 @@ public final class ByHandTests {
     private ByHandTests() {
     }
 
-    /** A fish killed with a sword drops the smallest of its kind: one star, one fillet, no bone meal. */
+    /** A fish killed with a sword drops the smallest of its kind: one star, one fillet (with Aquaculture), no bone meal. */
     @GameTest(template = "pool", timeoutTicks = 40)
     public static void swordKillDropsSmallFish(GameTestHelper helper) {
         Anglers.pour(helper);
         Anglers.deepen(helper);
-        Item cod = Anglers.item("aquaculture", "atlantic_cod");
+        Item cod = Items.COD;
         AbstractFish fish = fish(helper, cod);
         Player player = Anglers.onBank(helper, false);
         fish.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F);
@@ -51,8 +52,10 @@ public final class ByHandTests {
             List<ItemEntity> drops = drops(helper);
             ItemStack dropped = drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(cod)).findFirst().orElse(ItemStack.EMPTY);
             check(helper, !dropped.isEmpty(), "the killed fish drops its kind: " + drops);
-            check(helper, Catches.stars(dropped) == 1 && Catches.weight(dropped) == Catches.minWeight(cod) && Fillets.left(dropped, false) == 1,
-                    "the smallest of its kind, one fillet: " + dropped.getComponents());
+            // Fillets are Aquaculture's: without it, none.
+            int fillets = Aquaculture.loaded() ? 1 : 0;
+            check(helper, Catches.stars(dropped) == 1 && Catches.weight(dropped) == Catches.minWeight(cod)
+                    && Fillets.left(dropped, false) == fillets, "the smallest of its kind, " + fillets + " fillet: " + dropped.getComponents());
             check(helper, drops.stream().noneMatch(drop -> drop.getItem().is(Items.BONE_MEAL)), "no bone meal");
             helper.succeed();
         });

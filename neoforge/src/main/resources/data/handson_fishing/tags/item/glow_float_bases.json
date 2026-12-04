@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "handson_fishing:cork_float",
+    {
+      "id": "aquaculture:bobber",
+      "required": false
+    }
+  ]
+}

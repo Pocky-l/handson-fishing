@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneMod
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;

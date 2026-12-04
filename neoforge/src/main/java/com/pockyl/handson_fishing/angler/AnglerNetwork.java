@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.angler;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,14 +13,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+
 import com.pockyl.handson_fishing.HandsOnFishing;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The server tells each player their own angling ({@link AnglerProgress}): on joining, and after every catch; and the players
- * around a fish leaving the bait how big to keep drawing it.
+ * around a fish leaving the bait how big to keep drawing it; and every player the data packs' fish weights ({@link FishTraits}).
  */
 public final class AnglerNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
     private AnglerNetwork() {
     }
@@ -27,7 +35,18 @@ public final class AnglerNetwork {
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar(VERSION)
                 .playToClient(Sync.TYPE, Sync.CODEC, Sync::handle)
-                .playToClient(FishSize.TYPE, FishSize.CODEC, FishSize::handle));
+                .playToClient(FishSize.TYPE, FishSize.CODEC, FishSize::handle)
+                .playToClient(FishWeights.TYPE, FishWeights.CODEC, FishWeights::handle));
+    }
+
+    /** The fish weights of the data packs, to one player on joining, to all after a reload. */
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        FishWeights message = new FishWeights(FishTraits.all());
+        event.getRelevantPlayers().forEach(player -> {
+            if (player.connection.hasChannel(FishWeights.TYPE)) {
+                PacketDistributor.sendToPlayer(player, message);
+            }
+        });
     }
 
     public static void sync(ServerPlayer player) {
@@ -107,6 +126,43 @@ public final class AnglerNetwork {
 
         static void handle(Sync message, IPayloadContext context) {
             context.enqueueWork(() -> AnglerProgress.setClient(message.data));
+        }
+    }
+
+    /** The data packs' fish weights, by item. */
+    public record FishWeights(Map<Item, FishTraits.Weights> weights) implements CustomPacketPayload {
+        static final Type<FishWeights> TYPE = new Type<>(HandsOnFishing.id("angler_fish_weights"));
+        static final StreamCodec<FriendlyByteBuf, FishWeights> CODEC = StreamCodec.of((buffer, message) -> write(message, buffer),
+                FishWeights::read);
+
+        @Override
+        public Type<FishWeights> type() {
+            return TYPE;
+        }
+
+        static void write(FishWeights message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.weights.size());
+            message.weights.forEach((kind, weights) -> {
+                buffer.writeIdentifier(BuiltInRegistries.ITEM.getKey(kind));
+                weights.write(buffer);
+            });
+        }
+
+        static FishWeights read(FriendlyByteBuf buffer) {
+            int size = buffer.readVarInt();
+            Map<Item, FishTraits.Weights> weights = new HashMap<>();
+            for (int i = 0; i < size; i++) {
+                Item kind = BuiltInRegistries.ITEM.getValue(buffer.readIdentifier());
+                FishTraits.Weights read = FishTraits.Weights.read(buffer);
+                if (kind != Items.AIR) {
+                    weights.put(kind, read);
+                }
+            }
+            return new FishWeights(weights);
+        }
+
+        static void handle(FishWeights message, IPayloadContext context) {
+            context.enqueueWork(() -> FishTraits.setClient(message.weights));
         }
     }
 }

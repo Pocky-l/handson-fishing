@@ -12,9 +12,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import com.pockyl.handson_fishing.HandsOnFishing;
 
 /**
- * 1.21.1 line: what our rod keeps on its stack besides Aquaculture's tackle (its {@code rod_inventory}): the blank's material, the
- * reel and the lure. On 1.20.1 these are the tag {@code handson_fishing}; here components, the parts held as Aquaculture holds
- * its slots ({@link ItemContainerContents}).
+ * 1.21.1 line: what our rod and our fish keep on their stacks: the blank's material, the reel, the lure and the four tackle
+ * slots; a landed fish's weight. On 1.20.1 these are tags; here components, parts held as {@link ItemContainerContents}.
  */
 public final class FishingComponents {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE,
@@ -31,6 +30,14 @@ public final class FishingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> LURE = COMPONENTS.registerComponentType(
             "rod_lure", builder -> builder.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC)
                     .cacheEncoding());
+
+    /** The rod's hook, bait, line and bobber ({@code RodTackle}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> TACKLE = COMPONENTS.registerComponentType(
+            "rod_tackle", builder -> builder.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                    .cacheEncoding());
+    /** A landed fish's weight in pounds, to the hundredth ({@code Catches}); Aquaculture's own component gets it too. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> FISH_WEIGHT = COMPONENTS.registerComponentType(
+            "fish_weight", builder -> builder.persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT));
 
     private FishingComponents() {
     }

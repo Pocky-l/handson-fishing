@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.tackle;
 
-import com.teammetallurgy.aquaculture.api.fishing.Hook;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -13,7 +12,9 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.life.FishMind;
+import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.ArrayList;
@@ -350,7 +351,8 @@ public final class Catch {
     /** Tells the angler, the first time, that a fish was too strong for the rod (a monster has its own line). */
     private void tellTooStrong() {
         int power = comingWeight < 0.0D || comingKind == null ? 0 : CatchRoll.power(comingKind, comingWeight);
-        Hints.tell(tackle.angler(), power >= CatchRoll.MONSTER ? Hints.MONSTER : Hints.TOO_STRONG);
+        String monster = Aquaculture.loaded() ? Hints.MONSTER : Hints.MONSTER_ALONE;
+        Hints.tell(tackle.angler(), power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
     }
 
     /**
@@ -362,8 +364,8 @@ public final class Catch {
             // A predator's hit is quick: no hook's window, the rod's feel only.
             return Math.max(10, SpoonStates.HIT_WINDOW + tackle.stats().strikeBonus());
         }
-        Hook hook = CatchRoll.hook(tackle.rod());
-        int window = hook.getMaxCatchable() > 0 ? Mth.nextInt(tackle.randomSource(), hook.getMinCatchable(), hook.getMaxCatchable())
+        HookKind hook = CatchRoll.hook(tackle.rod());
+        int window = hook.maxCatchable() > 0 ? Mth.nextInt(tackle.randomSource(), hook.minCatchable(), hook.maxCatchable())
                 : Mth.nextInt(tackle.randomSource(), 20, 40);
         return Math.max(TAKE_MIN, window) + tackle.stats().strikeBonus();
     }

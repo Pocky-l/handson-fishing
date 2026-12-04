@@ -22,16 +22,6 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void partsFromAquaculture(GameTestHelper helper) {
-        RodTests.partsFromAquaculture(helper);
-    }
-
-    @GameTest(template = "empty")
-    public static void aquacultureRodsKeepTheirBobber(GameTestHelper helper) {
-        RodTests.aquacultureRodsKeepTheirBobber(helper);
-    }
-
-    @GameTest(template = "empty")
     public static void recipes(GameTestHelper helper) {
         StickTests.recipes(helper);
     }
@@ -49,6 +39,11 @@ public final class ModGameTests {
     @GameTest(template = "empty")
     public static void castNeedsReelAndLine(GameTestHelper helper) {
         StickTests.castNeedsReelAndLine(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void rodKeepsItsTackle(GameTestHelper helper) {
+        StickTests.rodKeepsItsTackle(helper);
     }
 
     @GameTest(template = "empty")
@@ -104,11 +99,6 @@ public final class ModGameTests {
     @GameTest(template = "empty")
     public static void anglerLevels(GameTestHelper helper) {
         AnglerTests.levels(helper);
-    }
-
-    @GameTest(template = "pool", timeoutTicks = 100)
-    public static void bigFishKeepAway(GameTestHelper helper) {
-        AnglerTests.bigFishKeepAway(helper);
     }
 
     @GameTest(template = "pool")

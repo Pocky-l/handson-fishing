@@ -2,15 +2,10 @@ package com.pockyl.handson_fishing.tackle;
 
 import com.pockyl.handson_fishing.rod.RodTackle;
 
-import com.teammetallurgy.aquaculture.api.AquacultureAPI;
-import com.teammetallurgy.aquaculture.api.fishing.Hook;
-import com.teammetallurgy.aquaculture.init.AquaDataComponents;
-import com.teammetallurgy.aquaculture.init.AquaSounds;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
-import com.teammetallurgy.aquaculture.misc.AquaConfig;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -22,9 +17,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.CastGuard;
+import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.station.RodSlots;
 
 import java.util.ArrayList;
@@ -34,7 +33,7 @@ import java.util.List;
  * The catch, off the hook, into the angler's hands: what a fishing rod's retrieve gives, done here because our tackle is no hook.
  * The items go straight into the inventory (no thrown item flies across), weighed as they were fought; the experience, the
  * fish-caught statistic and the fishing advancements as vanilla gives them (the trigger is fired with a stand-in hook, so
- * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch, its bait is used up; the
+ * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
  * angler's journal and progress take the fish; a trophy chimes. No fished event is sent: other mods' fishing never sees ours.
  */
 final class Landing {
@@ -59,8 +58,8 @@ final class Landing {
                         tackle.onLine.share > 1.0D, power(tackle), tackle.onLine.again));
             }
             aquacultureWeight(first);
-            Hook hook = CatchRoll.hook(rod);
-            if (hook.getDoubleCatchChance() > 0.0D && random.nextDouble() <= hook.getDoubleCatchChance()) {
+            HookKind hook = CatchRoll.hook(rod);
+            if (hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch()) {
                 // Aquaculture's double hook: a second catch comes up with the first.
                 List<ItemStack> second = CatchRoll.roll(tackle);
                 if (!second.isEmpty()) {
@@ -114,9 +113,12 @@ final class Landing {
                 (random.nextFloat() - random.nextFloat()) * 1.4F + 2.0F);
     }
 
-    /** A bait is spent on a catch (or taken by a fish that got away), as Aquaculture spends it: a bait that wears takes a point of wear, the rest one of the stack. */
+    /**
+     * A bait is spent on a catch (or taken by a fish that got away), as Aquaculture spends it: a bait that wears (Aquaculture's)
+     * takes a point of wear, the rest one of the stack.
+     */
     static void useBait(Player angler, ItemStack rod, RandomSource random) {
-        if (angler.getAbilities().instabuild || !(rod.getItem() instanceof AquaFishingRodItem) || RodData.hasLure(rod)) {
+        if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem) || RodData.hasLure(rod)) {
             // A spoon takes the fish, not the bait: the bait waits unused on its hook.
             return;
         }
@@ -130,8 +132,10 @@ final class Landing {
             if (bait.getDamageValue() >= bait.getMaxDamage()) {
                 bait.setDamageValue(0);
                 bait.shrink(1);
-                angler.level().playSound(null, angler.getX(), angler.getY(), angler.getZ(), AquaSounds.BOBBER_BAIT_BREAK.get(),
-                        SoundSource.NEUTRAL, 0.7F, 0.2F);
+                SoundEvent broken = Aquaculture.baitBreakSound();
+                if (broken != null) {
+                    angler.level().playSound(null, angler.getX(), angler.getY(), angler.getZ(), broken, SoundSource.NEUTRAL, 0.7F, 0.2F);
+                }
             }
         } else {
             bait.shrink(1);
@@ -144,30 +148,16 @@ final class Landing {
      * for fished items, which ours are not): between its kind's lightest and heaviest, sized as Aquaculture sizes them.
      */
     private static void aquacultureWeight(ItemStack fish) {
-        if (Config.trophyWeights() || !AquaConfig.BASIC_OPTIONS.randomWeight.get()) {
+        if (Config.trophyWeights() || !Aquaculture.randomWeight()) {
             return;
         }
-        double min;
-        double max;
-        if (AquacultureAPI.FISH_DATA.hasWeight(fish.getItem())) {
-            min = AquacultureAPI.FISH_DATA.getMinWeight(fish.getItem(), 0.1D);
-            max = AquacultureAPI.FISH_DATA.getMaxWeight(fish.getItem(), 100.0D);
-        } else if (fish.is(ItemTags.FISHES)) {
-            min = 0.1D;
-            max = 100.0D;
-        } else {
+        FishTraits.Weights weights = FishTraits.of(fish.getItem());
+        if (weights == null) {
             return;
         }
+        double min = weights.min();
+        double max = weights.max();
         double weight = min + Math.random() * (max - min);
-        fish.set(AquaDataComponents.FISH_WEIGHT.get(), (float) weight);
-        if (weight <= max * 0.1D) {
-            fish.set(AquaDataComponents.FISH_SIZE.get(), "juvenile");
-        } else if (weight <= max * 0.2D) {
-            fish.set(AquaDataComponents.FISH_SIZE.get(), "small");
-        } else if (weight >= max * 0.8D && weight < max * 0.9D) {
-            fish.set(AquaDataComponents.FISH_SIZE.get(), "large");
-        } else if (weight >= max * 0.9D) {
-            fish.set(AquaDataComponents.FISH_SIZE.get(), "massive");
-        }
+        Aquaculture.setRandomWeight(fish, (float) weight, max);
     }
 }

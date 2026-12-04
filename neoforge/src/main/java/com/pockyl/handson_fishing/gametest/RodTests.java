@@ -1,6 +1,5 @@
 package com.pockyl.handson_fishing.gametest;
 
-import com.pockyl.handson_fishing.rod.RodTackle;
 
 import com.teammetallurgy.aquaculture.entity.AquaFishingHookEntity;
 import com.teammetallurgy.aquaculture.init.AquaEntities;
@@ -42,7 +41,7 @@ final class RodTests {
         check(helper, bare.lineColor() == DyeRamps.AQUACULTURE_LINE && bare.bobberColor() == DyeRamps.AQUACULTURE_BOBBER,
                 "a bare rod wears Aquaculture's own colours");
 
-        RodTackle tackle = RodTackle.of(rod);
+        AquaSlots tackle = new AquaSlots(rod);
         tackle.setStackInSlot(0, new ItemStack(item("aquaculture", "gold_hook")));
         tackle.setStackInSlot(1, new ItemStack(item("aquaculture", "worm")));
         tackle.setStackInSlot(2, dyed(item("aquaculture", "fishing_line"), DyeColor.LIME));
@@ -77,7 +76,7 @@ final class RodTests {
      */
     static void aquacultureRodsKeepTheirBobber(GameTestHelper helper) {
         ItemStack rod = withSlots(new ItemStack(item("aquaculture", "diamond_fishing_rod")));
-        RodTackle tackle = RodTackle.of(rod);
+        AquaSlots tackle = new AquaSlots(rod);
         tackle.setStackInSlot(0, new ItemStack(item("aquaculture", "iron_hook")));
         tackle.setStackInSlot(3, dyed(item("aquaculture", "bobber"), DyeColor.PINK));
         Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
@@ -121,6 +120,19 @@ final class RodTests {
     private static void check(GameTestHelper helper, boolean condition, String what) {
         if (!condition) {
             helper.fail(what);
+        }
+    }
+
+    /** Aquaculture's own rods keep their slots in its {@code rod_inventory}: set there as its handler does. */
+    private record AquaSlots(ItemStack rod) {
+        void setStackInSlot(int slot, ItemStack stack) {
+            var component = com.teammetallurgy.aquaculture.init.AquaDataComponents.ROD_INVENTORY.get();
+            var contents = rod.getOrDefault(component, net.minecraft.world.item.component.ItemContainerContents.EMPTY);
+            List<ItemStack> slots = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                slots.add(i == slot ? stack.copy() : i < contents.getSlots() ? contents.getStackInSlot(i) : ItemStack.EMPTY);
+            }
+            rod.set(component, net.minecraft.world.item.component.ItemContainerContents.fromItems(slots));
         }
     }
 }

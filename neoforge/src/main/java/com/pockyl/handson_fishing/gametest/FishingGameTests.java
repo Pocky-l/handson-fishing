@@ -34,8 +34,10 @@ import com.pockyl.handson_fishing.HandsOnFishing;
  */
 public final class FishingGameTests {
     private static final List<Class<?>> CLASSES = List.of(ByHandTests.class, CastTests.class, CatchChanceTests.class,
-            ExperienceTests.class, FightTests.class, FilletTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class,
-            SizeTests.class, SpoonTests.class, StartTests.class);
+            ExperienceTests.class, FightTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class, SizeTests.class,
+            SpoonTests.class, StartTests.class);
+    /** The tests that need Aquaculture, registered only when it is installed ({@code runGameTestServerAqua}). */
+    private static final List<Class<?>> AQUACULTURE = List.of(AquacultureTests.class, FilletTests.class);
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,
             HandsOnFishing.MOD_ID);
 
@@ -52,7 +54,11 @@ public final class FishingGameTests {
         if (!GameTestHooks.isGametestEnabled()) {
             return;
         }
-        for (Class<?> holder : CLASSES) {
+        List<Class<?>> holders = new ArrayList<>(CLASSES);
+        if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
+            holders.addAll(AQUACULTURE);
+        }
+        for (Class<?> holder : holders) {
             for (Method method : holder.getDeclaredMethods()) {
                 GameTest spec = method.getAnnotation(GameTest.class);
                 if (spec != null && Modifier.isStatic(method.getModifiers())) {

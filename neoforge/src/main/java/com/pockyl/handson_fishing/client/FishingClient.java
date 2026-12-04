@@ -41,9 +41,9 @@ public final class FishingClient {
                         FishPose.extract(entity, state);
                         FishLook.extract(entity, state);
                     });
-            event.<com.teammetallurgy.aquaculture.entity.FishMountEntity, net.minecraft.client.renderer.entity.state.EntityRenderState>registerEntityModifier(
-                    new com.google.common.reflect.TypeToken<com.teammetallurgy.aquaculture.client.renderer.entity.FishMountRenderer<?>>() {
-                    }, (mount, state) -> state.setRenderData(FishLook.MOUNT_SCALE, FishLook.mountScale(mount)));
+            if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
+                com.pockyl.handson_fishing.compat.aquaculture.AquaClient.registerRenderStateModifiers(event);
+            }
         });
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));

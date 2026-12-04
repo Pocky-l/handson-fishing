@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "handson_fishing:quill_float",
+    "handson_fishing:cork_float",
+    "handson_fishing:glow_float",
+    "handson_fishing:duck_float",
+    "handson_fishing:toadstool_float",
+    "handson_fishing:puffer_float",
+    {
+      "id": "#aquaculture:bobber",
+      "required": false
+    }
+  ]
+}

@@ -10,12 +10,17 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
+import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.FloatItem;
+import com.pockyl.handson_fishing.rod.HookItem;
+import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.LineItem;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -23,7 +28,7 @@ import com.pockyl.handson_fishing.rod.SpoonItem;
 
 import java.util.List;
 
-/** The mod's items: the rod (crafted as a bare blank) and the parts put on it: reels, lines, floats and spoons. */
+/** The mod's items: the rod (crafted as a bare blank) and the parts put on it: reels, lines, floats, hooks and spoons. */
 public final class FishingItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HandsOnFishing.MOD_ID);
 
@@ -48,6 +53,11 @@ public final class FishingItems {
     public static final DeferredHolder<Item, FloatItem> TOADSTOOL_FLOAT = floatOf("toadstool", DyeColor.RED);
     public static final DeferredHolder<Item, FloatItem> PUFFER_FLOAT = floatOf("puffer", DyeColor.YELLOW);
 
+    /** The first rod's hook, and two for a rod without Aquaculture's (with it, its own iron and gold hooks take their place). */
+    public static final DeferredHolder<Item, HookItem> BONE_HOOK = hook(HookKind.BONE);
+    public static final DeferredHolder<Item, HookItem> IRON_HOOK = hook(HookKind.IRON);
+    public static final DeferredHolder<Item, HookItem> GOLD_HOOK = hook(HookKind.GOLD);
+
     public static final DeferredHolder<Item, SpoonItem> IRON_SPOON = spoon("iron", DyeColor.RED);
     public static final DeferredHolder<Item, SpoonItem> COPPER_SPOON = spoon("copper", DyeColor.GREEN);
     public static final DeferredHolder<Item, SpoonItem> GOLDEN_SPOON = spoon("golden", DyeColor.BLACK);
@@ -59,6 +69,7 @@ public final class FishingItems {
     public static final List<DeferredHolder<Item, FloatItem>> FLOATS = List.of(QUILL_FLOAT, CORK_FLOAT, GLOW_FLOAT, DUCK_FLOAT, TOADSTOOL_FLOAT,
             PUFFER_FLOAT);
     public static final List<DeferredHolder<Item, SpoonItem>> SPOONS = List.of(IRON_SPOON, COPPER_SPOON, GOLDEN_SPOON);
+    public static final List<DeferredHolder<Item, HookItem>> HOOKS = List.of(BONE_HOOK, IRON_HOOK, GOLD_HOOK);
 
     /** What goes on the rod's reel seat. */
     public static final TagKey<Item> REELS = ItemTags.create(HandsOnFishing.id("reels"));
@@ -80,6 +91,11 @@ public final class FishingItems {
         return ITEMS.registerItem(kind + "_float", properties -> new FloatItem(properties.stacksTo(16), kind, DyeRamps.dyeColor(color)));
     }
 
+    /** A hook, {@code <name>_hook}: on the rod it is drawn as {@code item/rod/hook/<name>}. */
+    private static DeferredHolder<Item, HookItem> hook(HookKind kind) {
+        return ITEMS.registerItem(kind.name() + "_hook", properties -> new HookItem(properties.stacksTo(16), kind));
+    }
+
     /** A spoon, {@code <metal>_spoon}, painted in one dye's colour until dyed: its models are {@code item/rod/lure/<metal>_spoon}. */
     private static DeferredHolder<Item, SpoonItem> spoon(String metal, DyeColor color) {
         return ITEMS.registerItem(metal + "_spoon", properties -> new SpoonItem(properties.stacksTo(16), metal, DyeRamps.dyeColor(color)));
@@ -87,26 +103,35 @@ public final class FishingItems {
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
-        // Our items live only in Aquaculture's tab, beside the host's tackle: a player looks for fishing gear there.
-        modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == com.teammetallurgy.aquaculture.Aquaculture.GROUP.getKey()) {
-                fillTab(event);
-            }
-        });
+        if (Aquaculture.loaded()) {
+            // With Aquaculture our items live only in its tab, beside its tackle: a player looks for fishing gear there.
+            modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
+                if (event.getTabKey() == Aquaculture.tab()) {
+                    fillTab(event);
+                }
+            });
+        } else {
+            PockyModsTab.register(modBus, () -> new ItemStack(ROD.get()), FishingItems::fillTab);
+        }
     }
 
-    /** A bare blank of every material (creative players skip the installing), then the parts. */
+    /** A bare blank of every material there is (creative players skip the installing), then the parts. */
     private static void fillTab(CreativeModeTab.Output output) {
+        boolean aquaculture = Aquaculture.loaded();
         for (RodMaterial material : RodMaterial.values()) {
+            if (material == RodMaterial.NEPTUNIUM && !aquaculture) {
+                continue;
+            }
             ItemStack blank = new ItemStack(ROD.get());
             if (material != RodMaterial.WOODEN) {
                 RodData.setMaterial(blank, material);
             }
             output.accept(blank);
         }
-        REEL_ITEMS.forEach(reel -> output.accept(reel.get()));
+        REEL_ITEMS.stream().filter(reel -> aquaculture || reel != NEPTUNIUM_REEL).forEach(reel -> output.accept(reel.get()));
         LINES.forEach(line -> output.accept(line.get()));
         FLOATS.forEach(item -> output.accept(item.get()));
+        HOOKS.stream().filter(hook -> !aquaculture || hook == BONE_HOOK).forEach(hook -> output.accept(hook.get()));
         SPOONS.forEach(item -> output.accept(item.get()));
         output.accept(JOURNAL.get());
     }

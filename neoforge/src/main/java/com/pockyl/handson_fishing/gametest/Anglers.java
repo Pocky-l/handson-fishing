@@ -3,7 +3,6 @@ package com.pockyl.handson_fishing.gametest;
 import com.pockyl.handson_fishing.rod.RodTackle;
 
 import com.mojang.authlib.GameProfile;
-import com.teammetallurgy.aquaculture.item.AquaFishingRodItem;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -17,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -114,9 +114,9 @@ final class Anglers {
         if (reel) {
             RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
         }
-        RodTackle.of(rod).setStackInSlot(RodSlots.LINE, new ItemStack(item("aquaculture", "fishing_line")));
+        RodTackle.slots(rod).setStackInSlot(RodSlots.LINE, new ItemStack(Items.STRING));
         if (floats) {
-            RodTackle.of(rod).setStackInSlot(RodSlots.BOBBER, new ItemStack(item("aquaculture", "bobber")));
+            RodTackle.slots(rod).setStackInSlot(RodSlots.BOBBER, plainFloat());
         }
         return rod;
     }
@@ -171,6 +171,21 @@ final class Anglers {
     static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment(GameTestHelper helper,
             net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key) {
         return helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key);
+
+    }
+
+    /**
+     * A float that leaves the cast and the bite as they are: Aquaculture's bobber, else the duck (only luck and stealth, which no
+     * test of the cast or the bite reads).
+     */
+    static ItemStack plainFloat() {
+        return com.pockyl.handson_fishing.compat.Aquaculture.loaded() ? new ItemStack(item("aquaculture", "bobber"))
+                : new ItemStack(FishingItems.DUCK_FLOAT.get());
+    }
+
+    /** Aquaculture's fish of this name when it is installed, else the vanilla fish that stands in for it. */
+    static Item kind(String aquaculture, Item vanilla) {
+        return com.pockyl.handson_fishing.compat.Aquaculture.loaded() ? item("aquaculture", aquaculture) : vanilla;
     }
 
     @SuppressWarnings("removal")

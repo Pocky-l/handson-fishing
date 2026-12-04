@@ -2,13 +2,14 @@ package com.pockyl.handson_fishing.rod;
 
 import java.util.List;
 
-import com.teammetallurgy.aquaculture.init.AquaItems;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 
+import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.DyeRamps;
 
 /**
@@ -34,11 +35,13 @@ public final class Dyes {
         if (item instanceof DyedTackleItem tackle) {
             return tackle.defaultColor();
         }
-        if (item == AquaItems.FISHING_LINE.get()) {
-            return AquaLineColor.UNDYED;
+        if (item == Items.STRING) {
+            // String is the plain line: a pale monofilament.
+            return DyeRamps.UNDYED_LINE;
         }
-        if (item == AquaItems.BOBBER.get()) {
-            return DyeRamps.AQUACULTURE_BOBBER;
+        int aquaculture = Aquaculture.tackleColor(item);
+        if (aquaculture >= 0) {
+            return aquaculture;
         }
         return DyedItemColor.LEATHER_COLOR;
     }
