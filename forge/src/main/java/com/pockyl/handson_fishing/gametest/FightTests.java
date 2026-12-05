@@ -1,11 +1,13 @@
 package com.pockyl.handson_fishing.gametest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -290,6 +292,124 @@ public final class FightTests {
             check(helper, tackle.caught().isEmpty() && tackle.onLine().fight() == null, "the hook is empty again");
             angler.leave(helper);
         });
+    }
+
+    /**
+     * A swimmer standing still in the water by a hooked fish leaves it on; one swimming at it scares it off the hook, and it bolts with
+     * the bait. The angler is the swimmer here: in the water a few blocks from the fish.
+     */
+    @GameTest(template = "pool", timeoutTicks = 200)
+    public static void swimmerScaresHookedFish(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        int[] tick = {0};
+        Vec3[] spot = {null};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            TackleEntity tackle = angler.tackle();
+            Player player = angler.player();
+            if (tick[0] == 5) {
+                tackle.onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
+            } else if (tick[0] == 6) {
+                spot[0] = waterBeside(helper, tackle.onLine().catchAt(), 2.5D);
+                check(helper, spot[0] != null, "water beside the hooked fish");
+            }
+            if (tick[0] < 6 || !tackle.state().fighting()) {
+                return;
+            }
+            if (tick[0] <= 40) {
+                // Standing still in the water: the fish stays on.
+                player.setPos(spot[0].x, spot[0].y, spot[0].z);
+                if (tick[0] == 40) {
+                    check(helper, tackle.onLine().fight() != null, "a swimmer standing still leaves the fish on");
+                }
+                return;
+            }
+            Vec3 fish = tackle.onLine().catchAt();
+            Vec3 toward = new Vec3(fish.x - player.getX(), 0.0D, fish.z - player.getZ());
+            if (toward.length() > 0.5D) {
+                Vec3 step = toward.normalize().scale(0.3D);
+                player.setPos(player.getX() + step.x, player.getY(), player.getZ() + step.z);
+            }
+        });
+        helper.succeedWhen(() -> {
+            TackleEntity tackle = angler.tackle();
+            helper.assertTrue(tick[0] > 40 && tackle.state() == TackleState.WAIT, "still on: " + tackle.state());
+            check(helper, tackle.onLine().fight() == null && tackle.caught().isEmpty(), "the hook is empty again");
+            check(helper, tick[0] < 5 + FishFight.SLACK_GRACE, "scared off, not lost on the slack: tick " + tick[0]);
+            angler.leave(helper);
+        });
+    }
+
+    /**
+     * A fish running across the line is turned by the rod swept the other way: the angler turning 4 degrees a tick against its way
+     * turns it within the run, and it pays for it in stamina.
+     */
+    @GameTest(template = "pool", timeoutTicks = 120)
+    public static void sideRunHeldTurnsFish(GameTestHelper helper) {
+        sideRun(helper, true);
+    }
+
+    /** Let run across (the angler's look still, the fish drifting across it), it keeps going its way and the run costs it nothing. */
+    @GameTest(template = "pool", timeoutTicks = 120)
+    public static void sideRunLetGoes(GameTestHelper helper) {
+        sideRun(helper, false);
+    }
+
+    private static void sideRun(GameTestHelper helper, boolean held) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        int[] tick = {0};
+        float[] stamina = {0.0F};
+        float[] turnedWith = {-1.0F};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            TackleEntity tackle = angler.tackle();
+            Player player = angler.player();
+            if (tick[0] == 5) {
+                tackle.onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
+                tackle.onLine().fight().sideRunNow(1, helper.getLevel().getRandom());
+                stamina[0] = tackle.onLine().fight().stamina();
+            }
+            FishFight fight = tackle.onLine().fight();
+            if (tick[0] < 5 || fight == null) {
+                return;
+            }
+            if (!held && tick[0] == 12) {
+                // After the strike's own few ticks of reeling, which spend it.
+                stamina[0] = fight.stamina();
+            }
+            if (tick[0] > 5 && fight.side() == 0 && turnedWith[0] < 0.0F) {
+                turnedWith[0] = fight.stamina();
+            }
+            if (held && tick[0] > 6) {
+                // Sweeping the rod to the left, against a fish going round to the right.
+                player.setYRot(player.getYRot() - 4.0F);
+            }
+        });
+        helper.succeedWhen(() -> {
+            FishFight fight = angler.tackle().onLine().fight();
+            helper.assertTrue(fight != null && (held ? turnedWith[0] >= 0.0F : tick[0] >= 30), "not yet: " + tick[0]);
+            if (held) {
+                check(helper, tick[0] < 40, "turned within its run: tick " + tick[0]);
+                check(helper, turnedWith[0] < stamina[0] - 0.15F, "turning cost it: " + stamina[0] + " -> " + turnedWith[0]);
+            } else {
+                check(helper, fight.side() == 1 && angler.tackle().sidePull() == 1 && angler.tackle().sideProgress() == 0.0F,
+                        "let go, it still runs across: " + fight.side());
+                check(helper, fight.stamina() >= stamina[0] - 1.0E-4F, "running free costs it nothing: " + fight.stamina());
+            }
+            angler.leave(helper);
+        });
+    }
+
+    /** A spot in the water {@code distance} level blocks from {@code at}, at its height, or null. */
+    private static Vec3 waterBeside(GameTestHelper helper, Vec3 at, double distance) {
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4.0D;
+            Vec3 spot = at.add(Math.cos(angle) * distance, 0.0D, Math.sin(angle) * distance);
+            if (helper.getLevel().getFluidState(BlockPos.containing(spot)).is(FluidTags.WATER)) {
+                return spot;
+            }
+        }
+        return null;
     }
 
     /** Cranking on against the slipping drag tears the hook out of a fresh fish; a spent fish never gets away. */

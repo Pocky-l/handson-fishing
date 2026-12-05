@@ -53,6 +53,11 @@ public final class TackleView {
     private int shakeTick = -100;
     /** Fish that got away from this line: a change springs the rod up, its load gone. */
     private int escapes;
+    private int turns;
+    /** The way of the run across the line last tick, how many ticks it has gone on, and how far it was turned. */
+    int wasSide;
+    int sideAge;
+    float sideProgress;
 
     /** Where the renderer last drew the catch hanging (its hook, down the line from it, its length) and the line leaving the water. */
     Vec3 hungAt = Vec3.ZERO;
@@ -97,6 +102,15 @@ public final class TackleView {
 
     public int escapes() {
         return escapes;
+    }
+
+    void turned() {
+        turns++;
+    }
+
+    /** How many times the fish was turned from a run across: a change is the rod springing back. */
+    public int turns() {
+        return turns;
     }
 
     /** How many head shakes were seen: a change is a fresh jolt. */

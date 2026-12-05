@@ -5,8 +5,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -68,6 +70,18 @@ public final class CastMotion {
     /** A fish getting away: the rod springs up and straightens. */
     private static final float ESCAPE_KICK = 260.0F;
     private static final float ESCAPE_BEND = 6.0F;
+    /**
+     * A fish running across the line: the rod is dragged over to its side by {@link #SIDE_ROLL} degrees of roll and
+     * {@link #SIDE_YAW} of turn, and as the angler sweeps it against the fish it comes round, step by step with the sweep, to lie
+     * over the other way, bending harder ({@link #SIDE_LOAD}, from 0.4 of it). Eased {@link #SIDE_EASE} a tick: never a jump.
+     * Turned, the rod springs up ({@link #TURN_KICK}).
+     */
+    private static final float SIDE_ROLL = 22.0F;
+    private static final float SIDE_YAW = 14.0F;
+    private static final float SIDE_LOAD = 0.3F;
+    private static final float SIDE_EASE = 0.12F;
+    private static final float TURN_KICK = 180.0F;
+    private static final float TURN_BEND = 3.0F;
     /** The hook near tearing out: the rod shakes this many times harder than at the line's top. */
     private static final float TEARING_TREMBLE = 2.2F;
     private static final float KICK_STIFF = 290.0F;
@@ -175,6 +189,10 @@ public final class CastMotion {
         float lastTension;
         int lastShakes;
         int lastEscapes;
+        int lastTurns;
+        /** How far the rod leans to the right of the view (-1 to 1) for a run across, eased. */
+        float lean;
+        float leanOld;
         /** The cast whose shakes and escapes are counted. */
         @Nullable
         TackleView countsOf;
@@ -302,6 +320,7 @@ public final class CastMotion {
                 angler.countsOf = view;
                 angler.lastShakes = view.shakes();
                 angler.lastEscapes = view.escapes();
+                angler.lastTurns = view.turns();
             }
             int shakes = view.shakes();
             if (fighting && shakes != angler.lastShakes) {
@@ -316,10 +335,24 @@ public final class CastMotion {
                 angler.bendSpeed -= ESCAPE_BEND;
             }
             angler.lastEscapes = escapes;
+            int turns = view.turns();
+            if (fighting && turns != angler.lastTurns) {
+                // Turned from its run across: the rod, laid over against it, springs back up.
+                angler.kickSpeed += TURN_KICK;
+                angler.bendSpeed -= TURN_BEND;
+            }
+            angler.lastTurns = turns;
         }
+        angler.leanOld = angler.lean;
+        int side = state == TackleState.FIGHT ? fishing.sidePull() : 0;
+        // The view's right is the way round the angler a run across to 1 goes: dragged its way, or laid over against it.
+        float progress = side == 0 ? 0.0F : fishing.sideProgress();
+        // Dragged to the fish's side at first; the angler's sweep brings it round to the other side, as far as they have swept.
+        float leanTo = side * (1.0F - 2.0F * progress);
+        angler.lean += (leanTo - angler.lean) * SIDE_EASE;
         float load = 0.0F;
         if (state == TackleState.FIGHT) {
-            load = BEND_HOOKED + (1.0F - BEND_HOOKED) * tension;
+            load = BEND_HOOKED + (1.0F - BEND_HOOKED) * tension + (side != 0 ? SIDE_LOAD * (0.4F + 0.6F * progress) : 0.0F);
         } else if (state == TackleState.LIFT) {
             load = BEND_LIFT + BEND_LIFT_PER_BLOCK * (float) HungFish.length(fishing.getId());
         }
@@ -461,6 +494,13 @@ public final class CastMotion {
         float lift = -0.03F * tension + 0.03F * reel;
         float arm = 0.35F * tension - (bobber.pole() ? 0.6F : 0.3F) * reel;
         float roll = 0.0F;
+        float sideYaw = 0.0F;
+        if (angler != null) {
+            // Leaning to the view's right is a roll the other way for a rod in the right hand (its roll leans in to the middle).
+            float lean = Mth.lerp(partialTick, angler.leanOld, angler.lean);
+            roll -= lean * SIDE_ROLL * rodArm(player);
+            sideYaw = lean * SIDE_YAW;
+        }
         if (tension > TREMBLE_FROM) {
             float strain = (tension - TREMBLE_FROM) / (1.0F - TREMBLE_FROM);
             if (bobber.tearing()) {
@@ -488,8 +528,20 @@ public final class CastMotion {
         }
         Vec3 toward = bobber.getPosition(partialTick).subtract(player.getPosition(partialTick));
         float side = Mth.wrapDegrees((float) (Mth.atan2(-toward.x, toward.z) * Mth.RAD_TO_DEG) - player.getViewYRot(partialTick));
-        float yaw = Mth.clamp(side * 0.35F, -MAX_FIGHT_YAW, MAX_FIGHT_YAW) * Math.min(1.0F, tension * 2.0F);
+        float yaw = Mth.clamp(side * 0.35F, -MAX_FIGHT_YAW, MAX_FIGHT_YAW) * Math.min(1.0F, tension * 2.0F) + sideYaw;
         return new HandPose(pitch, lift, 0.0F, arm, yaw, roll);
+    }
+
+    /** 1 when the rod is in the right arm, -1 in the left. */
+    private static int rodArm(Player player) {
+        boolean main = player.getMainHandItem().getItem() instanceof FishingRodItem;
+        return (player.getMainArm() == HumanoidArm.RIGHT) == main ? 1 : -1;
+    }
+
+    /** How far {@code player}'s rod leans to the right of the view for a run across, -1 to 1 (the angler's camera follows it). */
+    static float sideLean(Player player, float partialTick) {
+        Angler angler = ANGLERS.get(player.getId());
+        return angler == null ? 0.0F : Mth.lerp(partialTick, angler.leanOld, angler.lean);
     }
 
     /** A pole's swing: lifted back a little, then forward and down past the release, then home. */

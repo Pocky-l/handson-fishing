@@ -191,6 +191,16 @@ public final class RodItem extends FishingRodItem {
         return true;
     }
 
+    /**
+     * The same rod in the same slot is never lowered and raised again when its tackle changes (a bait taken from the off hand at
+     * the cast, one used by a fish): the first-person hand would keep drawing the old stack, not cast, and the line would leave a
+     * guess at the hand instead of the tip.
+     */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    }
+
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(RodHands.EXTENSIONS);
