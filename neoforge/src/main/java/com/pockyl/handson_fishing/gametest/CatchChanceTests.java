@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -7,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
@@ -51,7 +53,7 @@ public final class CatchChanceTests {
         int rolls = 3000;
         for (int i = 0; i < rolls; i++) {
             List<ItemStack> loot = CatchRoll.roll(angler.tackle());
-            if (!loot.isEmpty() && loot.get(0).is(ItemTags.FISHES)) {
+            if (!loot.isEmpty() && fishPlace(loot.get(0))) {
                 fish++;
             }
         }
@@ -60,6 +62,15 @@ public final class CatchChanceTests {
         // 170 fish to 20 junk in a pool too small for treasure: 89.5% (Aquaculture's goldfish in its junk adds a little).
         check(helper, share > 0.85D && share < 0.94D, "fish share " + share);
         helper.succeed();
+    }
+
+    /**
+     * Whether a roll gave what came in a fish's place: a fish, or with Starcatcher one of its catches, which takes a fish's place
+     * (its eels, crabs and shrimps come as a snag where they live).
+     */
+    static boolean fishPlace(ItemStack stack) {
+        return stack.is(ItemTags.FISHES) || Starcatcher.loaded()
+                && BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(Starcatcher.MOD_ID);
     }
 
     private static java.util.function.Supplier<List<ItemStack>> rolls(Item... items) {

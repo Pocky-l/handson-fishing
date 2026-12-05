@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -10,9 +11,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.CatchEffects;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.FishMind;
 import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.TackleStats;
@@ -82,6 +86,11 @@ public final class Catch {
     Item comingKind;
     /** The fish coming is too strong for the tackle and turns away from the bait, decided when it came. */
     boolean refuses;
+    /**
+     * What bites does not show itself (a hat of Starcatcher's that hides the catch): it bites unseen and is an unknown fish on the
+     * line until it is lifted out.
+     */
+    boolean hidden;
     /** What is on the hook, as it will be landed. */
     @Nullable
     List<ItemStack> hooked;
@@ -115,12 +124,17 @@ public final class Catch {
 
     /** A fresh wait for this cast, by the rod's bite rate. */
     int fullWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite());
+        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn());
     }
 
     /** Half a fresh wait: after a fish turned away or left the bait. */
     int halfWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() / 2.0F);
+        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() / 2.0F);
+    }
+
+    /** How many times longer the wait is for what the angler wears and has drunk (Starcatcher's hats and potions). */
+    private float worn() {
+        return Starcatcher.effects(tackle.angler(), ItemStack.EMPTY).waitScale();
     }
 
     /**
@@ -142,12 +156,17 @@ public final class Catch {
         List<ItemStack> rolled = forced != null ? forced : roller.get();
         lureTicks = -1;
         if (rolled.isEmpty()) {
+            if (tackle.aloft() && holder != null) {
+                // Nothing lives in this air: the angler is told, and the wait goes on.
+                holder.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".air_empty"));
+            }
             return;
         }
         ItemStack first = rolled.get(0);
         comingWeight = -1.0D;
         comingKind = null;
         refuses = false;
+        hidden = false;
         // The angler's level picks which fish come, never whether a fish, junk or treasure comes: a kind too big for the level
         // never comes, and a small kind does not bother a master, so the fish is rolled again among fish alone (junk and
         // treasure rolled meanwhile are passed over), keeping the water's share of junk and treasure as Aquaculture has it.
@@ -170,8 +189,11 @@ public final class Catch {
         // it. Kinds the angler's level keeps away, and small ones a master is past, are left out.
         Vec3 hook = tackle.hookPoint();
         LiveFish found = null;
-        // Lava hides what bites: no fish swims in there, every bite is unseen until the fish is lifted out.
-        boolean lava = WaterSurface.onLava(server, tackle.blockPosition());
+        // Lava hides what bites, and so does the air a cloud float hangs in: no fish swims in there, every bite is unseen until
+        // the fish is lifted out. With Starcatcher, a hat that hides the catch does the same in water.
+        float hides = tackle.aloft() ? 0.0F : Starcatcher.effects(holder, ItemStack.EMPTY).hidden();
+        hidden = hides > 0.0F && tackle.randomSource().nextFloat() < hides;
+        boolean lava = WaterSurface.onLava(server, tackle.blockPosition()) || tackle.aloft() || hidden;
         if (near && !lava) {
             found = LiveFish.seekAny(server, hook, item -> new ItemStack(item).is(ItemTags.FISHES) && fits(item, holder));
             if (found != null) {
@@ -410,6 +432,11 @@ public final class Catch {
             fish = null;
         }
         tackle.getEntityData().set(TackleEntity.DATA_FISH, -1);
+        if (hidden && hooked != null && !hooked.isEmpty()) {
+            // Out of the water it shows itself.
+            hidden = false;
+            tackle.getEntityData().set(TackleEntity.DATA_CATCH, hooked.get(0).copyWithCount(1));
+        }
     }
 
     /** Back to the wait, the float empty on the water (a spoon swimming on); a fish that was there swims off. */
@@ -424,6 +451,7 @@ public final class Catch {
         hooked = null;
         fight = null;
         weighed = false;
+        hidden = false;
         landedWith = ItemStack.EMPTY;
         comingWeight = -1.0D;
         comingKind = null;
@@ -476,11 +504,15 @@ public final class Catch {
         weighed = max > 0.0D;
         fight = new FishFight(CatchRoll.power(first.getItem(), weight), stats.strength(), stats.drag(), stats.ease(), stats.grip(), tackle.pole(),
                 tackle.randomSource());
+        // With Starcatcher: what the angler wears or has drunk makes the fish easier, or harder, to reel in and to keep on.
+        CatchEffects worn = Starcatcher.effects(tackle.angler(), ItemStack.EMPTY);
+        fight.tiring(worn.stamina()).escaping(worn.slack(), worn.tearing(), worn.neverLost());
         landedWith = withRod;
         tackle.reelTicks = TackleEntity.REEL_HOLD;
         ItemStack shown = first.copy();
         shown.setCount(1);
-        tackle.getEntityData().set(TackleEntity.DATA_CATCH, shown);
+        ItemStack unknown = hidden ? Starcatcher.unknownCatch() : ItemStack.EMPTY;
+        tackle.getEntityData().set(TackleEntity.DATA_CATCH, unknown.isEmpty() ? shown : unknown);
         tackle.getEntityData().set(TackleEntity.DATA_SIZE, (float) share);
         tackle.getEntityData().set(TackleEntity.DATA_WEIGHT, (float) weight);
         // Weighed again when the kind struck is not the one that came: the fish on the line is drawn by its own weight.
