@@ -174,6 +174,14 @@ public final class Starcatcher {
         return loaded() && stack.is(Items.BUCKET);
     }
 
+    /**
+     * Whether a stack is one of Starcatcher's baits that our bait tag cannot name: a wither skeleton skull, which calls its Wither
+     * out of the water (vanilla's item, a bait only with Starcatcher installed). Its lilac minnow is in the tag.
+     */
+    public static boolean summoningBait(ItemStack stack) {
+        return loaded() && stack.is(Items.WITHER_SKELETON_SKULL);
+    }
+
     /** The picture of a catch that does not show itself until it is lifted out; empty without Starcatcher. */
     public static ItemStack unknownCatch() {
         return loaded() ? guard(StarcatcherBridge::unknownCatch, ItemStack.EMPTY) : ItemStack.EMPTY;
