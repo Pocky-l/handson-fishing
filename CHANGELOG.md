@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Angler's Journal lists every fish the rod can catch, Aquaculture 2's too, each with where it lives. The fish are grouped by water, with an index of waters to jump to.
 - Lava fishing: a cast onto lava hisses and the line comes back, unless the hook is lava-proof (an Aquaculture 2 addon's lava hook). With one, the float rides lava as it rides water and the fight is the same, and the catch comes from Aquaculture 2's lava tables.
 - A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
+- A hooked fish sometimes runs to the side: the rod is dragged over after it and the line cuts through the water. Sweep the mouse the other way and the rod comes round and turns the fish, tiring it; let it run and the fight goes on longer, the line near its limit.
+- A hooked fish takes fright when a player swims at it: it tears off with the bait and bolts. Standing still in the water, fishing from the bank or from a boat never scares it.
 
 ### Fixed
 - Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.
 - The Glow Float glows in the dark on the rod, as on the other Minecraft versions.
+- The line sometimes left from beside the hand instead of the rod's tip, after the rod took a bait from the off hand or lost one to a fish.
 
 ## [1.0.1+1.21.11] - 2026-12-02
 ### Fixed

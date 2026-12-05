@@ -64,6 +64,9 @@ public final class WaterCues {
     /** Share of the splashes that pop as lava, and of bubbles and wake that smoke, on lava. */
     private static final float LAVA_POPS = 0.3F;
     private static final float LAVA_SMOKE = 0.4F;
+    /** A run across: ticks over which its spray builds up, and the tick its first swish is heard. */
+    private static final float ACROSS_BUILD = 12.0F;
+    private static final int ACROSS_SOUND = 4;
     /** Whether the cues being made are on lava: set where each cue starts (the client thread only). */
     private static boolean lava;
 
@@ -125,6 +128,20 @@ public final class WaterCues {
                 sound(at, FishingSounds.THRASH.get(), 0.6F, 1.0F + random.nextFloat() * 0.2F);
             }
             sound(tackle.position(), FishingSounds.LOST.get(), 1.0F, 0.85F + random.nextFloat() * 0.1F);
+            return;
+        }
+        if (id == TackleEntity.TURNED_EVENT) {
+            // Turned from its run across: it swirls round where its head came about.
+            TackleView.of(tackle).turned();
+            Entity live = tackle.fish();
+            Vec3 at = live != null ? LiveFish.mouth(live, 1.0F) : tackle.position();
+            ring(tackle, 12, 0.2D, 0.09D, ParticleTypes.SPLASH);
+            ring(tackle, 6, 0.1D, 0.04D, ParticleTypes.BUBBLE);
+            ripple(tackle, 0.9D);
+            sound(tackle.position(), SoundEvents.FISHING_BOBBER_SPLASH, 0.5F, 0.8F + random.nextFloat() * 0.15F);
+            if (live != null) {
+                sound(at, FishingSounds.THRASH.get(), 0.5F, 1.0F + random.nextFloat() * 0.2F);
+            }
             return;
         }
         if (id == TackleEntity.GONE_EVENT) {
@@ -294,6 +311,7 @@ public final class WaterCues {
         if (!state.fighting() || angler == null) {
             view.wasLocked = false;
             view.wasRunning = false;
+            view.wasSide = 0;
             return;
         }
         Vec3 reel = new Vec3(angler.getX(), angler.getEyeY(), angler.getZ());
@@ -312,6 +330,20 @@ public final class WaterCues {
             sound(tackle.position(), SoundEvents.FISHING_BOBBER_SPLASH, 0.45F, 0.6F + random.nextFloat() * 0.15F);
         }
         view.wasRunning = running;
+        int side = state == TackleState.FIGHT ? tackle.sidePull() : 0;
+        view.sideAge = side == 0 ? 0 : side == view.wasSide ? view.sideAge + 1 : 1;
+        if (side != 0) {
+            float progress = tackle.sideProgress();
+            across(tackle, level, random, side, view.sideAge, progress);
+            if (progress > view.sideProgress + 0.004F && tackle.tickCount % 3 == 0) {
+                // Swept against it, the rod loads: its creak rises as the fish comes round.
+                sound(reel, FishingSounds.CREAK.get(), 0.35F + 0.4F * progress, 0.8F + 0.7F * progress);
+            }
+            view.sideProgress = progress;
+        } else {
+            view.sideProgress = 0.0F;
+        }
+        view.wasSide = side;
         if (state == TackleState.FIGHT && tackle.tearing() && tackle.tickCount % 3 == 0) {
             // Forced too long at its top, the line sings: the hook is near tearing out.
             sound(reel, FishingSounds.SING.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
@@ -343,6 +375,49 @@ public final class WaterCues {
                 float load = (tension - 0.45F) / 0.55F;
                 sound(reel, FishingSounds.CREAK.get(), 0.4F + 0.6F * load, 0.7F + 0.8F * tension);
             }
+        }
+    }
+
+    /**
+     * The fish runs across the line: the line cuts through the water at the float, throwing spray ahead of it and swishing; it
+     * builds up over the first {@link #ACROSS_BUILD} ticks and dies down as the angler's sweep turns the fish.
+     */
+    private static void across(TackleEntity tackle, ClientLevel level, RandomSource random, int side, int age, float progress) {
+        Player angler = tackle.angler();
+        if (angler == null) {
+            return;
+        }
+        double tx = angler.getX() - tackle.getX();
+        double tz = angler.getZ() - tackle.getZ();
+        double length = Math.sqrt(tx * tx + tz * tz);
+        if (length < 1.0E-3D) {
+            return;
+        }
+        tx /= length;
+        tz /= length;
+        // The way it goes round the angler, as the server swims it.
+        double wayX = tz * side;
+        double wayZ = -tx * side;
+        double surface = surface(level, tackle.position(), tackle.getY());
+        float strength = Math.min(1.0F, age / ACROSS_BUILD) * (1.0F - 0.8F * progress);
+        float drops = strength * 3.0F;
+        int count = (int) drops + (random.nextFloat() < drops - (int) drops ? 1 : 0);
+        for (int i = 0; i < count; i++) {
+            // A splash given a level speed is thrown up by vanilla at its own pace, off along that speed.
+            double speed = (0.05D + random.nextDouble() * 0.07D) * (0.5D + 0.5D * strength);
+            double spread = random.triangle(0.0D, 0.6D);
+            double dx = (wayX + -wayZ * spread) * speed;
+            double dz = (wayZ + wayX * spread) * speed;
+            particle(level, ParticleTypes.SPLASH, tackle.getX() + wayX * 0.12D, surface + 0.03D, tackle.getZ() + wayZ * 0.12D, dx, 0.0D, dz);
+        }
+        if (random.nextFloat() < strength * 0.5F) {
+            // The line's own furrow: a fishing wake left along the line toward the rod.
+            double back = 0.3D + random.nextDouble() * 0.6D;
+            particle(level, ParticleTypes.FISHING, tackle.getX() + tx * back, Math.floor(surface - 0.01D) + 1.0D, tackle.getZ() + tz * back,
+                    0.0D, 0.0D, 0.0D);
+        }
+        if (age == ACROSS_SOUND || age > ACROSS_SOUND && tackle.tickCount % 6 == 0 && random.nextFloat() < strength) {
+            sound(tackle.position(), SoundEvents.GENERIC_SWIM, 0.15F + 0.2F * strength, 1.4F + random.nextFloat() * 0.3F);
         }
     }
 
