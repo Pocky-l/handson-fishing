@@ -35,6 +35,8 @@ public final class AnglerCamera {
     private static final float FOLLOW_PITCH = 0.07F;
     private static final float FOLLOW_YAW = 0.07F;
     private static final float FOLLOW_ROLL = 0.03F;
+    /** Degrees the view is drawn after a fish running across the line, with the rod: the same spring, a lean and never a turn. */
+    private static final float SIDE_LOOK = 2.0F;
     /** The spring the view rides toward the rod: its natural frequency (per second; higher follows tighter) and damping (1: no overshoot). */
     private static final float STIFFNESS = 7.0F;
     private static final float DAMPING = 0.9F;
@@ -81,6 +83,7 @@ public final class AnglerCamera {
                 yaw += pose.yaw() * FOLLOW_YAW;
                 roll += pose.roll() * FOLLOW_ROLL;
             }
+            yaw += CastMotion.sideLean(player, partialTick) * SIDE_LOOK;
         }
         if (frame > 0.0F) {
             PITCH.step(pitch, frame);

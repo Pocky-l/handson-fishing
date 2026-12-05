@@ -51,6 +51,21 @@ public final class FishFight {
     private static final float SLACK_THROW = 0.3F;
     private static final float SLACK_THROW_MAX = 0.85F;
     private static final float SLACK_THROW_RISE = 120.0F;
+    /** Share of the runs after the first bolt that go across the line, to one side. */
+    static final float SIDE_CHANCE = 0.45F;
+    /**
+     * Degrees the angler sweeps the rod against a run across to turn the fish: by power. Each tick counts at most
+     * {@link #SIDE_STEP} (a flick does not do it at once); a sweep back with the fish takes back half of what it gives.
+     */
+    private static final float SIDE_PULL = 30.0F;
+    private static final float SIDE_PULL_PER_POWER = 4.0F;
+    private static final float SIDE_STEP = 6.0F;
+    private static final float SIDE_GIVE = 0.5F;
+    /** A run across lasts at least this long, ticks, by power: time to see it and answer. */
+    private static final int SIDE_LEAST = 40;
+    private static final int SIDE_LEAST_PER_POWER = 4;
+    /** Stamina a fish turned from its run across loses, spread over the sweep. */
+    private static final float SIDE_TURN_COST = 0.22F;
 
     /** How a fish got away: the hook torn out by force, or thrown off a slack line. */
     public enum Escape {
@@ -79,6 +94,15 @@ public final class FishFight {
     @Nullable
     private Escape escape;
     private float tension = 0.5F;
+    /** A run across the line: -1 or 1 (the way the fish goes round the angler, 1 to the angler's right), 0 for none. */
+    private int side;
+    private int sideTicks;
+    /** How far the angler has swept the rod against it, 0 to 1 (turned). */
+    private float sideProgress;
+    /** Degrees swept against the run this tick (negative: with it), told by {@link #pull}. */
+    private float pullNow;
+    private boolean turnedNow;
+    private boolean sideBegan;
 
     /** {@code drag}: how much longer the rod's reel lets a pull last (1 for a plain reel). */
     public FishFight(int power, int strength, float drag, boolean pole, RandomSource random) {
@@ -105,12 +129,16 @@ public final class FishFight {
     /** One tick of the fight; {@code reeling} while the angler holds use. */
     public void tick(boolean reeling, RandomSource random) {
         shookNow = false;
+        turnedNow = false;
+        sideBegan = false;
         if (--phaseTicks <= 0 && power > 0) {
             if (running) {
-                running = false;
-                phaseTicks = pole ? 15 + random.nextInt(16) : 25 + random.nextInt(26);
+                rest(random);
             } else if (stamina > RUN_FROM && random.nextFloat() < 0.35F + 0.15F * power) {
                 startRun(random);
+                if (random.nextFloat() < SIDE_CHANCE) {
+                    beginSide(random.nextBoolean() ? 1 : -1);
+                }
             } else {
                 // It holds where it is a while longer, gathering itself.
                 phaseTicks = 15 + random.nextInt(20);
@@ -146,14 +174,36 @@ public final class FishFight {
             }
         } else {
             float rest = running ? Math.min(0.8F, (0.4F + 0.06F * power) * (0.6F + 0.4F * stamina)) : 0.06F;
+            if (running && side != 0) {
+                // Let run across, it drags the line sideways through the water: the line stays near its top, less as it is turned.
+                rest = Math.min(0.9F, rest + 0.15F * (1.0F - sideProgress));
+            }
             tension = tension > rest ? Math.max(rest, tension - EASE * ease) : tension + (rest - tension) * 0.3F;
             if (locked && tension <= GRIP + grip) {
                 locked = false;
             }
         }
-        if (running) {
+        boolean pulled = side() != 0 && pullNow > 0.0F;
+        if (running && (side == 0 || pulled)) {
+            // Free across the line the run costs it nothing: it swims where it likes, the rod's spring unused.
             spend(RUN_COST / runLength());
         }
+        if (side() != 0) {
+            sideTicks++;
+            float needed = SIDE_PULL + SIDE_PULL_PER_POWER * power;
+            float step = pullNow > 0.0F ? Math.min(pullNow, SIDE_STEP) : -Math.min(-pullNow, SIDE_STEP) * SIDE_GIVE;
+            float before = sideProgress;
+            sideProgress = Mth.clamp(sideProgress + step / needed, 0.0F, 1.0F);
+            if (sideProgress > before) {
+                // The rod swept over against it turns its head: it spends itself on the bend.
+                spend(SIDE_TURN_COST * (sideProgress - before));
+            }
+            if (sideProgress >= 1.0F) {
+                turnedNow = true;
+                rest(random);
+            }
+        }
+        pullNow = 0.0F;
         if (power > 0 && locked && reeling) {
             tear += 1.0F / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power);
         } else {
@@ -240,8 +290,68 @@ public final class FishFight {
         return share * gain();
     }
 
+    /** The run ends: it holds where it is a while, gathering itself. */
+    private void rest(RandomSource random) {
+        running = false;
+        side = 0;
+        sideProgress = 0.0F;
+        phaseTicks = pole ? 15 + random.nextInt(16) : 25 + random.nextInt(26);
+    }
+
+    /** The run just begun goes across the line to {@code way}. */
+    private void beginSide(int way) {
+        side = way;
+        sideTicks = 0;
+        sideProgress = 0.0F;
+        sideBegan = true;
+        phaseTicks = Math.max(phaseTicks, SIDE_LEAST + SIDE_LEAST_PER_POWER * power);
+    }
+
+    /**
+     * The angler's own sweep of the rod this tick, degrees against the run across (negative: with it); read by the next
+     * {@link #tick}.
+     */
+    public void pull(float degrees) {
+        pullNow = degrees;
+    }
+
+    /** The run across the line: -1 or 1, the way it goes round the angler (1 to their right), or 0. */
+    public int side() {
+        return running ? side : 0;
+    }
+
+    /** How far the run across is turned by the angler's sweep, 0 to 1. */
+    public float sideProgress() {
+        return side() != 0 ? sideProgress : 0.0F;
+    }
+
+    /** Ticks since the run across began. */
+    public int sideTicks() {
+        return side() != 0 ? sideTicks : 0;
+    }
+
+    /** Whether a run across began this tick. */
+    public boolean sideBegan() {
+        return sideBegan;
+    }
+
+    /** Whether the fish was turned from its run across this tick: the rod held over against it long enough. */
+    public boolean turnedNow() {
+        return turnedNow;
+    }
+
+    /** A run across the line now, to {@code way} (the tests). */
+    public void sideRunNow(int way, RandomSource random) {
+        stamina = Math.max(stamina, 0.5F);
+        startRun(random);
+        phaseTicks = Math.max(phaseTicks, 200);
+        beginSide(way);
+    }
+
     private void startRun(RandomSource random) {
         running = true;
+        side = 0;
+        sideProgress = 0.0F;
         // A tiring fish runs shorter.
         float length = runLength() * (0.75F + random.nextFloat() * 0.5F) * (0.5F + 0.5F * stamina);
         phaseTicks = Mth.ceil(pole ? length * 0.6F : length);
@@ -251,6 +361,7 @@ public final class FishFight {
     public void endRun() {
         if (running) {
             phaseTicks = 0;
+            side = 0;
         }
     }
 
@@ -311,6 +422,7 @@ public final class FishFight {
     /** The fish stops and rests a while (the tests: every fish bolts at the strike). */
     public void restNow() {
         running = false;
+        side = 0;
         phaseTicks = 200;
     }
 

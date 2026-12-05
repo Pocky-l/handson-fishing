@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.jetbrains.annotations.Nullable;
@@ -70,6 +71,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     public static final byte TORN_EVENT = 44;
     /** The fish shook the hook off a slack line. */
     public static final byte THROWN_EVENT = 45;
+    /** The fish was turned from its run across the line: the rod held over against it. */
+    public static final byte TURNED_EVENT = 46;
 
     /** Blocks over the bottom junk on the hook draws the float down to ({@code FightStates}). */
     public static final double JUNK_SINK_OVER = 0.65D;
@@ -98,6 +101,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     /** How big the fish at the hook is drawn, by its weight (1: its kind's usual size). */
     static final EntityDataAccessor<Float> DATA_FISH_SCALE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.FLOAT);
     static final EntityDataAccessor<Float> DATA_DEPTH = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.FLOAT);
+    /** A run across the line ({@link FishFight#side()}): its way times 1 + its turn in hundredths (1 to 101); 0 for none. */
+    static final EntityDataAccessor<Byte> DATA_SIDE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
 
     /** A client's cues for the tackle's events; nothing on a dedicated server. */
     private static BiConsumer<TackleEntity, Byte> cues = (tackle, id) -> {
@@ -286,6 +291,23 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
 
     void setFlags(byte flags) {
         entityData.set(DATA_FLAGS, flags);
+    }
+
+    void setSide(int side, float progress) {
+        entityData.set(DATA_SIDE, (byte) (side * (1 + Math.round(Mth.clamp(progress, 0.0F, 1.0F) * 100.0F))));
+    }
+
+    /**
+     * The way the hooked fish runs across the line, round the angler: 1 to their right, -1 to their left, 0 when it does not.
+     */
+    public int sidePull() {
+        return Integer.signum(entityData.get(DATA_SIDE));
+    }
+
+    /** How far the angler's sweep of the rod has turned the fish's run across the line, 0 to 1. */
+    public float sideProgress() {
+        int value = Math.abs(entityData.get(DATA_SIDE));
+        return value == 0 ? 0.0F : (value - 1) / 100.0F;
     }
 
     void setTension(float tension) {
@@ -587,6 +609,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         entityData.define(DATA_WEIGHT, 0.0F);
         entityData.define(DATA_FISH_SCALE, 1.0F);
         entityData.define(DATA_DEPTH, (float) MIN_DEPTH);
+        entityData.define(DATA_SIDE, (byte) 0);
     }
 
     /** The angler, the rod as cast, the state and, once cast, the curve and how far along it: a client seeing it late joins in. */

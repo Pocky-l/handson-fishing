@@ -72,6 +72,7 @@
   "hint.handson_fishing.landed": "Cut fish into fillets: the fish and a fillet knife in a crafting table",
   "hint.handson_fishing.torn": "The hook tore out: let go when the line goes red, then reel again",
   "hint.handson_fishing.thrown": "It shook the hook off a slack line: keep reeling between pulls",
+  "hint.handson_fishing.side": "It runs to the side, dragging the rod: sweep the mouse the other way",
   "hint.handson_fishing.cast_far": "Fish keep away from the bank: cast further out, over deeper water",
   "hint.handson_fishing.journal": "An Angler's Journal is in your bag: right click it to see where to start",
   "hint.handson_fishing.spoon_hit": "A fish hit the spoon: let go of right click, then click again to hook it",

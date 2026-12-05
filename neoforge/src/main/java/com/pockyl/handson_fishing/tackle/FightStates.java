@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.tackle;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Hints;
@@ -34,6 +35,21 @@ final class FightStates {
     /** How fast a fish that got away bolts off. */
     private static final double ESCAPE_SPEED = 0.6D;
     /**
+     * A swimmer within {@link #SWIMMER_NEAR} blocks of a hooked fish who has moved {@link #SWIMMER_CLOSES} blocks toward it scares
+     * it off the hook; what the swimmer gained fades by {@link #SWIMMER_FADE} a tick. Only the swimmer's own steps count, never
+     * the fish reeled in to them.
+     */
+    static final double SWIMMER_NEAR = 4.0D;
+    static final double SWIMMER_CLOSES = 1.5D;
+    private static final double SWIMMER_FADE = 0.97D;
+    /**
+     * How far out from straight across a fish running across swims (share of its way), and how much of its speed it loses as the
+     * angler's sweep turns it; it comes round from running straight out over {@link #SIDE_CURVE} ticks.
+     */
+    private static final double SIDE_OUT = 0.3D;
+    private static final double SIDE_SLOWS = 0.6D;
+    private static final float SIDE_CURVE = 15.0F;
+    /**
      * Junk on the hook: blocks over the bottom the float is drawn down to (the leader and the junk lying under it), and how fast
      * it sinks a tick (it comes up twice as fast).
      */
@@ -64,9 +80,20 @@ final class FightStates {
         private double retrieve;
         /** How far under its rest junk has drawn the float. */
         private double sunk;
+        /** The swimmer nearest the fish last tick, where they were, and how far they have come toward it. */
+        @Nullable
+        private Player swimmer;
+        private Vec3 swimmerWas = Vec3.ZERO;
+        private double swimmerCame;
+        /** The angler's look last tick, for their own sweep of the rod. */
+        private float lastYaw;
+        private boolean haveYaw;
 
         @Override
         public void enter(TackleEntity tackle) {
+            haveYaw = false;
+            swimmer = null;
+            swimmerCame = 0.0D;
             Player angler = tackle.angler();
             heading = angler == null ? tackle.randomSource().nextFloat() * Mth.TWO_PI : tackle.onLine.awayFrom(angler);
             hookedTicks = 0;
@@ -94,9 +121,25 @@ final class FightStates {
                 tackle.onLine.restart();
                 return;
             }
+            if ((tackle.onLine.fish != null || tackle.onLine.weighed) && Config.loseFish() && swimmerScares(tackle)) {
+                scared(tackle, angler);
+                return;
+            }
+            // The angler's own sweep this tick: against a run across it turns the fish (only the player's turn counts, never the fish
+            // drifting across the view).
+            float swept = haveYaw ? Mth.wrapDegrees(angler.getYRot() - lastYaw) : 0.0F;
+            lastYaw = angler.getYRot();
+            haveYaw = true;
+            fight.pull(-swept * fight.side());
             fight.tick(reeling, tackle.randomSource());
             if (fight.shookNow()) {
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.SHAKE_EVENT);
+            }
+            if (fight.sideBegan()) {
+                Hints.tell(angler, Hints.SIDE);
+            }
+            if (fight.turnedNow()) {
+                tackle.level().broadcastEntityEvent(tackle, TackleEntity.TURNED_EVENT);
             }
             if (fight.escape() != null && Config.loseFish()) {
                 escape(tackle, angler, fight.escape());
@@ -109,10 +152,12 @@ final class FightStates {
                     | (surfaced ? TackleEntity.SURFACED : 0) | (tackle.flag(TackleEntity.REELING) ? TackleEntity.REELING : 0)
                     | (fight.tear() >= FishFight.FORCE_WARN ? TackleEntity.TEARING : 0));
             tackle.setFlags(flags);
+            tackle.setSide(fight.side(), fight.sideProgress());
             if (!surfaced && fight.tired() && hookedTicks >= MIN_HOOKED && nearAngler(tackle, angler)) {
                 surfaced = true;
                 surfaceTicks = 0;
             } else if (surfaced && ++surfaceTicks >= MIN_SURFACE && reeling) {
+                tackle.setSide(0, 0.0F);
                 tackle.to(TackleState.LIFT);
             }
         }
@@ -138,6 +183,19 @@ final class FightStates {
                 if (gains) {
                     // The reel's pull holds it back.
                     speed *= 0.5D;
+                }
+                int side = fight.side();
+                if (side != 0) {
+                    // Across the line, round the angler, a little outward, curving in from straight out; as the angler's sweep turns
+                    // it, it slows and its head comes round outward.
+                    float progress = fight.sideProgress();
+                    double curve = Math.min(1.0D, fight.sideTicks() / SIDE_CURVE);
+                    double out = Mth.lerp(curve, 1.0D, SIDE_OUT);
+                    out = Mth.lerp(progress, out, 0.9D);
+                    double ax = toward.z * side * (1.0D - out) - toward.x * out;
+                    double az = -toward.x * side * (1.0D - out) - toward.z * out;
+                    heading = (float) Mth.atan2(az, ax);
+                    speed *= 1.0D - SIDE_SLOWS * progress;
                 }
                 vx = Mth.cos(heading) * speed;
                 vz = Mth.sin(heading) * speed;
@@ -191,7 +249,10 @@ final class FightStates {
             double middle = fish != null ? at.y + fish.entity().getBbHeight() * 0.5D : tackle.getY();
             if (!WaterSurface.open(tackle.level(), at.x + vx * 2.0D, middle, at.z + vz * 2.0D)) {
                 // The bank or a block: the fish turns along it, the line brings it no further.
-                if (fight.running()) {
+                if (fight.side() != 0) {
+                    // A run across ends at the bank.
+                    fight.endRun();
+                } else if (fight.running()) {
                     heading += Mth.HALF_PI * (tackle.randomSource().nextBoolean() ? 1.0F : -1.0F);
                 }
                 vx = 0.0D;
@@ -290,6 +351,42 @@ final class FightStates {
             tackle.level().broadcastEntityEvent(tackle, how == FishFight.Escape.TORN ? TackleEntity.TORN_EVENT : TackleEntity.THROWN_EVENT);
             Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
             Hints.tell(angler, how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
+            tackle.onLine.restart(ESCAPE_SPEED);
+        }
+
+        /**
+         * Whether a player swimming at the hooked fish has come close enough to scare it: in the water, not in a boat, within
+         * {@link #SWIMMER_NEAR}, and {@link #SWIMMER_CLOSES} blocks of their own way toward it. A player standing still, on the bank
+         * or in a boat never scares it, however near the fight brings it.
+         */
+        private boolean swimmerScares(TackleEntity tackle) {
+            Vec3 fish = tackle.onLine.catchAt();
+            Player nearest = tackle.level().getNearestPlayer(fish.x, fish.y, fish.z, SWIMMER_NEAR,
+                    entity -> entity instanceof Player player && SwimmerPanicGoal.swimming(tackle.level(), player));
+            if (nearest != swimmer) {
+                swimmer = nearest;
+                swimmerCame = 0.0D;
+                swimmerWas = nearest == null ? Vec3.ZERO : nearest.position();
+                return false;
+            }
+            if (nearest == null) {
+                return false;
+            }
+            // Level only: a swimmer bobbing at the surface comes no nearer.
+            Vec3 step = nearest.position().subtract(swimmerWas).multiply(1.0D, 0.0D, 1.0D);
+            swimmerWas = nearest.position();
+            Vec3 toFish = fish.subtract(nearest.position()).multiply(1.0D, 0.0D, 1.0D);
+            double toward = toFish.lengthSqr() < 1.0e-6D ? 0.0D : Mth.clamp(step.dot(toFish.normalize()), 0.0D, 1.0D);
+            swimmerCame = swimmerCame * SWIMMER_FADE + toward;
+            return swimmerCame >= SWIMMER_CLOSES;
+        }
+
+        /** A swimmer came at the fish: it tears off with the bait and bolts, the empty float back on the water. */
+        private void scared(TackleEntity tackle, Player angler) {
+            swimmer = null;
+            swimmerCame = 0.0D;
+            tackle.level().broadcastEntityEvent(tackle, TackleEntity.THROWN_EVENT);
+            Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
             tackle.onLine.restart(ESCAPE_SPEED);
         }
 
