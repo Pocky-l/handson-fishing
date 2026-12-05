@@ -77,7 +77,7 @@ public final class StarcatcherTests {
         Map<String, Integer> kinds = new TreeMap<>();
         for (int i = 0; i < rolls; i++) {
             List<ItemStack> loot = CatchRoll.roll(angler.tackle());
-            if (loot.isEmpty() || !loot.get(0).is(ItemTags.FISHES)) {
+            if (loot.isEmpty() || !CatchChanceTests.fishPlace(loot.get(0))) {
                 continue;
             }
             fish++;

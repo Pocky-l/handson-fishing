@@ -19,12 +19,14 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.AnglerProgress;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
+import com.pockyl.handson_fishing.rod.TackleTable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -103,6 +105,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     static final EntityDataAccessor<Float> DATA_DEPTH = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.FLOAT);
     /** A run across the line ({@link FishFight#side()}): its way times 1 + its turn in hundredths (1 to 101); 0 for none. */
     static final EntityDataAccessor<Byte> DATA_SIDE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
+    /** Whether the float hangs in the air on its cloud: a client makes no water of its cues then. */
+    private static final EntityDataAccessor<Boolean> DATA_ALOFT = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** A client's cues for the tackle's events; nothing on a dedicated server. */
     private static BiConsumer<TackleEntity, Byte> cues = (tackle, id) -> {
@@ -121,6 +125,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     private boolean baited;
     /** A spoon on the line's end: no float, no bait, reeled under the water. */
     private boolean spoon;
+    /** A cloud float is on: over a drop it holds the line's end up, and the air there is fished ({@link WaterSurface#cloud}). */
+    private boolean cloud;
     @Nullable
     CastFlight flight;
     /** Ticks left of the reel turning: the server's to reel, the own client's to show it at once. */
@@ -191,7 +197,10 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         // A spoon takes the line's end in place of the float and the hook; a pole cannot cast one.
         spoon = !pole && RodData.hasLure(rod);
         floats = !spoon && !RodTackle.bobber(rod).isEmpty();
-        baited = !spoon && !RodTackle.bait(rod).isEmpty();
+        ItemStack bait = RodTackle.bait(rod);
+        // An empty bucket on the hook (Starcatcher's way to catch a fish alive) is no bait to a fish.
+        baited = !spoon && !bait.isEmpty() && !Starcatcher.liveBait(bait);
+        cloud = floats && TackleStats.of(rod).features().contains(TackleTable.AIR);
     }
 
     /** Whether {@code rod} has its line tied to the tip, with no reel to let it out. */
@@ -238,6 +247,37 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     /** Whether a spoon is on the line's end: cast further, reeled under the water, only predators take it. */
     public boolean spoon() {
         return spoon;
+    }
+
+    /** Whether a cloud float is on the line: cast out over a drop, it hangs in the air. */
+    public boolean cloud() {
+        return cloud;
+    }
+
+    /** Whether the float hangs in the air on its cloud: no water under it, the air itself is fished. */
+    public boolean aloft() {
+        return entityData.get(DATA_ALOFT);
+    }
+
+    /**
+     * The cloud float comes to hang where it is: from now it rides the air round it as a float rides water, and waits for a bite.
+     * Public for the tests.
+     */
+    public void hover() {
+        entityData.set(DATA_ALOFT, true);
+        WaterSurface.cloud(level(), getId(), position().add(0.0D, SIT, 0.0D));
+        setDeltaMovement(Vec3.ZERO);
+        water.stop();
+        waterDepth = WaterSurface.CLOUD_DEPTH;
+        to(TackleState.WAIT);
+    }
+
+    /** The float is off its cloud: fallen, on land, or the cast is over. */
+    void fall() {
+        if (!level().isClientSide() && aloft()) {
+            entityData.set(DATA_ALOFT, false);
+            WaterSurface.clear(level(), getId());
+        }
     }
 
     /** Whether the float is still on the rod, the rod swinging back. */
@@ -586,6 +626,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         entityData.define(DATA_FISH_SCALE, 1.0F);
         entityData.define(DATA_DEPTH, (float) MIN_DEPTH);
         entityData.define(DATA_SIDE, (byte) 0);
+        entityData.define(DATA_ALOFT, false);
     }
 
     /** The angler, the rod as cast, the state and, once cast, the curve and how far along it: a client seeing it late joins in. */
@@ -642,6 +683,9 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     /** Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. */
     @Override
     public void remove(RemovalReason reason) {
+        if (!level().isClientSide()) {
+            WaterSurface.clear(level(), getId());
+        }
         if (!level().isClientSide() && onLine != null && onLine.fish != null) {
             onLine.fish.release(position(), 0.3D, angler(), fishScale());
             onLine.fish = null;

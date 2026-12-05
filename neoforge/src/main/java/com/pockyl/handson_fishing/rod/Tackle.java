@@ -44,8 +44,9 @@ public final class Tackle {
         return !hook(stack).isNone();
     }
 
+    /** A bait of our tag or of Aquaculture's; with Starcatcher, an empty bucket too, which brings the fish home alive. */
     public static boolean isBait(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(BAITS) || Aquaculture.isBait(stack));
+        return !stack.isEmpty() && (stack.is(BAITS) || Aquaculture.isBait(stack) || Starcatcher.liveBait(stack));
     }
 
     /** How much quicker a fish comes to this bait (Aquaculture's own number for its baits). */
@@ -53,7 +54,8 @@ public final class Tackle {
         if (Aquaculture.isBait(bait)) {
             return Aquaculture.baitLure(bait);
         }
-        return isBait(bait) ? BAIT_LURE : 0;
+        // No fish comes sooner for a bucket.
+        return isBait(bait) && !Starcatcher.liveBait(bait) ? BAIT_LURE : 0;
     }
 
     public static boolean isLine(ItemStack stack) {

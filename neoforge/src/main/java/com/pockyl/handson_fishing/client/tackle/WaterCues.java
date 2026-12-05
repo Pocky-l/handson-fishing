@@ -64,11 +64,15 @@ public final class WaterCues {
     /** Share of the splashes that pop as lava, and of bubbles and wake that smoke, on lava. */
     private static final float LAVA_POPS = 0.3F;
     private static final float LAVA_SMOKE = 0.4F;
+    /** Share of the splashes that show as a wisp of cloud round a float hung in the air. */
+    private static final float AIR_WISPS = 0.25F;
     /** A run across: ticks over which its spray builds up, and the tick its first swish is heard. */
     private static final float ACROSS_BUILD = 12.0F;
     private static final int ACROSS_SOUND = 4;
     /** Whether the cues being made are on lava: set where each cue starts (the client thread only). */
     private static boolean lava;
+    /** Whether they are made in the air, round a cloud float hung there: no splashes, no drips, no rings. */
+    private static boolean air;
 
     private WaterCues() {
     }
@@ -78,7 +82,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
-        lava = lavaUnder(level, tackle.position());
+        under(tackle);
         RandomSource random = level.getRandom();
         if (id == TackleEntity.NIBBLE_EVENT) {
             int sensitivity = Math.max(0, tackle.stats().get(Stat.SENSITIVITY) - Stat.NEUTRAL);
@@ -234,7 +238,7 @@ public final class WaterCues {
 
     /** The catch is taken off the hook: the hook's click, and a fish's last flop in the hand that takes it. */
     public static void unhooked(TackleEntity tackle) {
-        lava = lavaUnder(tackle.level(), tackle.position());
+        under(tackle);
         RandomSource random = tackle.level().getRandom();
         sound(tackle.position(), FishingSounds.UNHOOK.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         if (tackle.fishWeight() > 0.0F) {
@@ -261,7 +265,7 @@ public final class WaterCues {
         if (!(tackle.level() instanceof ClientLevel level)) {
             return;
         }
-        lava = lavaUnder(level, tackle.position());
+        under(tackle);
         RandomSource random = level.getRandom();
         TackleState state = tackle.state();
         Player holder = tackle.angler();
@@ -517,6 +521,10 @@ public final class WaterCues {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null) {
             SoundEvent heard = lava ? lavaSound(sound) : sound;
+            if (air && lavaSound(sound) != sound) {
+                // What would splash is silent in the air.
+                return;
+            }
             level.playLocalSound(at.x, at.y, at.z, heard, SoundSource.NEUTRAL, volume, pitch, false);
         }
     }
@@ -526,6 +534,13 @@ public final class WaterCues {
      * splashes (fewer), smoke for the bubbles and the wake, falling lava for the drips, no water rings.
      */
     private static void particle(ClientLevel level, ParticleOptions type, double x, double y, double z, double dx, double dy, double dz) {
+        if (air) {
+            // In the air nothing splashes, bubbles or drips: a wisp of cloud now and then where water would fly.
+            if (type == ParticleTypes.SPLASH && level.getRandom().nextFloat() < AIR_WISPS) {
+                level.addParticle(ParticleTypes.CLOUD, x, y, z, dx * 0.1D, 0.01D, dz * 0.1D);
+            }
+            return;
+        }
         if (!lava) {
             level.addParticle(type, x, y, z, dx, dy, dz);
             return;
@@ -544,6 +559,12 @@ public final class WaterCues {
         } else if (type.getType() != FishingParticles.RING.get()) {
             level.addParticle(type, x, y, z, dx, dy, dz);
         }
+    }
+
+    /** Reads what the cues of {@code tackle} are made on: lava, or the air round a cloud float hung there. */
+    private static void under(TackleEntity tackle) {
+        air = tackle.aloft();
+        lava = !air && lavaUnder(tackle.level(), tackle.position());
     }
 
     /** What lava makes of a splash: a pop. */
