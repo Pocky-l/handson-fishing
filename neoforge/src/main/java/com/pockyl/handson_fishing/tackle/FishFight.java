@@ -82,6 +82,13 @@ public final class FishFight {
     private final float grip;
     /** 1 fresh, 0 spent: a spent fish is tired and gives in. */
     private float stamina = 1.0F;
+    /** How many times longer this fish takes to tire than its power says. */
+    private float staminaScale = 1.0F;
+    /** How many times sooner a slack line lets it throw the hook, and how many times faster forcing the reel tears it out. */
+    private float slackScale = 1.0F;
+    private float tearScale = 1.0F;
+    /** It cannot get away at all. */
+    private boolean held;
     private boolean running;
     private boolean locked;
     private boolean reeling;
@@ -126,6 +133,27 @@ public final class FishFight {
         }
     }
 
+    /**
+     * This fish takes {@code scale} times as long to tire as its power says: below 1 it is easier to reel in (what another mod's
+     * hats and potions give the angler).
+     */
+    public FishFight tiring(float scale) {
+        staminaScale = Math.max(0.1F, scale);
+        return this;
+    }
+
+    /**
+     * How this fish gets away, against the plain rules: a slack line lets it throw the hook {@code slack} times sooner, forcing the
+     * reel against the slipping drag tears the hook out {@code tearing} times faster, and {@code never} keeps it on whatever the
+     * angler does (what another mod's hats give the angler).
+     */
+    public FishFight escaping(float slack, float tearing, boolean never) {
+        slackScale = Math.max(0.1F, slack);
+        tearScale = Math.max(0.1F, tearing);
+        held = never;
+        return this;
+    }
+
     /** One tick of the fight; {@code reeling} while the angler holds use. */
     public void tick(boolean reeling, RandomSource random) {
         shookNow = false;
@@ -155,8 +183,8 @@ public final class FishFight {
             tension = reeling && !locked ? tension + jolt * 1.5F : Math.max(tension, 0.3F + jolt);
             if (locked && reeling) {
                 // Cranked into a head shake at the line's top: the hook is wrenched.
-                tear += FORCE_SHAKE;
-            } else if (slackTicks > SLACK_GRACE && random.nextFloat() < slackThrow()) {
+                tear += FORCE_SHAKE * tearScale;
+            } else if (slackTicks * slackScale > SLACK_GRACE && random.nextFloat() < slackThrow()) {
                 escape = Escape.THROWN;
             }
         }
@@ -205,7 +233,7 @@ public final class FishFight {
         }
         pullNow = 0.0F;
         if (power > 0 && locked && reeling) {
-            tear += 1.0F / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power);
+            tear += tearScale / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power);
         } else {
             tear = Math.max(0.0F, tear - FORCE_HEAL);
         }
@@ -214,7 +242,7 @@ public final class FishFight {
         } else if (!running) {
             slackTicks++;
         }
-        if (tired()) {
+        if (tired() || held) {
             // A spent fish has no fight left to get free with.
             tear = Math.min(tear, FORCE_WARN * 0.9F);
             escape = null;
@@ -225,7 +253,7 @@ public final class FishFight {
 
     /** The chance a head shake throws the hook off a line left slack this long. */
     private float slackThrow() {
-        return Math.min(SLACK_THROW_MAX, SLACK_THROW + (slackTicks - SLACK_GRACE) / SLACK_THROW_RISE);
+        return Math.min(SLACK_THROW_MAX, SLACK_THROW + (slackTicks * slackScale - SLACK_GRACE) / SLACK_THROW_RISE);
     }
 
     /** How the fish got away this fight, or null while it is on. */
@@ -246,7 +274,7 @@ public final class FishFight {
 
     /** Ticks of reeling at half tension that spend this fish on this rod: a stronger rod tires it sooner. */
     private float staminaTicks() {
-        return STAMINA_TICKS[Math.min(power, STAMINA_TICKS.length - 1)] / (1.0F + 0.15F * Math.max(0, strength - 2));
+        return STAMINA_TICKS[Math.min(power, STAMINA_TICKS.length - 1)] * staminaScale / (1.0F + 0.15F * Math.max(0, strength - 2));
     }
 
     private float runLength() {

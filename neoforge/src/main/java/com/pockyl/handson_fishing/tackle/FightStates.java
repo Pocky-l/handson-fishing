@@ -2,11 +2,13 @@ package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 /**
@@ -102,7 +104,8 @@ final class FightStates {
             fishSpeed = Vec3.ZERO;
             sunk = 0.0D;
             lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, tackle.onLine.catchAt().subtract(angler.position()).horizontalDistance() + 0.5D);
-            retrieve = TackleStats.of(tackle.onLine.landedWith).retrieve();
+            // With Starcatcher: a hat that turns its wheel's handle faster or slower turns our reel's so.
+            retrieve = TackleStats.of(tackle.onLine.landedWith).retrieve() * Starcatcher.effects(angler, ItemStack.EMPTY).reel();
         }
 
         @Override

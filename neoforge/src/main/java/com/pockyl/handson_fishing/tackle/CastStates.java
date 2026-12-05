@@ -17,6 +17,12 @@ final class CastStates {
     /** A pole's float this slow on its line after this many ticks of flight hangs there: the line does not reach the water. */
     private static final double STILL_SPEED = 0.01D;
     private static final int HANG_FROM = 10;
+    /**
+     * A cloud float that has met nothing by the end of its line, or after this many ticks of flight, hangs in the air where it is,
+     * when there is nothing under it for this many blocks; over ground or water nearer than that it comes down as any float.
+     */
+    private static final int CLOUD_HANG = 40;
+    private static final int CLOUD_DROP = 6;
 
     private CastStates() {
     }
@@ -60,6 +66,12 @@ final class CastStates {
             if (hit == null) {
                 Vec3 at = flight.position();
                 tackle.setPos(at.x, at.y, at.z);
+                if (tackle.cloud() && (flight.runOut() || flight.age() >= CLOUD_HANG)
+                        && WaterSurface.overDrop(tackle.level(), at, CLOUD_DROP)) {
+                    // Out over a drop the cloud holds the line's end up: the air there is fished.
+                    tackle.hover();
+                    return;
+                }
                 if (flight.age() > TackleEntity.FLIGHT_LIMIT || tackle.pole() && flight.age() > HANG_FROM
                         && flight.velocity().lengthSqr() < STILL_SPEED * STILL_SPEED) {
                     // Come to hang on a pole's line short of the water, or flown too long: from here it hangs or falls as any
@@ -109,6 +121,12 @@ final class CastStates {
 
     /** On land or falling to it, as vanilla's hook: it lies there a minute, and drops into water below. */
     static final class Ground implements TackleState.Behaviour {
+        @Override
+        public void enter(TackleEntity tackle) {
+            // Off its cloud (reeled to its edge, or the air there filled in): it falls as any float.
+            tackle.fall();
+        }
+
         @Override
         public void tick(TackleEntity tackle) {
             if (WaterSurface.water(tackle.level(), tackle.blockPosition())) {

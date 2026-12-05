@@ -39,7 +39,8 @@ public final class FishingGameTests {
     /** The tests that need Aquaculture, registered only when it is installed ({@code runGameTestServerAqua}). */
     private static final List<Class<?>> AQUACULTURE = List.of(AquacultureTests.class, FilletTests.class);
     /** The tests that need Starcatcher, registered only when it is installed ({@code runGameTestServerStarcatcher}). */
-    private static final List<Class<?>> STARCATCHER = List.of(StarcatcherTests.class, StarcatcherLifeTests.class);
+    private static final List<Class<?>> STARCATCHER = List.of(StarcatcherTests.class, StarcatcherCatchTests.class,
+            StarcatcherLifeTests.class);
     /** The tests that need Lava Fishing, registered only when it is installed ({@code runGameTestServerLava}). */
     private static final List<Class<?>> LAVA_FISHING = List.of(LavaFishingTests.class);
     /** Blocks kept clear round each test's structure: a cast flies far, and must not come down in another test. */
