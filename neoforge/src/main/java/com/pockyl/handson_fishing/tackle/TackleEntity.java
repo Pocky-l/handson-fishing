@@ -201,7 +201,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         ItemStack bait = RodTackle.bait(rod);
         // An empty bucket on the hook (Starcatcher's way to catch a fish alive) is no bait to a fish.
         baited = !spoon && !bait.isEmpty() && !Starcatcher.liveBait(bait);
-        cloud = floats && TackleStats.of(rod).features().contains(TackleTable.AIR);
+        // A cloud float, or a hook that holds itself up (Tide's void hook).
+        cloud = !spoon && TackleStats.of(rod).features().contains(TackleTable.AIR);
     }
 
     /** Whether {@code rod} has its line tied to the tip, with no reel to let it out. */

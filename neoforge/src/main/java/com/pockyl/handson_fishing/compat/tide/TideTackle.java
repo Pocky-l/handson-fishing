@@ -49,6 +49,7 @@ public final class TideTackle {
     public static final HookKind PERMAFROST = plain("tide_permafrost");
     public static final HookKind TWILIGHT_HOOK = plain("tide_twilight");
     public static final HookKind LAVAPROOF = plain("tide_lavaproof");
+    public static final HookKind VOID = plain("tide_void");
     /** The float model made for Tide's sixteen dyed bobbers: its white bobber with the band in the dye's colour. */
     public static final String DYED = "tide_bobber";
     /** The float model made for Tide's apple bobbers, painted in the apple's colour. */
@@ -59,7 +60,7 @@ public final class TideTackle {
     public static final List<String> BAIT_MODELS = List.of(BAIT_MODEL, "tide_lucky", "tide_magnetic", "tide_incandescent", "tide_abyss");
 
     /** The hook models made for Tide's hooks, {@code item/rod/hook/<name>}. */
-    public static final List<String> HOOK_MODELS = List.of(FIERY.name(), PERMAFROST.name(), TWILIGHT_HOOK.name(), LAVAPROOF.name());
+    public static final List<String> HOOK_MODELS = List.of(FIERY.name(), PERMAFROST.name(), TWILIGHT_HOOK.name(), LAVAPROOF.name(), VOID.name());
     /**
      * Tide's bobbers made of a material, each drawn with a float model of its own look ({@code item/rod/float/tide_<name>}): the
      * round ones as its block of that material, amethyst and echo as a shard, feather, chorus and lichen as a body with a sprig
@@ -86,8 +87,8 @@ public final class TideTackle {
             "diamond_fishing_rod", RodMaterial.DIAMOND,
             "echo_fishing_rod", RodMaterial.DIAMOND,
             "netherite_fishing_rod", RodMaterial.DIAMOND);
-    /** Tide's tackle that cannot go on our rod and is retired with its rods: the void has no surface for our float. */
-    private static final List<String> RETIRED_TACKLE = List.of("void_hook");
+    /** What only Tide's rods used, retired with them: its angling table, where its rods took their line, hook and bobber. */
+    private static final List<String> RETIRED_TACKLE = List.of("angling_table");
 
     private record Hook(HookKind kind, TackleTable.Part part) {
     }
@@ -103,7 +104,9 @@ public final class TideTackle {
             "permafrost_hook", new Hook(PERMAFROST, features(COOLS)),
             "twilight_hook", new Hook(TWILIGHT_HOOK, features(TWILIGHT)),
             // Gold and obsidian: our float rides lava with it.
-            "lavaproof_hook", new Hook(LAVAPROOF, features(TackleTable.LAVA)));
+            "lavaproof_hook", new Hook(LAVAPROOF, features(TackleTable.LAVA)),
+            // Ender pearl and obsidian: it holds itself up over a drop, and the void's fish come to it.
+            "void_hook", new Hook(VOID, features(TackleTable.AIR)));
 
     /** Tide's lines: their colours as Tide draws them ({@code data/tide/rod_accessories}), and our stats. */
     private static final Map<String, Integer> LINE_COLORS = Map.of(
@@ -231,7 +234,7 @@ public final class TideTackle {
         return id == null ? null : ResourceLocation.tryParse(id);
     }
 
-    /** Tide's hook this item is, null for any other (its void hook too: it does not go on our rod). */
+    /** Tide's hook this item is, null for any other. */
     @Nullable
     public static HookKind hook(Item item) {
         Hook hook = HOOKS.get(path(item));

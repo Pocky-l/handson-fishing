@@ -126,6 +126,9 @@ public final class StarcatcherTests {
             check(helper, Tackle.isBait(bait) && Tackle.baitLure(bait) == Tackle.baitLure(new ItemStack(Items.BREAD)),
                     "Starcatcher's " + name + " is a plain bait");
         }
+        // What two of its catches bite on alone: the lilac minnow (its King of the Frost) and a wither skeleton skull (its Wither).
+        check(helper, Tackle.isBait(new ItemStack(Anglers.item(Starcatcher.MOD_ID, "lilac_minnow"))), "its lilac minnow is a bait");
+        check(helper, Tackle.isBait(new ItemStack(Items.WITHER_SKELETON_SKULL)), "a wither skeleton skull is a bait with Starcatcher");
         helper.succeed();
     }
 

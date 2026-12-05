@@ -22,6 +22,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -334,7 +335,8 @@ public final class LiveFishTests {
             }
         }
         tackle.discard();
-        check(helper, shallow == 0, "no treasure in the shallow pool: " + shallow);
+        // Tide's treasure of the underground, where the pool lies, asks no open water.
+        check(helper, shallow == 0 || Tide.loaded(), "no treasure in the shallow pool: " + shallow);
         check(helper, open > 0, "treasure in open water: " + open);
         helper.succeed();
     }

@@ -2,6 +2,7 @@ package com.pockyl.handson_fishing.compat;
 
 import com.google.gson.JsonElement;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -28,6 +30,8 @@ import com.pockyl.handson_fishing.compat.tide.TideTooltips;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -75,13 +79,55 @@ public final class Tide {
      * Tide's fish of the kinds {@code takes} (a spoon's predators) for this water (biome, depth, temperature, season, time,
      * weather), read once for a bite; none without Tide or when none lives there.
      */
-    public static CatchPool pool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random) {
-        return loaded() ? guard(() -> TideBridge.pool(level, at, rod, luck, takes, random), CatchPool.NONE) : CatchPool.NONE;
+    public static CatchPool pool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random,
+            BooleanSupplier open) {
+        return pool(level, at, rod, luck, takes, random, TideBridge.WATER, open);
     }
 
     /** Tide's lava fish for a float on lava at {@code at} (its fish data read with the medium lava); none without Tide. */
     public static CatchPool lavaPool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random) {
-        return loaded() ? guard(() -> TideBridge.pool(level, at, rod, luck, takes, random, true), CatchPool.NONE) : CatchPool.NONE;
+        return pool(level, at, rod, luck, takes, random, TideBridge.LAVA, () -> false);
+    }
+
+    /** Tide's void fish for a float hung in the air at {@code at} (its medium void: the End's void); none without Tide. */
+    public static CatchPool voidPool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random) {
+        return pool(level, at, rod, luck, takes, random, TideBridge.VOID, () -> false);
+    }
+
+    private static CatchPool pool(ServerLevel level, Vec3 at, ItemStack rod, int luck, Predicate<Item> takes, RandomSource random,
+            String medium, BooleanSupplier open) {
+        return loaded() ? guard(() -> TideBridge.pool(level, at, rod, luck, takes, random, medium, open), CatchPool.NONE) : CatchPool.NONE;
+    }
+
+    /** Where a float is, for {@link #first}. */
+    public enum Medium { WATER, LAVA, AIR }
+
+    /**
+     * What Tide gives besides fish, before our own roll: a crate of the place (set down and opened, it holds its loot) or the
+     * loot of one of its special places (a desert well, an ocean monument, the Nether, the underground), by Tide's own odds.
+     * Nothing most times, and always without Tide. {@code table} rolls a fishing loot table at the float.
+     */
+    public static TideExtras first(ServerLevel level, Vec3 at, ItemStack rod, ItemStack bait, int luck, Medium medium,
+            BooleanSupplier open, RandomSource random, Function<ResourceKey<LootTable>, List<ItemStack>> table) {
+        if (!loaded()) {
+            return TideExtras.NONE;
+        }
+        String name = switch (medium) {
+            case WATER -> TideBridge.WATER;
+            case LAVA -> TideBridge.LAVA;
+            case AIR -> TideBridge.VOID;
+        };
+        return guard(() -> TideBridge.first(level, at, rod, bait, luck, name, open, random, table), TideExtras.NONE);
+    }
+
+    /** A catch was landed from lava or from the air: Tide's advancements for fishing in lava and in the void. */
+    public static void fished(ServerPlayer angler, boolean lava, boolean air) {
+        if (loaded() && (lava || air)) {
+            guard(() -> {
+                TideBridge.fished(angler, lava, air);
+                return null;
+            }, null);
+        }
     }
 
     /**

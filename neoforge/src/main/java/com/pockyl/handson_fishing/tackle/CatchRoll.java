@@ -38,6 +38,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
+import com.pockyl.handson_fishing.compat.TideExtras;
 import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodTackle;
@@ -65,6 +66,8 @@ public final class CatchRoll {
     public static final TagKey<Item> PREDATORS = ItemTags.create(HandsOnFishing.id("predators"));
     /** Rolls a spoon's catch is rerolled at most before nothing comes this time. */
     static final int PREDATOR_TRIES = 16;
+    /** Rolls of vanilla's table at most to get a fish where Tide's own junk and treasure stand for vanilla's. */
+    private static final int FISH_TRIES = 8;
 
     private CatchRoll() {
     }
@@ -102,26 +105,36 @@ public final class CatchRoll {
         if (!special.isEmpty()) {
             return new ArrayList<>(List.of(special));
         }
+        // With Tide: a crate of the place, or the loot of one of its special places, by its own odds.
+        TideExtras extras = pools.tideFirst.get();
+        if (!extras.items().isEmpty()) {
+            return new ArrayList<>(extras.items());
+        }
         if (tackle.aloft()) {
-            // A cloud float in the air: only what lives in the air comes (Starcatcher's fish of the sky and the void).
-            ItemStack fish = pools.starcatcher.get().pick(tackle.randomSource());
+            // Hung in the air: only what lives in the air comes (Starcatcher's fish of the sky and the void, Tide's of the void),
+            // each mod that has fish there an equal share.
+            List<CatchPool> airs = new ArrayList<>();
+            for (Supplier<CatchPool> pool : List.of(pools.starcatcher, pools.tideVoid)) {
+                if (!pool.get().isEmpty()) {
+                    airs.add(pool.get());
+                }
+            }
+            ItemStack fish = airs.isEmpty() ? ItemStack.EMPTY
+                    : airs.get(tackle.randomSource().nextInt(airs.size())).pick(tackle.randomSource());
             return fish.isEmpty() ? List.of() : new ArrayList<>(List.of(fish));
         }
-        ItemStack rod = tackle.rod();
         // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
-        float luck = luck(rod) + angler.getLuck() + tackle.stats().luck();
-        LootParams params = new LootParams.Builder(server)
-                .withParameter(LootContextParams.ORIGIN, tackle.position())
-                .withParameter(LootContextParams.TOOL, rod)
-                .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
-                .withParameter(LootContextParams.ATTACKING_ENTITY, angler)
-                .withLuck(luck)
-                .create(LootContextParamSets.FISHING);
+        float luck = luck(tackle.rod()) + angler.getLuck() + tackle.stats().luck();
+        LootParams params = params(tackle, server, angler);
         if (WaterSurface.onLava(server, tackle.blockPosition())) {
             return LavaRoll.roll(tackle, server, params, luck, pools.tideLava, pools.starcatcher);
         }
         LootTable table = server.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
+        // Where Tide has junk and treasure of its own (rolled above, and they did not come), vanilla's are not added to them.
+        for (int i = 0; extras.fishOnly() && i < FISH_TRIES && !loot.isEmpty() && !loot.get(0).is(ItemTags.FISHES); i++) {
+            loot = new ArrayList<>(table.getRandomItems(params));
+        }
         if (loot.isEmpty()) {
             // As Aquaculture does when a biome's table gives nothing: its bones in the End, a cod in water.
             ItemStack bones = Aquaculture.fishBones(1);
@@ -139,6 +152,18 @@ public final class CatchRoll {
         return Starcatcher.reroll(loot, pools.starcatcher, tackle.randomSource());
     }
 
+    /** What a fishing loot table is rolled with at the tackle: the rod, the angler, a stand-in hook, the luck of all three. */
+    private static LootParams params(TackleEntity tackle, ServerLevel server, Player angler) {
+        ItemStack rod = tackle.rod();
+        return new LootParams.Builder(server)
+                .withParameter(LootContextParams.ORIGIN, tackle.position())
+                .withParameter(LootContextParams.TOOL, rod)
+                .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
+                .withParameter(LootContextParams.ATTACKING_ENTITY, angler)
+                .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck())
+                .create(LootContextParamSets.FISHING);
+    }
+
     /**
      * Tide's and Starcatcher's fish for one bite at the tackle, of the kinds {@code takes}: each read the first time a roll asks
      * (only a fish of vanilla's is rolled again), then kept for the bite's other rolls.
@@ -147,6 +172,10 @@ public final class CatchRoll {
         final Supplier<CatchPool> tide;
         /** Tide's lava fish, for a float on lava. */
         final Supplier<CatchPool> tideLava;
+        /** Tide's void fish, for a float hung in the air. */
+        final Supplier<CatchPool> tideVoid;
+        /** What Tide gives besides fish this bite (a crate, a special place's loot); nothing when {@code extras} is false. */
+        final Supplier<TideExtras> tideFirst;
         final Supplier<CatchPool> starcatcher;
         /** What Starcatcher gives before any fish this bite; nothing for the rolls that ask fish alone ({@code extras} false). */
         final Supplier<ItemStack> first;
@@ -158,12 +187,34 @@ public final class CatchRoll {
                 ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
                 return !extras || angler == null ? ItemStack.EMPTY : Starcatcher.first(tackle, angler, rod, bait);
             });
+            Supplier<Boolean> open = Suppliers.memoize(() -> openWater(tackle.level(), tackle.blockPosition()));
             tide = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
                 ItemStack rod = tackle.rod();
                 float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
                 return tackle.level() instanceof ServerLevel server
-                        ? Tide.pool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
+                        ? Tide.pool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource(), open::get)
+                        : CatchPool.NONE;
+            });
+            tideVoid = Suppliers.memoize(() -> {
+                Player angler = tackle.angler();
+                ItemStack rod = tackle.rod();
+                float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
+                return tackle.level() instanceof ServerLevel server
+                        ? Tide.voidPool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
+            });
+            tideFirst = Suppliers.memoize(() -> {
+                Player angler = tackle.angler();
+                if (!extras || angler == null || !(tackle.level() instanceof ServerLevel server)) {
+                    return TideExtras.NONE;
+                }
+                ItemStack rod = tackle.rod();
+                ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
+                float luck = luck(rod) + angler.getLuck() + tackle.stats().luck();
+                Tide.Medium medium = tackle.aloft() ? Tide.Medium.AIR
+                        : WaterSurface.onLava(server, tackle.blockPosition()) ? Tide.Medium.LAVA : Tide.Medium.WATER;
+                return Tide.first(server, tackle.position(), rod, bait, Mth.floor(luck), medium, open::get, tackle.randomSource(),
+                        table -> server.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params(tackle, server, angler)));
             });
             tideLava = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();

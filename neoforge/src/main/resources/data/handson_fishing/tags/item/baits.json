@@ -57,6 +57,10 @@
     {
       "id": "starcatcher:targeted_bait",
       "required": false
+    },
+    {
+      "id": "starcatcher:lilac_minnow",
+      "required": false
     }
   ]
 }

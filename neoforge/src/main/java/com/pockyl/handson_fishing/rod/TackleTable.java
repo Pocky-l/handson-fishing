@@ -48,8 +48,9 @@ public final class TackleTable {
      */
     public static final String LAVA = feature("lava");
     /**
-     * A float that holds the line's end up in the air: cast out over a drop it hangs there, and what lives in the air comes to it
-     * ({@code tackle/WaterSurface}, clouds). Starcatcher's cloud bobber, for its fish of the sky and the void.
+     * A part that holds the line's end up in the air: cast out over a drop it hangs there, and what lives in the air comes to it
+     * ({@code tackle/WaterSurface}, clouds). Starcatcher's cloud bobber, for its fish of the sky and the void, and Tide's void
+     * hook, for its fish of the void.
      */
     public static final String AIR = feature("air");
     /** A spoon: a long cast, bites only while it moves; only predators take it; a loose one goes on a reel's line only. */

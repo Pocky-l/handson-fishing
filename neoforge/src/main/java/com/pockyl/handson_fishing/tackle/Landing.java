@@ -82,6 +82,8 @@ final class Landing {
             boolean bucketed = false;
             if (angler instanceof ServerPlayer player) {
                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger(player, rod, CatchRoll.probe(tackle), caught);
+                // Tide's advancements for a catch out of lava and out of the void.
+                Tide.fished(player, tackle.onLine.fromLava, tackle.onLine.fromAir);
                 // Tide's journal and Starcatcher's guide count a catch on our rod as one on their own.
                 for (int i = 0; i < caught.size(); i++) {
                     ItemStack fish = caught.get(i);

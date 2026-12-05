@@ -49,9 +49,13 @@ public final class Tackle {
         return !hook(stack).isNone();
     }
 
-    /** A bait of our tag or of Aquaculture's; with Starcatcher, an empty bucket too, which brings the fish home alive. */
+    /**
+     * A bait of our tag or of Aquaculture's; with Starcatcher, an empty bucket too, which brings the fish home alive, and a wither
+     * skeleton skull, its bait for the Wither.
+     */
     public static boolean isBait(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(BAITS) || Aquaculture.isBait(stack) || Starcatcher.liveBait(stack));
+        return !stack.isEmpty() && (stack.is(BAITS) || Aquaculture.isBait(stack) || Starcatcher.liveBait(stack)
+                || Starcatcher.summoningBait(stack));
     }
 
     /** How much quicker a fish comes to this bait (Aquaculture's own number for its baits). */
