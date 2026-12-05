@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.
-- The Glow Float glows in the dark on the rod, as on the other Minecraft versions.
+- The Glow Float glows in the dark on the rod, and the Glow Line on the ground and in item frames, as on the other Minecraft versions.
 - The line sometimes left from beside the hand instead of the rod's tip, after the rod took a bait from the off hand or lost one to a fish.
 
 ## [1.0.0+26.3] - 2026-12-02
