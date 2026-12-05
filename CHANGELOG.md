@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fish caught on the rod score in Starcatcher's tournaments.
 - Starcatcher's gunpowder bait brings its creeper out of the water.
 - Starcatcher's hats and potions no longer list effects of its minigame, which the rod does not use.
+- Starcatcher's King of the Frost can be caught: its lilac minnow goes on the hook as bait.
+- With Starcatcher, a wither skeleton skull goes on the hook as bait and calls its Wither out of the water.
 
 ## [1.1.0+26.1.2] - 2026-12-04
 ### Changed
