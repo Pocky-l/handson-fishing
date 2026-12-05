@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.1+26.1.2] - Unreleased
+## [1.1.1+26.1.2] - 2026-12-05
 ### Added
 - Starcatcher's cloud bobber hangs in the air when cast out over a drop, and its fish of the sky and the void bite there.
 - With Starcatcher, an empty bucket goes on the hook in place of bait, and the fish landed with it comes home alive in the bucket.
