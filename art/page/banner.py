@@ -63,7 +63,7 @@ def title_layer():
     grad[..., 3] = np.array(mask)
     layer.alpha_composite(Image.fromarray(grad, "RGBA"))
     d = ImageDraw.Draw(layer)
-    text = "An addon for Aquaculture 2"
+    text = "Complete on its own, better with other fishing mods"  # no list of mods: it ages with every new one
     line_y = ty + round(160 * K)
     end = tx + font.getbbox(title)[2]  # the rule runs to the title's last letter
     d.line([(tx + 5, line_y), (end, line_y)], fill=(96, 196, 206, 210), width=2)
