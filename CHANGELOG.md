@@ -8,24 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Aquaculture 2 is no longer required: the mod is complete on its own and even better with Aquaculture 2.
 - On its own, you fish vanilla's cod, salmon, pufferfish and tropical fish with the same fight, stars, weights, journal and fish life.
-- String goes on the rod as its plain line. Bread, sweet and glow berries, spider eyes and rotten flesh are baits, each with its own effect.
+- String goes on the rod as its plain line, and bread, sweet and glow berries, spider eyes and rotten flesh are baits, each with its own effect.
 - Without Aquaculture 2, the mod's items are in the Pocky Mods creative tab, and a fish's tooltip shows its weight.
-- Rods built with Aquaculture 2 keep all their parts.
-- Aquaculture 2's tackle box no longer takes the rod: change its parts on the rod itself (sneak and use it).
-- Before removing Aquaculture 2 from a world, play it once with Aquaculture and open the chests that hold rods or caught fish: rods and fish in your inventory and in opened chests keep their parts and weights.
+- Rods built with Aquaculture 2 keep all their parts, and its tackle box no longer takes the rod: the parts change on the rod itself.
+- Before removing Aquaculture 2 from a world, play it once with Aquaculture and open the chests that hold rods or fish, so they keep their parts and weights.
 
 ### Added
-- Bone, iron and gold hooks. The bone hook is a bone and a flint, for the first rod. With Aquaculture 2 its own iron and gold hooks are used instead.
-- The Angler's Journal lists every fish the rod can catch, Aquaculture 2's too, each with where it lives. The fish are grouped by water, with an index of waters to jump to.
-- Lava fishing: a cast onto lava hisses and the line comes back, unless the hook is lava-proof (an Aquaculture 2 addon's lava hook). With one, the float rides lava as it rides water and the fight is the same, and the catch comes from Aquaculture 2's lava tables.
+- Bone, iron and gold hooks: the bone hook, made of a bone and a flint, is for the first rod, and with Aquaculture 2 its own iron and gold hooks are used instead.
+- The Angler's Journal lists every fish the rod can catch, Aquaculture 2's too, grouped by water, with where each lives and an index of waters.
+- Lava fishing: with a lava-proof hook from an Aquaculture 2 addon the float rides lava and the fight is the same, and without one a cast onto lava hisses.
 - A villager or wandering trader that would sell a retired fishing rod sells a Rod Blank of the same material instead.
-- A hooked fish sometimes runs to the side: the rod is dragged over after it and the line cuts through the water. Sweep the mouse the other way and the rod comes round and turns the fish, tiring it; let it run and the fight goes on longer, the line near its limit.
-- A hooked fish takes fright when a player swims at it: it tears off with the bait and bolts. Standing still in the water, fishing from the bank or from a boat never scares it.
+- A hooked fish sometimes runs across the line, and sweeping the rod against it turns and tires the fish.
+- A hooked fish tears off with the bait when a player swims at it, while standing still in the water, fishing from the bank or from a boat never scares it.
 
 ### Fixed
 - Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
-- Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
-- Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
+- Memory use no longer grows while fishing (after landing fish or changing dimension with a line out), and reeling in stutters less.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.
 - The Glow Float glows in the dark on the rod, and the Glow Line on the ground and in item frames, as on the other Minecraft versions.
 - The line sometimes left from beside the hand instead of the rod's tip, after the rod took a bait from the off hand or lost one to a fish.
