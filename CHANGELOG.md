@@ -11,12 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With Starcatcher, an empty bucket goes on the hook in place of bait, and the fish landed with it comes home alive in the bucket.
 - Starcatcher's fishing hats and potions work on the rod: extra fish, golden catches, a hidden catch, the wait, the cast and how hard a fish is to reel in.
 - A catch on the rod can be golden by Starcatcher's own chances, its gold hook and golden bobber included.
+- Tide's void hook goes on the rod: cast out over a drop it hangs in the air, and Tide's fish of the void bite there.
+- Tide's crates come to the hook: set one down and open it for its loot. Tide's magnetic bait brings them more often.
+- Tide's own junk and treasure of the underground, the Nether, desert wells and ocean monuments come to the hook.
 
 ### Fixed
 - Starcatcher's trophies, secrets, messages in a bottle, shells and boots come to the hook as a snag and are written into its guide.
 - Fish caught on the rod score in Starcatcher's tournaments.
 - Starcatcher's gunpowder bait brings its creeper out of the water.
 - Starcatcher's hats and potions no longer list effects of its minigame, which the rod does not use.
+- Starcatcher's King of the Frost can be caught: its lilac minnow goes on the hook as bait.
+- With Starcatcher, a wither skeleton skull goes on the hook as bait and calls its Wither out of the water.
+- Tide's advancements for fishing in lava, fishing in the void and pulling up a crate are earned with the rod.
+
+### Changed
+- With Tide, its angling table is no longer craftable: it only fitted out Tide's own rods, which the rod replaces.
 
 ## [1.1.0] - 2026-12-04
 ### Changed

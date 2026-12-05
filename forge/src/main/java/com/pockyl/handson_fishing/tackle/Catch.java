@@ -91,6 +91,9 @@ public final class Catch {
      * line until it is lifted out.
      */
     boolean hidden;
+    /** Where what bites came from: lava under the float, or the air it hangs in (neither: water). */
+    boolean fromLava;
+    boolean fromAir;
     /** What is on the hook, as it will be landed. */
     @Nullable
     List<ItemStack> hooked;
@@ -167,6 +170,8 @@ public final class Catch {
         comingKind = null;
         refuses = false;
         hidden = false;
+        fromAir = tackle.aloft();
+        fromLava = !fromAir && WaterSurface.onLava(server, tackle.blockPosition());
         // The angler's level picks which fish come, never whether a fish, junk or treasure comes: a kind too big for the level
         // never comes, and a small kind does not bother a master, so the fish is rolled again among fish alone (junk and
         // treasure rolled meanwhile are passed over), keeping the water's share of junk and treasure as Aquaculture has it.

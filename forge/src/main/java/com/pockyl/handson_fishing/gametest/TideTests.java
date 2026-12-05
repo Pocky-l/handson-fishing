@@ -73,8 +73,9 @@ public final class TideTests {
     }
 
     /**
-     * Rolled at a float, vanilla's fish come as Tide's fish of the spot, while vanilla's table still decides how often a fish comes
-     * at all: about nine rolls in ten, junk the rest.
+     * Rolled at a float, vanilla's fish come as Tide's fish of the spot, as often as Tide lets a fish come there: the test pool
+     * lies deep underground, where Tide has junk, treasure and crates of its own (about one roll in six), and vanilla's junk is
+     * not added to them.
      */
     @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
     public static void tideFishComeInVanillasPlace(GameTestHelper helper) {
@@ -98,8 +99,37 @@ public final class TideTests {
         angler.leave(helper);
         HandsOnFishing.LOGGER.info("Fish rolled with Tide in the test pool: {}", kinds);
         double share = fish / (double) rolls;
-        check(helper, share > 0.85D && share < 0.95D, "vanilla's table still decides fish or junk: fish share " + share);
+        check(helper, share > 0.7D && share < 0.92D, "a fish comes as often as with Tide's own hook: fish share " + share);
         check(helper, tide > fish / 4, "Tide's fish come in vanilla's place: " + kinds);
+        helper.succeed();
+    }
+
+    /**
+     * Tide's crates and its own treasure of the place come to our rod: a crate as its block's item that keeps its loot table (set
+     * down and opened, it fills), and landed it counts for Tide's advancement.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
+    public static void tideCratesAndTreasureCome(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, false);
+        int crates = 0;
+        String table = "";
+        Map<String, Integer> others = new TreeMap<>();
+        for (int i = 0; i < 3000; i++) {
+            List<ItemStack> loot = CatchRoll.roll(angler.tackle());
+            if (loot.isEmpty() || loot.get(0).is(ItemTags.FISHES)) {
+                continue;
+            }
+            if (TideBridge.fishedCrate(loot.get(0))) {
+                crates++;
+                table = loot.get(0).getOrCreateTagElement("BlockEntityTag").getString("LootTable");
+            } else {
+                others.merge(BuiltInRegistries.ITEM.getKey(loot.get(0).getItem()).toString(), 1, Integer::sum);
+            }
+        }
+        angler.leave(helper);
+        HandsOnFishing.LOGGER.info("Besides fish with Tide in the test pool: {} crates ({}), {}", crates, table, others);
+        check(helper, crates > 0 && table.startsWith(Tide.MOD_ID + ":chests/crates/"), "a crate comes with its loot table: " + crates + " " + table);
+        check(helper, !others.isEmpty(), "Tide's junk and treasure of the underground come");
         helper.succeed();
     }
 
@@ -181,7 +211,7 @@ public final class TideTests {
     }
 
     /**
-     * Tide's rods and its void hook are retired: no recipe makes one, loot that gives one (Tide's own modifiers, which run
+     * Tide's rods and its angling table are retired: no recipe makes one, loot that gives one (Tide's own modifiers, which run
      * after ours, among it) gives our blank of the nearest material, and they are out of the creative tabs' list.
      */
     /**
@@ -216,7 +246,7 @@ public final class TideTests {
         Set<Item> retired = new HashSet<>();
         TideTackle.rods().keySet().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
         TideTackle.retiredTackle().forEach(id -> retired.add(BuiltInRegistries.ITEM.get(id)));
-        check(helper, retired.size() == 14 && !retired.contains(Items.AIR), "Tide's 13 rods and its void hook exist: " + retired.size());
+        check(helper, retired.size() == 14 && !retired.contains(Items.AIR), "Tide's 13 rods and its angling table exist: " + retired.size());
         for (Recipe<?> recipe : recipes.getRecipes()) {
             Item made = recipe.getResultItem(helper.getLevel().registryAccess()).getItem();
             check(helper, !retired.contains(made), "a recipe still makes " + made + ": " + recipe.getId());
@@ -250,7 +280,7 @@ public final class TideTests {
         helper.succeed();
     }
 
-    /** Tide's hooks, lines, bobbers and baits go on our rod's slots, each with its stats in our balance; the void hook does not. */
+    /** Tide's hooks, lines, bobbers and baits go on our rod's slots, each with its stats in our balance. */
     @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
     public static void tideTackleFitsOurSlots(GameTestHelper helper) {
         check(helper, Tackle.fits(RodTackle.HOOK, tide("fishing_hook")) && Tackle.hook(tide("fishing_hook")) == HookKind.IRON,
@@ -260,7 +290,8 @@ public final class TideTests {
         check(helper, TackleTable.of(tide("twilight_hook")).features().contains(TideTackle.TWILIGHT), "the twilight hook turns the hours");
         check(helper, Tackle.fits(RodTackle.HOOK, tide("lavaproof_hook"))
                 && TackleTable.of(tide("lavaproof_hook")).features().contains(TackleTable.LAVA), "the lavaproof hook goes on and fishes lava");
-        check(helper, !Tackle.fits(RodTackle.HOOK, tide("void_hook")), "the void hook does not go on");
+        check(helper, Tackle.fits(RodTackle.HOOK, tide("void_hook"))
+                && TackleTable.of(tide("void_hook")).features().contains(TackleTable.AIR), "the void hook goes on and hangs in the air");
         for (String line : List.of("fishing_line", "copper_line", "iron_line", "golden_line", "diamond_line")) {
             check(helper, Tackle.fits(RodTackle.LINE, tide(line)), "Tide's " + line + " is a line");
         }
