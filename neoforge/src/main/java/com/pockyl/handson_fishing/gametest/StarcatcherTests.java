@@ -70,6 +70,7 @@ public final class StarcatcherTests {
     public static void register(RegisterGameTestsEvent event) {
         if (Starcatcher.loaded()) {
             event.register(StarcatcherTests.class);
+            event.register(StarcatcherCatchTests.class);
         }
     }
 

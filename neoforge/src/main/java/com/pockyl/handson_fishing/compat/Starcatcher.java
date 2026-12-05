@@ -14,6 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -44,6 +46,8 @@ import java.util.function.Supplier;
  * its stand-in fish (one entity that wears its fish item), and a catch on our rod is written into its fishing guide. Answered by
  * {@link StarcatcherBridge} when Starcatcher is installed, with "none" when it is not; every bridge call goes through
  * {@link #guard}, as for {@link Tide}. The stand-in is handled here with the game's own calls (its fish is the item it wears).
+ * Its trophies, secrets and messages in a bottle come to our hook as it gives them ({@link #first}); a bucket on our hook brings a
+ * fish home alive ({@link #liveBait}); what its hats, charms and potions do is done on our rod ({@link #effects}).
  */
 public final class Starcatcher {
     public static final String MOD_ID = "starcatcher";
@@ -153,6 +157,35 @@ public final class Starcatcher {
     }
 
     /**
+     * What Starcatcher gives before any fish for this bite: a trophy the angler has earned, a secret or an extra of the place, a
+     * message in a bottle. Empty without Starcatcher or when none comes.
+     */
+    public static ItemStack first(Entity tackle, Player angler, ItemStack rod, ItemStack bait) {
+        return loaded() ? guard(() -> StarcatcherBridge.first(tackle, angler, rod, bait), ItemStack.EMPTY) : ItemStack.EMPTY;
+    }
+
+    /**
+     * What the angler wears and has drunk does to fishing on our rod (Starcatcher's hats, charms and potions), with the golden
+     * chances of its tackle on {@code rod}; nothing without Starcatcher.
+     */
+    public static CatchEffects effects(@Nullable Player angler, ItemStack rod) {
+        return loaded() && angler != null ? guard(() -> StarcatcherBridge.effects(angler, rod), CatchEffects.NONE) : CatchEffects.NONE;
+    }
+
+    /**
+     * Whether a stack on our bait slot is Starcatcher's way to bring a fish home alive: an empty bucket. No fish eats it (it is no
+     * bait to the wait), and a fish landed with it on the hook goes into it.
+     */
+    public static boolean liveBait(ItemStack stack) {
+        return loaded() && stack.is(Items.BUCKET);
+    }
+
+    /** The picture of a catch that does not show itself until it is lifted out; empty without Starcatcher. */
+    public static ItemStack unknownCatch() {
+        return loaded() ? guard(StarcatcherBridge::unknownCatch, ItemStack.EMPTY) : ItemStack.EMPTY;
+    }
+
+    /**
      * The catch with a fish of vanilla's (one Tide left as vanilla's, with Tide) rolled again among Starcatcher's ({@link #pool},
      * read only when it is asked). Unchanged without Starcatcher, for any other catch, or when no such fish lives there.
      */
@@ -187,11 +220,13 @@ public final class Starcatcher {
     }
 
     /**
-     * A fish landed on our rod, before it goes into the inventory: its size, weight and rank as Starcatcher keeps them (from our
-     * weight), and its guide entry and counts. True when Starcatcher counted it as a fish caught (it adds the statistic itself).
+     * A catch landed on our rod, before it goes into the inventory: its size, weight and rank as Starcatcher keeps them (from our
+     * weight), its guide entry and counts, its tournaments' score; a golden catch by its chances, a fish into the bucket on the
+     * hook, a creature out of the water at {@code at}. {@code first}: the catch that was fought.
      */
-    public static boolean landed(ServerPlayer angler, ItemStack fish, int ticks, boolean perfect) {
-        return loaded() && guard(() -> StarcatcherBridge.landed(angler, fish, ticks, perfect), false);
+    public static LandedCatch landed(ServerPlayer angler, ItemStack rod, ItemStack fish, Vec3 at, int ticks, boolean perfect, boolean first) {
+        return loaded() ? guard(() -> StarcatcherBridge.landed(angler, rod, fish, at, ticks, perfect, first), LandedCatch.NONE)
+                : LandedCatch.NONE;
     }
 
     /** Whether Starcatcher's own tooltip shows this fish's size and weight (its caught-fish info is on the item). */

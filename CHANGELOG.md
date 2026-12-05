@@ -4,6 +4,19 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1+1.21.1] - Unreleased
+### Added
+- Starcatcher's cloud bobber hangs in the air when cast out over a drop, and its fish of the sky and the void bite there.
+- With Starcatcher, an empty bucket goes on the hook in place of bait, and the fish landed with it comes home alive in the bucket.
+- Starcatcher's fishing hats and potions work on the rod: extra fish, golden catches, a hidden catch, the wait, the cast and how hard a fish is to reel in.
+- A catch on the rod can be golden by Starcatcher's own chances, its gold hook and golden bobber included.
+
+### Fixed
+- Starcatcher's trophies, secrets, messages in a bottle, shells and boots come to the hook as a snag and are written into its guide.
+- Fish caught on the rod score in Starcatcher's tournaments.
+- Starcatcher's gunpowder bait brings its creeper out of the water.
+- Starcatcher's hats and potions no longer list effects of its minigame, which the rod does not use.
+
 ## [1.1.0+1.21.1] - 2026-12-04
 ### Changed
 - Aquaculture 2 is no longer required: the mod is complete on its own and even better with Aquaculture 2.
