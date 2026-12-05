@@ -29,12 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lava fishing: with a lava-proof hook on the line the float rides lava as it rides water, and the fight is the same. Without one, a cast onto lava hisses and the line comes back. Nothing of the mod itself lives in lava: the fish come from mods that add lava fish.
 - Lava Fishing support: its obsidian, double obsidian, glowstone, quartz, soul sand and obsidian note hooks go on the rod and fish lava, each with its own stats and look. Its lava fish, junk and treasure come from lava and the Nether's lava, with weights of their own. Its two rods are retired: no recipe makes them, and one you have still works as before.
 - Tide 2's lavaproof hook goes on the rod and fishes lava: Tide's lava fish of that place come to it. Starcatcher's amethyst hook fishes lava too.
+- A hooked fish sometimes runs to the side: the rod is dragged over after it and the line cuts through the water. Sweep the mouse the other way and the rod comes round and turns the fish, tiring it; let it run and the fight goes on longer, the line near its limit.
+- A hooked fish takes fright when a player swims at it: it tears off with the bait and bolts. Standing still in the water, fishing from the bank or from a boat never scares it.
 
 ### Fixed
 - Aquaculture 2's nether star hook no longer claims to fish in lava: it never did.
 - Memory use kept growing while fishing: after landing fish or changing dimension with a line out, the old world stayed in memory.
 - Less stutter while reeling in: the bending rod no longer makes new objects for every vertex on every frame.
 - A possible crash ("Pose stack not empty") with mods that cancel drawing a fish.
+- The line sometimes left from beside the hand instead of the rod's tip, after the rod took a bait from the off hand or lost one to a fish.
 
 ## [1.0.1+1.21.1] - 2026-12-02
 ### Fixed

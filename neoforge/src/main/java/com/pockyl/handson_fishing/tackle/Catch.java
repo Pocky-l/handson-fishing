@@ -382,7 +382,7 @@ public final class Catch {
     }
 
     /** Where the catch is: the live fish, or the float when there is none to show. */
-    Vec3 catchAt() {
+    public Vec3 catchAt() {
         return fish != null ? fish.position() : tackle.position();
     }
 
@@ -434,6 +434,7 @@ public final class Catch {
         tackle.setTension(0.0F);
         tackle.setTilt(0.0F);
         tackle.setFlags((byte) 0);
+        tackle.setSide(0, 0.0F);
         // A spoon goes on where the fish left it: the retrieve goes on.
         tackle.to(tackle.spoon() ? TackleState.SPOON : TackleState.WAIT);
     }

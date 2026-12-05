@@ -31,6 +31,8 @@ public final class Hints {
     public static final String LANDED = "landed";
     public static final String TORN = "torn";
     public static final String THROWN = "thrown";
+    /** The first run across the line: the rod is laid over the other way to turn the fish. */
+    public static final String SIDE = "side";
     public static final String CAST_FAR = "cast_far";
     /** The first rod blank brought the Angler's Journal: where it went and what it is for. */
     public static final String JOURNAL = "journal";
