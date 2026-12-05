@@ -94,8 +94,10 @@ public final class StarcatcherTackle {
             Map.entry("leaf_bobber", new Bobber("starcatcher_leaf", 0xFFFFFF, part(Stat.STEALTH, 2, Stat.CAST, -2))),
             // Slime bounces off the water and springs back (its bounce back); it wobbles, hiding small nibbles.
             Map.entry("slimey_bobber", new Bobber("starcatcher_slime", 0xFFFFFF, part(Stat.CAST, 1, Stat.COMFORT, 1, Stat.SENSITIVITY, -1))),
-            // A cloud puff flies straight and far (its no gravity); fat and bright, the fish see it, a nibble hardly shows.
-            Map.entry("cloud_bobber", new Bobber("starcatcher_cloud", 0xFFFFFF, part(Stat.CAST, 3, Stat.SENSITIVITY, -1, Stat.STEALTH, -1))));
+            // A cloud puff flies far and, over a drop, hangs in the air (its no gravity): its fish of the sky and the void come
+            // to it there. Fat and bright, the fish see it, a nibble hardly shows.
+            Map.entry("cloud_bobber", new Bobber("starcatcher_cloud", 0xFFFFFF,
+                    new TackleTable.Part(points(Stat.CAST, 3, Stat.SENSITIVITY, -1, Stat.STEALTH, -1), List.of(TackleTable.AIR)))));
 
     /** Every bait of its waits as a worm (its lure time): a quicker bite; what each brings is its own bait bonus in its data. */
     private static final TackleTable.Part BAIT = part(Stat.BITE, 1);

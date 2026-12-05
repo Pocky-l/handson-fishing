@@ -19,6 +19,7 @@ import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.registry.FishingSounds;
@@ -38,7 +39,8 @@ import java.util.List;
  * fish-caught statistic and the fishing advancements as vanilla gives them (the trigger is fired with a stand-in hook, so
  * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
  * angler's journal and progress take the fish (and Tide's journal and Starcatcher's guide, with them); a trophy chimes. No fished event is sent: other
- * mods' fishing never sees ours.
+ * mods' fishing never sees ours. With Starcatcher a catch may be golden, go into the bucket on the hook alive, come with more of its
+ * kind (its hats) or come out of the water as a creature ({@link Starcatcher#landed}).
  */
 final class Landing {
     private Landing() {
@@ -65,7 +67,7 @@ final class Landing {
             HookKind hook = CatchRoll.hook(rod);
             if (hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch()) {
                 // Aquaculture's double hook: a second catch comes up with the first.
-                List<ItemStack> second = CatchRoll.roll(tackle);
+                List<ItemStack> second = CatchRoll.rollSecond(tackle);
                 if (!second.isEmpty()) {
                     second.forEach(Landing::aquacultureWeight);
                     caught.addAll(second);
@@ -75,19 +77,40 @@ final class Landing {
             }
             // Stacks Starcatcher counted as fish caught already: the statistic is not given twice.
             List<ItemStack> counted = new ArrayList<>();
+            // The first fish of a weighed fight at the top stars is Starcatcher's perfect catch.
+            boolean perfect = tackle.onLine.weighed && Catches.stars(first) >= Catches.MAX_STARS;
+            boolean bucketed = false;
             if (angler instanceof ServerPlayer player) {
                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger(player, rod, CatchRoll.probe(tackle), caught);
-                // Tide's journal and Starcatcher's guide count a catch on our rod as one on their own; the first fish of a weighed
-                // fight at the top stars is Starcatcher's perfect catch.
-                boolean perfect = tackle.onLine.weighed && Catches.stars(first) >= Catches.MAX_STARS;
-                for (ItemStack fish : caught) {
+                // Tide's journal and Starcatcher's guide count a catch on our rod as one on their own.
+                for (int i = 0; i < caught.size(); i++) {
+                    ItemStack fish = caught.get(i);
                     Tide.landed(player, fish);
-                    if (Starcatcher.landed(player, fish, tackle.onLine.fightTicks(), perfect && fish == first)) {
+                    LandedCatch landed = Starcatcher.landed(player, rod, fish, tackle.position(), tackle.onLine.fightTicks(),
+                            perfect && fish == first, fish == first);
+                    if (landed.counted()) {
                         counted.add(fish);
+                    }
+                    if (landed.gone()) {
+                        // It came out of the water as a creature: nothing to put away.
+                        caught.remove(i--);
+                    } else if (landed.instead() != null) {
+                        // Alive, in the bucket that was on the hook.
+                        caught.set(i, landed.instead());
+                        bucketed = true;
                     }
                 }
             }
+            if (first.is(ItemTags.FISHES)) {
+                // With Starcatcher's hats: more of the fish come up with it.
+                for (int more = Starcatcher.effects(angler, rod).extraFish(perfect); more > 0; more--) {
+                    caught.add(new ItemStack(first.getItem()));
+                }
+            }
             give(angler, caught, counted, random);
+            if (bucketed) {
+                useBucket(angler, rod);
+            }
             useBait(angler, rod, random);
         }
         int power = power(tackle);
@@ -142,7 +165,8 @@ final class Landing {
         }
         ItemStackHandler slots = RodTackle.slots(rod);
         ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
-        if (bait.isEmpty()) {
+        if (bait.isEmpty() || Starcatcher.liveBait(bait)) {
+            // No fish eats a bucket: it leaves the hook only with a fish in it.
             return;
         }
         if (bait.getItem().canBeDepleted()) {
@@ -158,6 +182,19 @@ final class Landing {
             bait.shrink(1);
         }
         slots.setStackInSlot(RodSlots.BAIT, bait);
+    }
+
+    /** The bucket on the hook went home with a fish in it: one less on the rod. */
+    private static void useBucket(Player angler, ItemStack rod) {
+        if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem)) {
+            return;
+        }
+        ItemStackHandler slots = RodTackle.slots(rod);
+        ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
+        if (Starcatcher.liveBait(bait)) {
+            bait.shrink(1);
+            slots.setStackInSlot(RodSlots.BAIT, bait);
+        }
     }
 
     /**

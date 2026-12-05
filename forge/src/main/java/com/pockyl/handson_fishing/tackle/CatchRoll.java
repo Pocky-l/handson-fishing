@@ -69,12 +69,20 @@ public final class CatchRoll {
 
     /** The catch for this cast now: never empty in water; empty with no angler. */
     public static List<ItemStack> roll(TackleEntity tackle) {
-        return roll(tackle, new Pools(tackle, kind -> true));
+        return roll(tackle, new Pools(tackle, kind -> true, true));
+    }
+
+    /**
+     * A second catch that comes up with the first (a double hook): as {@link #roll(TackleEntity)}, but for what another mod gives
+     * once and before any fish (Starcatcher's trophies and bottles): the first catch may be that one, not yet counted.
+     */
+    static List<ItemStack> rollSecond(TackleEntity tackle) {
+        return roll(tackle, new Pools(tackle, kind -> true, false));
     }
 
     /** Rolls for one bite: each call a new roll, Tide's and Starcatcher's fish read once for all of them. */
     public static Supplier<List<ItemStack>> roller(TackleEntity tackle) {
-        Pools pools = new Pools(tackle, kind -> true);
+        Pools pools = new Pools(tackle, kind -> true, true);
         return () -> roll(tackle, pools);
     }
 
@@ -86,6 +94,16 @@ public final class CatchRoll {
         Player angler = tackle.angler();
         if (angler == null || !(tackle.level() instanceof ServerLevel server)) {
             return List.of();
+        }
+        // With Starcatcher: what it gives before any fish (a trophy the angler earned, a secret of the place, a message in a bottle).
+        ItemStack special = pools.first.get();
+        if (!special.isEmpty()) {
+            return new ArrayList<>(List.of(special));
+        }
+        if (tackle.aloft()) {
+            // A cloud float in the air: only what lives in the air comes (Starcatcher's fish of the sky and the void).
+            ItemStack fish = pools.starcatcher.get().pick(tackle.randomSource());
+            return fish.isEmpty() ? List.of() : new ArrayList<>(List.of(fish));
         }
         ItemStack rod = tackle.rod();
         // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
@@ -128,8 +146,16 @@ public final class CatchRoll {
         /** Tide's lava fish, for a float on lava. */
         final Supplier<CatchPool> tideLava;
         final Supplier<CatchPool> starcatcher;
+        /** What Starcatcher gives before any fish this bite; nothing for the rolls that ask fish alone ({@code extras} false). */
+        final Supplier<ItemStack> first;
 
-        Pools(TackleEntity tackle, Predicate<Item> takes) {
+        Pools(TackleEntity tackle, Predicate<Item> takes, boolean extras) {
+            first = Suppliers.memoize(() -> {
+                Player angler = tackle.angler();
+                ItemStack rod = tackle.rod();
+                ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
+                return !extras || angler == null ? ItemStack.EMPTY : Starcatcher.first(tackle, angler, rod, bait);
+            });
             tide = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
                 ItemStack rod = tackle.rod();
@@ -172,7 +198,7 @@ public final class CatchRoll {
         Player angler = tackle.angler();
         Predicate<Item> hunts = kind -> new ItemStack(kind).is(PREDATORS) && comes(kind, angler);
         // Tide's and Starcatcher's predators for this spot are read once for all the tries.
-        Pools pools = new Pools(tackle, hunts);
+        Pools pools = new Pools(tackle, hunts, false);
         for (int i = 0; i < PREDATOR_TRIES; i++) {
             List<ItemStack> loot = roll(tackle, pools);
             if (loot.isEmpty()) {
@@ -269,6 +295,10 @@ public final class CatchRoll {
         top = bottom + Spot.top(spot) * Math.max(0.0D, top - bottom);
         double lean = 1.0D + 0.6D * stats.get(Stat.TROPHY) + AnglerProgress.levelLean(level) + Spot.lean(spot);
         double roll = 1.0D - Math.pow(1.0D - random.nextDouble(), lean);
+        // With Starcatcher's hat of bigger fish: weighed again that many times, the heaviest kept.
+        for (int more = Starcatcher.effects(angler, ItemStack.EMPTY).weighings(); more > 0; more--) {
+            roll = Math.max(roll, 1.0D - Math.pow(1.0D - random.nextDouble(), lean));
+        }
         int trophy = stats.get(Stat.TROPHY);
         // A giant now and then from the giants' level; after a long run without one, the next the rod holds is one.
         boolean pity = angler != null && level >= AnglerProgress.GIANT_LEVEL && AnglerProgress.of(angler).sinceGiant() >= AnglerProgress.GIANT_PITY;
