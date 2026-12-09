@@ -45,7 +45,7 @@ public final class RodTips {
         }
         Vector3f view = toView.transformPosition(tip, new Vector3f());
         if (context.firstPerson()) {
-            Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(view, 1.0F));
+            Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(Hanging.handToView(view), 1.0F));
             if (clip.w > 1.0e-4F) {
                 TIPS.put(holder.getId(), new Tip(System.nanoTime(), true, clip.x / clip.w, clip.y / clip.w, view.length(), Vec3.ZERO));
             }

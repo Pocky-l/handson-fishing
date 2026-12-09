@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.client.rod;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
@@ -337,6 +338,14 @@ final class Hanging {
     /** Whether a shader pack (Oculus, Iris) draws the world now. */
     static boolean shaderPack() {
         return ShadowPass.packInUse();
+    }
+
+    /**
+     * Brings a point of the first-person hand's pose into the camera's own space, for the projection. The game draws the hand
+     * with the camera's turn undone in the pose and put back by the model-view matrix; a shader pack's hand pass does neither.
+     */
+    static Vector3f handToView(Vector3f inPose) {
+        return shaderPack() ? inPose : RenderSystem.getModelViewMatrix().transformPosition(inPose, new Vector3f());
     }
 
     /**

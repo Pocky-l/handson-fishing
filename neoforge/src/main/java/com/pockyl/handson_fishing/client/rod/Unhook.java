@@ -224,7 +224,7 @@ public final class Unhook {
         }
         Vector3f fist = pose.last().pose().transformPosition(new Vector3f(grip));
         pose.popPose();
-        Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(fist, 1.0F));
+        Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(Hanging.handToView(fist), 1.0F));
         if (clip.w > 1.0E-4F) {
             gripX = clip.x / clip.w;
             gripY = clip.y / clip.w;
