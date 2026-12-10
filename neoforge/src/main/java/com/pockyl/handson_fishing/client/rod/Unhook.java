@@ -249,44 +249,6 @@ public final class Unhook {
         return rest;
     }
 
-    /** Oculus' (Iris') hand passes, by reflection: absent without it, and then never a translucent pass. */
-    private static final class ShaderHands {
-        @Nullable
-        private static final Object RENDERER;
-        @Nullable
-        private static final java.lang.reflect.Method ACTIVE;
-        @Nullable
-        private static final java.lang.reflect.Method SOLID;
-
-        static {
-            Object renderer = null;
-            java.lang.reflect.Method active = null;
-            java.lang.reflect.Method solid = null;
-            try {
-                Class<?> type = Class.forName("net.irisshaders.iris.pathways.HandRenderer");
-                renderer = type.getField("INSTANCE").get(null);
-                active = type.getMethod("isActive");
-                solid = type.getMethod("isRenderingSolid");
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-                renderer = null;
-            }
-            RENDERER = renderer;
-            ACTIVE = active;
-            SOLID = solid;
-        }
-
-        static boolean translucentPass() {
-            if (RENDERER == null || ACTIVE == null || SOLID == null) {
-                return false;
-            }
-            try {
-                return (Boolean) ACTIVE.invoke(RENDERER) && !(Boolean) SOLID.invoke(RENDERER);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                return false;
-            }
-        }
-    }
-
     private static float easeOut(float t) {
         float inverse = 1.0F - t;
         return 1.0F - inverse * inverse * inverse;
