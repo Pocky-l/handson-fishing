@@ -21,9 +21,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.VillagerTrade;
@@ -47,6 +50,8 @@ import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /** The rod built by hand, as a server can check it: its recipes, the materials installed on it, casting, and the retired rods. */
@@ -56,7 +61,7 @@ final class StickTests {
 
     /**
      * Only the stick is crafted: our rod and reel have recipes, vanilla's rod shape makes our blank, the retired rods none, and carrot (and warped fungus) on a stick
-     * takes our rod as well as vanilla's.
+     * is made of what our blank is made of (never of a rod, which would lose its parts) as well as of vanilla's rod.
      */
     static void recipes(GameTestHelper helper) {
         RecipeManager recipes = Anglers.recipes(helper);
@@ -80,7 +85,13 @@ final class StickTests {
         for (String bait : new String[] {"carrot", "warped_fungus"}) {
             Optional<? extends Recipe<?>> ours = Anglers.recipe(helper, id("handson_fishing", bait + "_on_a_stick"));
             check(helper, ours.isPresent() && Anglers.ingredients(ours.get()).stream()
-                    .anyMatch(ingredient -> ingredient.test(new ItemStack(FishingItems.ROD.get()))), bait + " on a stick takes our rod");
+                    .noneMatch(ingredient -> ingredient.test(new ItemStack(FishingItems.ROD.get()))), bait + " on a stick eats our rod and its parts");
+            Item baitItem = bait.equals("carrot") ? Items.CARROT : Items.WARPED_FUNGUS;
+            Item onAStick = bait.equals("carrot") ? Items.CARROT_ON_A_STICK : Items.WARPED_FUNGUS_ON_A_STICK;
+            CraftingInput sticks = grid(new ItemStack(Items.STICK), new ItemStack(Items.STICK), new ItemStack(Items.STICK),
+                    new ItemStack(Items.STRING), new ItemStack(baitItem));
+            check(helper, recipe(helper, sticks).map(found -> found.assemble(sticks).is(onAStick)).orElse(false),
+                    bait + " on a stick is not made of the blank's sticks, string and the bait");
             Optional<? extends Recipe<?>> vanilla = Anglers.recipe(helper, id("minecraft", bait + "_on_a_stick"));
             check(helper, vanilla.isPresent() && Anglers.ingredients(vanilla.get()).stream()
                     .anyMatch(ingredient -> ingredient.test(new ItemStack(Items.FISHING_ROD))), bait + " on a stick still takes vanilla's rod");
@@ -124,6 +135,71 @@ final class StickTests {
         check(helper, !BlankMaterials.install(rod, lesser) && lesser.getCount() == 3 && RodData.material(rod) == best,
                 "a lesser material never replaces a better one");
         helper.succeed();
+    }
+
+    /**
+     * A stronger blank at a crafting table, by the rules of the hands: the rod and three of a material, the rod's parts and
+     * enchantments kept and its wear gone; never the same or a lesser material, nothing else in the grid. Shapeless recipes
+     * that fit the inventory's grid, so the recipe viewers show them; neptunium only with Aquaculture.
+     */
+    static void craftBlank(GameTestHelper helper) {
+        ItemStack rod = new ItemStack(FishingItems.ROD.get());
+        RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
+        RodTackle.slots(rod).setStackInSlot(RodTackle.LINE, new ItemStack(FishingItems.SILK_LINE.get()));
+        rod.enchant(Anglers.enchantment(helper, Enchantments.LUCK_OF_THE_SEA), 1);
+        rod.setDamageValue(20);
+        ItemStack iron = crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
+        check(helper, RodData.material(iron) == RodMaterial.IRON && iron.getDamageValue() == 0 && iron.getCount() == 1,
+                "three iron ingots make an unworn iron blank: " + iron.getComponents());
+        check(helper, !RodData.reel(iron).isEmpty() && RodData.hasLine(iron)
+                && iron.getEnchantmentLevel(Anglers.enchantment(helper, Enchantments.LUCK_OF_THE_SEA)) == 1,
+                "the reel, the line and the enchantment stay");
+        check(helper, RodData.material(rod) == RodMaterial.WOODEN, "the rod in the grid is not changed");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT).isEmpty(), "two ingots are too few");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT, Items.STICK).isEmpty(),
+                "nothing else may lie in the grid");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND).isEmpty(), "one material at a time");
+        check(helper, crafted(helper, iron, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT).isEmpty(), "not the same material");
+        check(helper, RodData.material(crafted(helper, iron, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_INGOT)) == RodMaterial.GOLD,
+                "iron to gold, sideways");
+        ItemStack diamond = crafted(helper, iron, Items.DIAMOND, Items.DIAMOND, Items.DIAMOND);
+        check(helper, RodData.material(diamond) == RodMaterial.DIAMOND, "iron to diamond");
+        check(helper, crafted(helper, diamond, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_INGOT).isEmpty(), "never a lesser material");
+        CraftingInput two = grid(rod.copy(), rod.copy(), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(Items.IRON_INGOT));
+        check(helper, recipe(helper, two).isEmpty(), "two rods at once make nothing");
+        for (String material : new String[] {"iron", "gold", "diamond", "neptunium"}) {
+            Optional<? extends Recipe<?>> blank = Anglers.recipe(helper, id("handson_fishing", material + "_blank"));
+            boolean wanted = !material.equals("neptunium") || Aquaculture.loaded();
+            check(helper, blank.isPresent() == wanted, material + " blank recipe " + (wanted ? "missing" : "without Aquaculture"));
+            check(helper, blank.isEmpty() || blank.get() instanceof ShapelessRecipe shapeless && !shapeless.isSpecial()
+                    && !shapeless.placementInfo().isImpossibleToPlace() && shapeless.placementInfo().ingredients().size() <= 4,
+                    material + " blank recipe is not shown as a shapeless one");
+        }
+        helper.succeed();
+    }
+
+    /** What a crafting grid holding the rod and these items makes; empty when no recipe takes them. */
+    private static ItemStack crafted(GameTestHelper helper, ItemStack rod, Item... items) {
+        ItemStack[] stacks = new ItemStack[items.length + 1];
+        stacks[0] = rod;
+        for (int i = 0; i < items.length; i++) {
+            stacks[i + 1] = new ItemStack(items[i]);
+        }
+        CraftingInput grid = grid(stacks);
+        return recipe(helper, grid).map(found -> found.assemble(grid)).orElse(ItemStack.EMPTY);
+    }
+
+    private static Optional<CraftingRecipe> recipe(GameTestHelper helper, CraftingInput grid) {
+        return Anglers.recipes(helper).getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).map(holder -> holder.value());
+    }
+
+    private static CraftingInput grid(ItemStack... stacks) {
+        List<ItemStack> items = new ArrayList<>();
+        for (int slot = 0; slot < 9; slot++) {
+            items.add(slot < stacks.length ? stacks[slot] : ItemStack.EMPTY);
+        }
+        return CraftingInput.of(3, 3, items);
     }
 
     /**
