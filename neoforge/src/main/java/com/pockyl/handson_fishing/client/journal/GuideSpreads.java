@@ -35,7 +35,7 @@ final class GuideSpreads {
     /** Text of a step, and of the drawings' few words. */
     private static final float STEP_TEXT = 0.5F;
 
-    /** The chapters in the order a new angler needs them; {@code drawn} false: not written yet, its tile faint on the contents. */
+    /** The chapters in the order a new angler needs them; {@code drawn} false: not written yet, left out of the contents. */
     enum Chapter {
         FIRST_ROD("first_rod", () -> new ItemStack(Items.CRAFTING_TABLE), true, progress -> progress.did(FirstSteps.CAST)),
         BUILD("build", GuideSpreads::rigged, true, progress -> progress.did(FirstSteps.CAST)),
@@ -207,9 +207,9 @@ final class GuideSpreads {
         // Below the ribbon: the first step's text would run under it.
         float y = 16.0F;
         float x = canvas.left() + 13.0F;
-        // 1: Shift + right click with the blank in hand.
+        // 1: sneak + right click with the blank in hand.
         canvas.item(new ItemStack(FishingItems.ROD.get()), x, y, 10.0F);
-        y = step(canvas, 1, y, 12.0F, Component.translatable(JOURNAL + "build.open"));
+        y = step(canvas, 1, y, 12.0F, Component.translatable(JOURNAL + "build.open", HandsOnFishing.sneakKey()));
         // 2: a part dragged onto its faint place.
         canvas.item(new ItemStack(FishingItems.WOODEN_REEL.get()), x, y + 3.0F, 8.0F);
         Ink.arrow(canvas, x + 7.0F, y + 2.0F, x + 9.0F, y - 2.0F, x + 12.0F, y + 1.0F, Ink.WATER);

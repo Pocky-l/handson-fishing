@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "handson_fishing:rod",
+    "#c:rods/wooden",
+    "#c:rods/wooden",
+    "#c:rods/wooden",
     "#c:strings",
     "minecraft:carrot"
   ],

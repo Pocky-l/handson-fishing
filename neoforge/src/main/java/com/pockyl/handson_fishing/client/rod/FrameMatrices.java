@@ -9,6 +9,8 @@ import org.joml.Matrix4f;
 public final class FrameMatrices {
     private static final Matrix4f LEVEL = new Matrix4f();
     private static final Matrix4f HAND = new Matrix4f();
+    /** Whether the world and the hands are being drawn for the camera; a screen (the inventory's paper doll) draws after. */
+    private static boolean levelPass;
 
     private FrameMatrices() {
     }
@@ -19,6 +21,15 @@ public final class FrameMatrices {
 
     public static void hand(Matrix4f projection) {
         HAND.set(projection);
+    }
+
+    public static void levelPass(boolean drawing) {
+        levelPass = drawing;
+    }
+
+    /** Whether what is drawn now is the camera's world or hands, not a screen's picture of an entity. */
+    static boolean levelPass() {
+        return levelPass;
     }
 
     /** The world's projection of this frame. */

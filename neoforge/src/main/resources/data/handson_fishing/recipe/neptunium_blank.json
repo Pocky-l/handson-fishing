@@ -1,0 +1,9 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "handson_fishing:neptunium"
+    }
+  ],
+  "type": "handson_fishing:blank",
+  "material": "neptunium"
+}

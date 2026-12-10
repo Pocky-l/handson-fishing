@@ -29,7 +29,9 @@ import com.pockyl.handson_fishing.life.Attention;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -66,6 +68,8 @@ public final class LiveFish {
     private static final double HIDDEN_DEEP = 1.0D;
     /** Degrees a fish turns a tick at most: it curves, never snaps round. */
     private static final float TURN = 14.0F;
+    /** Whether each kind's entity is a fish that can be led to the hook, found once per type (making one is not free). */
+    private static final Map<EntityType<?>, Boolean> LEADABLE = new ConcurrentHashMap<>();
 
     private final AbstractFish fish;
     private final ItemStack item;
@@ -113,6 +117,20 @@ public final class LiveFish {
     public static Optional<EntityType<?>> typeOf(Item item) {
         Optional<EntityType<?>> own = BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(item));
         return own.isPresent() ? own : Starcatcher.standIn(item);
+    }
+
+    /**
+     * Whether a fish of {@code item}'s kind can swim to the hook where the angler sees it: its entity is a fish this mod leads.
+     * Other mods' fish that are creatures of their own rather than fish, and kinds with no entity, bite unseen.
+     */
+    public static boolean swims(ServerLevel level, Item item) {
+        return typeOf(item).map(type -> LEADABLE.computeIfAbsent(type, kind -> {
+            Entity made = kind.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+            if (made != null) {
+                made.discard();
+            }
+            return made instanceof AbstractFish;
+        })).orElse(false);
     }
 
     /**
@@ -164,7 +182,7 @@ public final class LiveFish {
     @Nullable
     public static LiveFish arrive(ServerLevel level, Vec3 hook, Vec3 angler, Item catchItem, RandomSource random) {
         Optional<EntityType<?>> type = typeOf(catchItem);
-        if (type.isEmpty()) {
+        if (type.isEmpty() || !swims(level, catchItem)) {
             return null;
         }
         float away = (float) Mth.atan2(hook.z - angler.z, hook.x - angler.x);
@@ -193,7 +211,7 @@ public final class LiveFish {
     @Nullable
     public static LiveFish below(ServerLevel level, Vec3 spoon, Vec3 angler, Item catchItem, RandomSource random) {
         Optional<EntityType<?>> type = typeOf(catchItem);
-        if (type.isEmpty()) {
+        if (type.isEmpty() || !swims(level, catchItem)) {
             return null;
         }
         float away = (float) Mth.atan2(spoon.z - angler.z, spoon.x - angler.x);

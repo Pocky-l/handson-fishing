@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "handson_fishing:rod"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_rod"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "handson_fishing:iron_blank",
+      "handson_fishing:gold_blank",
+      "handson_fishing:diamond_blank",
+      "handson_fishing:neptunium_blank"
+    ]
+  }
+}

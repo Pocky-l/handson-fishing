@@ -3,15 +3,20 @@ package com.pockyl.handson_fishing.client;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.station.RodBehavior;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.stats.StatTip;
+import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.rod.SpoonItem;
@@ -42,8 +47,14 @@ public final class TackleTooltips {
         if (stack.getItem() instanceof RodItem) {
             if (!RodData.hasLine(stack)) {
                 // The one thing to know about a blank, right under its name; gone once a line is on.
-                lines.add(Math.min(1, lines.size()), Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".rod.fit")
+                lines.add(Math.min(1, lines.size()), Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".rod.fit",
+                        HandsOnFishing.sneakKey())
                         .withStyle(ChatFormatting.YELLOW));
+            }
+            // What makes the blank stronger (players looked for it in EMI); the recipe viewers show how much.
+            Component upgrade = upgrade(RodData.material(stack));
+            if (upgrade != null) {
+                lines.add(Math.min(RodData.hasLine(stack) ? 1 : 2, lines.size()), upgrade);
             }
             TackleStats stats = TackleStats.of(stack);
             lines.add(Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".holds." + stats.holdsUpTo()).withStyle(ChatFormatting.GRAY));
@@ -54,6 +65,33 @@ public final class TackleTooltips {
         if (stack.getItem() instanceof SpoonItem) {
             features(List.of(TackleTable.NEEDS_REEL), lines);
         }
+    }
+
+    /**
+     * "Stronger with iron, gold or diamonds": every material this blank takes, by the rules of the hands (neptunium only while
+     * Aquaculture's neptunium is on); null when none is left.
+     */
+    @Nullable
+    private static Component upgrade(RodMaterial current) {
+        String prefix = "tooltip." + HandsOnFishing.MOD_ID + ".rod.";
+        List<Component> names = new ArrayList<>();
+        for (RodMaterial material : RodMaterial.values()) {
+            if (BlankMaterials.takes(current, material) && (material != RodMaterial.NEPTUNIUM || Aquaculture.neptuniumEnabled())) {
+                names.add(Component.translatable(prefix + "material." + material.modelName()));
+            }
+        }
+        if (names.isEmpty()) {
+            return null;
+        }
+        Component list = names.get(names.size() - 1);
+        if (names.size() > 1) {
+            MutableComponent head = names.get(0).copy();
+            for (int i = 1; i < names.size() - 1; i++) {
+                head.append(", ").append(names.get(i));
+            }
+            list = Component.translatable(prefix + "or", head, list);
+        }
+        return Component.translatable(prefix + "upgrade", list).withStyle(ChatFormatting.GRAY);
     }
 
     /** The icons, right under the name. */
