@@ -11,11 +11,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootParams;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
+import com.pockyl.handson_fishing.compat.NetherDepths;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.rod.TackleStats;
 import com.pockyl.handson_fishing.rod.TackleTable;
@@ -28,7 +30,7 @@ import java.util.function.Supplier;
  * Fishing in lava ({@code lava-fishing.md}): only with a lava-proof hook on the line's end ({@link TackleTable#LAVA}); the float
  * rides lava as it rides water ({@link WaterSurface}), and what comes is the lava's: Aquaculture's lava table as its own lava hook
  * reads it (which Lava Fishing fills with its fish, junk and treasure), else a fish of the mods that have lava fish for the spot
- * (Tide's, Starcatcher's, each an equal share) or junk and treasure of our tables. Nothing of ours lives in lava: without such a
+ * (Tide's, Starcatcher's, Nether Depths Upgrade's in the Nether, each an equal share) or junk and treasure of our tables. Nothing of ours lives in lava: without such a
  * mod lava gives no fish.
  */
 public final class LavaRoll {
@@ -112,6 +114,9 @@ public final class LavaRoll {
         CatchPool starcatchers = starcatcher.get();
         if (!starcatchers.isEmpty()) {
             sources.add(() -> one(starcatchers.pick(random)));
+        }
+        if (NetherDepths.loaded() && server.dimension() == Level.NETHER) {
+            sources.add(() -> NetherDepths.fish(server, params));
         }
         List<ItemStack> fish = sources.isEmpty() ? List.of() : sources.get(random.nextInt(sources.size())).get();
         return fish.isEmpty() ? junkOrTreasure(server, params, luck, random) : fish;

@@ -31,6 +31,64 @@ final class RodTests {
     }
 
     /**
+     * The library reads every scene, with what it says of the angler's model: a scene it refuses opens no station, and only a
+     * client would say so. Read as the library reads it there: templates and repeats first, then its codec.
+     */
+    public static void everySceneIsRead(GameTestHelper helper) {
+        for (String name : new String[] {"rod", "journal"}) {
+            String path = "/assets/handson_fishing/diegesis/scenes/" + name + ".json";
+            try (java.io.InputStream in = RodTests.class.getResourceAsStream(path)) {
+                helper.assertTrue(in != null, "scene " + path + " is there");
+                com.google.gson.JsonElement root = com.google.gson.JsonParser.parseReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                com.mojang.serialization.DataResult<com.pockyl.diegesis.api.scene.SceneDefinition> read =
+                        com.pockyl.diegesis.impl.scene.NodeTemplates.expand(root, RodTests::template).flatMap(expanded ->
+                                com.pockyl.diegesis.api.scene.SceneDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, expanded));
+                // The error alone: a scene that is half read comes with all of itself after it.
+                String error = read.error().map(partial -> partial.message()).orElse("");
+                helper.assertTrue(read.error().isEmpty(), "the scene " + name + " is read: " + error.substring(0, Math.min(400, error.length())));
+            } catch (java.io.IOException exception) {
+                helper.fail("scene " + path + " could not be read: " + exception);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Punchy! leaves both hands to the game while the rod is held: the rod's own first-person motion, the free hand on the reel and
+     * the hand that unhooks a fish are drawn there. Its rule file has to be read and to name the rod, which a renamed item would lose.
+     */
+    public static void punchyLeavesTheRodToTheGame(GameTestHelper helper) {
+        String path = "/assets/handson_fishing/punchy_rules/rod.json";
+        try (java.io.InputStream in = RodTests.class.getResourceAsStream(path)) {
+            helper.assertTrue(in != null, "Punchy's rule " + path + " is there");
+            com.google.gson.JsonObject rule = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            boolean rod = false;
+            for (com.google.gson.JsonElement item : rule.getAsJsonObject("leave_both_hands_to_minecraft").getAsJsonArray("items")) {
+                ResourceLocation id = ResourceLocation.tryParse(item.getAsString());
+                helper.assertTrue(id != null && BuiltInRegistries.ITEM.containsKey(id), "Punchy's rule names an item that exists: " + item);
+                rod |= BuiltInRegistries.ITEM.get(id) == com.pockyl.handson_fishing.registry.FishingItems.ROD.get();
+            }
+            helper.assertTrue(rod, "Punchy's rule names the rod");
+        } catch (java.io.IOException | RuntimeException exception) {
+            helper.fail("Punchy's rule " + path + " could not be read: " + exception);
+        }
+        helper.succeed();
+    }
+
+    /** A node template of this mod or of the library, off the classpath; null for none. */
+    private static com.google.gson.JsonObject template(net.minecraft.resources.ResourceLocation id) {
+        String path = "/assets/" + id.getNamespace() + "/" + com.pockyl.diegesis.impl.scene.NodeTemplates.DIR + "/" + id.getPath() + ".json";
+        try (java.io.InputStream in = RodTests.class.getResourceAsStream(path)) {
+            return in == null ? null : com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException exception) {
+            return null;
+        }
+    }
+
+    /**
      * The parts are what Aquaculture's own handler holds (the slots its tackle box fills), they come along on a copy of the stack
      * (as a client receives it), and they follow every change of the tackle.
      */

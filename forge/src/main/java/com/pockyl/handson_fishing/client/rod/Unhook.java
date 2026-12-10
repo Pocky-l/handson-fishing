@@ -88,8 +88,8 @@ public final class Unhook {
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */
     static void fishAt(Matrix4f toView, Vec3 local) {
-        if (Hanging.shadowPass()) {
-            // Seen from the sun there: not where the fish is on the screen.
+        if (Hanging.shadowPass() || !RodTips.cameraPass()) {
+            // Seen from the sun there, or by another mod's camera: not where the fish is on the screen.
             return;
         }
         Vector4f clip = RenderSystem.getProjectionMatrix().transform(toView.transform(new Vector4f((float) local.x, (float) local.y,
@@ -115,7 +115,7 @@ public final class Unhook {
         if (System.nanoTime() - gripSeen > FRESH_NANOS) {
             return null;
         }
-        Vector3f view = onSightLine(gripX, gripY, (float) distance);
+        Vector3f view = RodTips.sightLine(gripX, gripY, (float) distance);
         if (view == null) {
             return null;
         }
@@ -177,7 +177,7 @@ public final class Unhook {
         // The fish on the screen, at the fist's depth: where the fist has to go.
         Vector3f fish = null;
         if (System.nanoTime() - fishSeen < FRESH_NANOS) {
-            Vector3f seen = onSightLine(fishX, fishY, depth);
+            Vector3f seen = RodTips.sightLine(fishX, fishY, depth);
             if (seen != null) {
                 fish = toLocal.transformPosition(seen);
             }
@@ -243,25 +243,6 @@ public final class Unhook {
         rest.rotate(Axis.YP.rotationDegrees(side * -135.0F));
         rest.translate(side * 5.6F, 0.0F, 0.0F);
         return rest;
-    }
-
-    /**
-     * The point {@code distance} from the eye that the current projection shows at this point of the screen (view space). Taken
-     * at the middle depth, not the far plane: a shader pack draws the hands with their depth squeezed, and there the far plane's
-     * depth lies past infinity, behind the eye.
-     */
-    @Nullable
-    private static Vector3f onSightLine(float screenX, float screenY, float distance) {
-        Matrix4f unproject = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
-        Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.0F, 1.0F));
-        if (Math.abs(seen.w) < 1.0E-8F) {
-            return null;
-        }
-        Vector3f ray = new Vector3f(seen.x / seen.w, seen.y / seen.w, seen.z / seen.w);
-        if (ray.lengthSquared() < 1.0E-8F) {
-            return null;
-        }
-        return ray.normalize().mul(distance);
     }
 
     /** Oculus' (Iris') hand passes, by reflection: absent without it, and then never a translucent pass. */

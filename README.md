@@ -16,7 +16,7 @@
 <hr>
 
 <h2 align="center">A rod of your own</h2>
-<p align="center"><em>Hold a rod blank and press Shift + right click: the rod comes out of your hand, and you fit a reel, a line, a float, a hook and bait onto it.<br>There are blanks of wood, iron, gold and diamond, five reels, three lines and six floats, and the line and the float take any dye. The strip on the right shows what each part changes in how the rod fishes.</em></p>
+<p align="center"><em>Hold a rod blank and press sneak (Shift) + right click: the rod comes out of your hand, and you fit a reel, a line, a float, a hook and bait onto it.<br>There are blanks of wood, iron, gold and diamond: three ingots or diamonds make a blank stronger, at a crafting table or in your hands, and its parts stay on. There are five reels, three lines and six floats, and the line and the float take any dye. The strip on the right shows what each part changes in how the rod fishes.</em></p>
 <p align="center"><img src="docs/showcase/rods.gif" width="834" alt="Nine rods built from different blanks, reels, lines and floats, one after another"></p>
 
 <h2 align="center">Fish that live in the water</h2>
@@ -38,4 +38,4 @@
 
 <p align="center"><sub>Made by <strong>Pocky</strong>. Built on <a href="https://www.curseforge.com/minecraft/mc-mods/diegesis">Diegesis</a>. Thanks to the authors of the mods it works with: <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture">Aquaculture 2</a> by Shadow and Girafi, <a href="https://www.curseforge.com/minecraft/mc-mods/tide">Tide 2</a> by Lightning64, <a href="https://www.curseforge.com/minecraft/mc-mods/starcatcher">Starcatcher</a> by wdiscute and <a href="https://www.curseforge.com/minecraft/mc-mods/lavafishing">Lava Fishing</a> by dsx137. Source on <a href="https://github.com/Pocky-l/handson-fishing">GitHub</a> (MIT).</sub></p>
 
-<p align="center"><a href="https://ko-fi.com/pockyi"><img src="https://raw.githubusercontent.com/Pocky-l/handson-delight/main/docs/showcase/coffee.png" width="834" alt="Enjoying my mods? Buy me a coffee on Ko-fi"></a></p>
+<p align="center"><a href="https://donatello.to/pocky"><img src="https://media.forgecdn.net/attachments/description/1790227/description_71afecbf-62f0-4010-825a-0c05244877cd.png" width="834" alt="Enjoying my mods? Buy me a coffee. Any Visa or Mastercard, no sign-up needed"></a></p>

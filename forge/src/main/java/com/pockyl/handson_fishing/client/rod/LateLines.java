@@ -47,6 +47,7 @@ public final class LateLines {
     @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            RodTips.levelPass(event.getPoseStack(), event.getCamera());
             if (count > 0) {
                 // Recorded last frame and never drawn: this setup has no late stage.
                 stageCame = false;

@@ -1,22 +1,30 @@
 package com.pockyl.handson_fishing.gametest;
 
+import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -29,6 +37,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
+import com.pockyl.handson_fishing.rod.BlankRecipe;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodParts;
 import com.pockyl.handson_fishing.rod.RodTackle;
@@ -38,6 +47,7 @@ import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The rod built by hand, as a server can check it: its recipes, the materials installed on it, casting, and the retired rods. */
@@ -47,7 +57,7 @@ final class StickTests {
 
     /**
      * Only the stick is crafted: our rod and reel have recipes, vanilla's rod shape makes our blank, the retired rods none, and carrot (and warped fungus) on a stick
-     * takes our rod as well as vanilla's.
+     * is made of what our blank is made of (never of a rod, which would lose its parts) as well as of vanilla's rod.
      */
     static void recipes(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getRecipeManager();
@@ -71,7 +81,13 @@ final class StickTests {
         for (String bait : new String[] {"carrot", "warped_fungus"}) {
             Optional<? extends Recipe<?>> ours = recipes.byKey(id("handson_fishing", bait + "_on_a_stick"));
             check(helper, ours.isPresent() && ours.get().getIngredients().stream()
-                    .anyMatch(ingredient -> ingredient.test(new ItemStack(FishingItems.ROD.get()))), bait + " on a stick takes our rod");
+                    .noneMatch(ingredient -> ingredient.test(new ItemStack(FishingItems.ROD.get()))), bait + " on a stick eats our rod and its parts");
+            Item baitItem = BuiltInRegistries.ITEM.get(id("minecraft", bait));
+            CraftingContainer sticks = grid(new ItemStack(Items.STICK), new ItemStack(Items.STICK), new ItemStack(Items.STICK),
+                    new ItemStack(Items.STRING), new ItemStack(baitItem));
+            check(helper, recipe(helper, sticks).map(found -> found.getResultItem(helper.getLevel().registryAccess())
+                    .is(BuiltInRegistries.ITEM.get(id("minecraft", bait + "_on_a_stick")))).orElse(false),
+                    bait + " on a stick is not made of the blank's sticks, string and the bait");
             Optional<? extends Recipe<?>> vanilla = recipes.byKey(id("minecraft", bait + "_on_a_stick"));
             check(helper, vanilla.isPresent() && vanilla.get().getIngredients().stream()
                     .anyMatch(ingredient -> ingredient.test(new ItemStack(Items.FISHING_ROD))), bait + " on a stick still takes vanilla's rod");
@@ -112,6 +128,111 @@ final class StickTests {
         check(helper, !BlankMaterials.install(rod, lesser) && lesser.getCount() == 3 && RodData.material(rod) == best,
                 "a lesser material never replaces a better one");
         helper.succeed();
+    }
+
+    /**
+     * A stronger blank at a crafting table, by the rules of the hands: the rod and three of a material, the rod's parts and
+     * enchantments kept and its wear gone; never the same or a lesser material, nothing else in the grid. Shapeless recipes
+     * that fit the inventory's grid, so the recipe viewers show them; neptunium only with Aquaculture.
+     */
+    static void craftBlank(GameTestHelper helper) {
+        ItemStack rod = new ItemStack(FishingItems.ROD.get());
+        RodData.setReel(rod, new ItemStack(FishingItems.WOODEN_REEL.get()));
+        RodTackle.slots(rod).setStackInSlot(RodTackle.LINE, new ItemStack(FishingItems.SILK_LINE.get()));
+        rod.enchant(Enchantments.FISHING_LUCK, 1);
+        rod.setDamageValue(20);
+        ItemStack iron = crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
+        check(helper, RodData.material(iron) == RodMaterial.IRON && iron.getDamageValue() == 0 && iron.getCount() == 1,
+                "three iron ingots make an unworn iron blank: " + iron.getTag());
+        check(helper, !RodData.reel(iron).isEmpty() && RodData.hasLine(iron) && iron.getEnchantmentLevel(Enchantments.FISHING_LUCK) == 1,
+                "the reel, the line and the enchantment stay");
+        check(helper, RodData.material(rod) == RodMaterial.WOODEN, "the rod in the grid is not changed");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT).isEmpty(), "two ingots are too few");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT, Items.STICK).isEmpty(),
+                "nothing else may lie in the grid");
+        check(helper, crafted(helper, rod, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND).isEmpty(), "one material at a time");
+        check(helper, crafted(helper, iron, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT).isEmpty(), "not the same material");
+        check(helper, RodData.material(crafted(helper, iron, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_INGOT)) == RodMaterial.GOLD,
+                "iron to gold, sideways");
+        ItemStack diamond = crafted(helper, iron, Items.DIAMOND, Items.DIAMOND, Items.DIAMOND);
+        check(helper, RodData.material(diamond) == RodMaterial.DIAMOND, "iron to diamond");
+        check(helper, crafted(helper, diamond, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_INGOT).isEmpty(), "never a lesser material");
+        CraftingContainer two = grid(rod.copy(), rod.copy(), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(Items.IRON_INGOT));
+        check(helper, recipe(helper, two).isEmpty(), "two rods at once make nothing");
+        RecipeManager recipes = helper.getLevel().getRecipeManager();
+        for (String material : new String[] {"iron", "gold", "diamond", "neptunium"}) {
+            Optional<? extends Recipe<?>> blank = recipes.byKey(id("handson_fishing", material + "_blank"));
+            boolean wanted = !material.equals("neptunium") || Aquaculture.loaded();
+            check(helper, blank.isPresent() == wanted, material + " blank recipe " + (wanted ? "missing" : "without Aquaculture"));
+            check(helper, blank.isEmpty() || blank.get() instanceof ShapelessRecipe shapeless && !shapeless.isSpecial()
+                    && shapeless.canCraftInDimensions(2, 2), material + " blank recipe is not shown as a shapeless one");
+            blank.ifPresent(recipe -> check(helper, sentWhole((BlankRecipe) recipe), material + " blank recipe loses its items on the way to a client"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Whether a blank recipe reaches a client with every ingredient's items, as written by the server: a client joining a server
+     * gets the recipes before the tags, so they must not be rebuilt from a tag there.
+     */
+    private static boolean sentWhole(BlankRecipe recipe) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        BlankRecipe.Serializer serializer = (BlankRecipe.Serializer) recipe.getSerializer();
+        serializer.toNetwork(buffer, recipe);
+        BlankRecipe sent = serializer.fromNetwork(recipe.getId(), buffer);
+        buffer.release();
+        List<Ingredient> written = recipe.getIngredients();
+        List<Ingredient> read = sent.getIngredients();
+        if (written.size() != read.size()) {
+            return false;
+        }
+        for (int i = 0; i < written.size(); i++) {
+            ItemStack[] expected = written.get(i).getItems();
+            ItemStack[] got = read.get(i).getItems();
+            if (expected.length == 0 || expected.length != got.length) {
+                return false;
+            }
+            for (int j = 0; j < expected.length; j++) {
+                if (!ItemStack.matches(expected[j], got[j])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** What a crafting grid holding the rod and these items makes; empty when no recipe takes them. */
+    private static ItemStack crafted(GameTestHelper helper, ItemStack rod, Item... items) {
+        ItemStack[] stacks = new ItemStack[items.length + 1];
+        stacks[0] = rod;
+        for (int i = 0; i < items.length; i++) {
+            stacks[i + 1] = new ItemStack(items[i]);
+        }
+        CraftingContainer grid = grid(stacks);
+        return recipe(helper, grid).map(found -> found.assemble(grid, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+    }
+
+    private static Optional<CraftingRecipe> recipe(GameTestHelper helper, CraftingContainer grid) {
+        return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+    }
+
+    private static CraftingContainer grid(ItemStack... stacks) {
+        CraftingContainer grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int index) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int slot = 0; slot < stacks.length; slot++) {
+            grid.setItem(slot, stacks[slot]);
+        }
+        return grid;
     }
 
     /**

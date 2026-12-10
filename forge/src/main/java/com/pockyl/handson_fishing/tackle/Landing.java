@@ -20,6 +20,7 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LandedCatch;
+import com.pockyl.handson_fishing.compat.LilisLuckyLures;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.registry.FishingSounds;
@@ -114,6 +115,8 @@ final class Landing {
                 useBucket(angler, rod);
             }
             useBait(angler, rod, random);
+            // With Lili's Lucky Lures: a fish pool, books or debris where the fish was hooked give their own loot.
+            LilisLuckyLures.landed(tackle.onLine.hookedFrom, angler);
         }
         int power = power(tackle);
         if (power > 0) {

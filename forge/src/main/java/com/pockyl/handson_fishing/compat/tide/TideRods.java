@@ -74,7 +74,8 @@ public final class TideRods {
             any = true;
         }
         if (any) {
-            player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".tide.rod_rebuilt")
+            player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".tide.rod_rebuilt",
+                    HandsOnFishing.sneakKey())
                     .withStyle(ChatFormatting.GRAY), false);
         }
         return any;

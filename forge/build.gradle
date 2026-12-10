@@ -19,8 +19,9 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run five times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
-        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher) and with Lava Fishing (gameTestServerLava).
+        // The game tests run seven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing (gameTestServerLava), with
+        // Lili's Lucky Lures (gameTestServerLilis) and with Nether Depths Upgrade (gameTestServerNetherDepths).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory, with Diegesis in its mods folder (see syncDevMods).
@@ -49,6 +50,18 @@ legacyForge {
         gameTestServerLava {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-lava')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerLilis {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-lilis')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerNetherDepths {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-netherdepths')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -99,11 +112,23 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Lili's Lucky Lures and Architectury API for the game-test run with Lili's Lucky Lures, remapped the same way.
+    lilis {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Nether Depths Upgrade and GeckoLib for the game-test run with Nether Depths Upgrade, remapped the same way.
+    netherdepths {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 obfuscation.createRemappingConfiguration(configurations.aquaculture)
 obfuscation.createRemappingConfiguration(configurations.tide)
 obfuscation.createRemappingConfiguration(configurations.starcatcher)
 obfuscation.createRemappingConfiguration(configurations.lavafishing)
+obfuscation.createRemappingConfiguration(configurations.lilis)
+obfuscation.createRemappingConfiguration(configurations.netherdepths)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
@@ -129,6 +154,15 @@ dependencies {
     // Lava Fishing: optional, never compiled against; at run time only in gameTestServerLava's mods folder.
     modLavafishing "maven.modrinth:lavafishing:${lavafishing_version}"
     modLavafishing "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
+    // Lili's Lucky Lures: optional, compiled against (only compat/lilis touches it); at run time only in gameTestServerLilis'
+    // mods folder, with Architectury API.
+    modCompileOnly "maven.modrinth:lets-do-lilis-lucky-lures:${lilis_version}"
+    modLilis "maven.modrinth:lets-do-lilis-lucky-lures:${lilis_version}"
+    modLilis "maven.modrinth:architectury-api:${architectury_version}"
+    // Nether Depths Upgrade: optional, never compiled against (its Nether fish table is read by id); at run time only in
+    // gameTestServerNetherDepths' mods folder, with GeckoLib.
+    modNetherdepths "maven.modrinth:nether-depths-upgrade:${netherdepths_version}"
+    modNetherdepths "maven.modrinth:geckolib:${geckolib_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -156,7 +190,9 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-lilis',
+            'gametest-netherdepths']
+            .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -189,6 +225,18 @@ tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestSe
 tasks.named('runGameTestServerTide') { dependsOn syncTideMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
 tasks.named('runGameTestServerLava') { dependsOn syncLavaMods, prepareGameTestServer }
+var syncLilisMods = tasks.register('syncLilisMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.lilis)
+    into 'run/gametest-lilis/mods'
+}
+tasks.named('runGameTestServerLilis') { dependsOn syncLilisMods, prepareGameTestServer }
+var syncNetherDepthsMods = tasks.register('syncNetherDepthsMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.netherdepths)
+    into 'run/gametest-netherdepths/mods'
+}
+tasks.named('runGameTestServerNetherDepths') { dependsOn syncNetherDepthsMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
