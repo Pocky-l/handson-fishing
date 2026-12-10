@@ -28,6 +28,11 @@ import java.util.Map;
  */
 public final class HungFish {
     private static final Map<Integer, Entity> FISH = new HashMap<>();
+    /**
+     * The last id given to a stand-in. A client level gives a new entity id 0, which {@link Entity#getId} refuses, and renderers
+     * (the tropical fish's, other mods' through it) ask for it; negative ids never meet the server's.
+     */
+    private static int lastStandInId;
 
     private HungFish() {
     }
@@ -111,6 +116,8 @@ public final class HungFish {
             FISH.remove(bobberId);
             return null;
         }
+        lastStandInId = lastStandInId <= Integer.MIN_VALUE + 1 ? -1 : lastStandInId - 1;
+        fish.setId(lastStandInId);
         // A stand-in of Starcatcher's wears the caught kind: drawn as it, and found again by it next frame.
         Starcatcher.dress(fish, catchItem);
         fish.wasTouchingWater = true;

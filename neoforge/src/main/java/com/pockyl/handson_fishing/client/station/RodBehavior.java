@@ -113,6 +113,9 @@ public final class RodBehavior implements StationBehavior {
     private static long buildingAt;
     @Nullable
     private static net.minecraft.client.gui.screens.Screen buildingScreen;
+    /** The scene {@link #building} is of: the local player's own, never one watched in another player's hands. */
+    @Nullable
+    private static StationView buildingView;
     /** What was on each place at the last look, to tell what went on and what came off; null before the first. */
     private Item[] seen;
     private final float[] homeLeft = new float[HOMES];
@@ -141,8 +144,11 @@ public final class RodBehavior implements StationBehavior {
 
     @Override
     public void onClose(StationView view) {
-        building = ItemStack.EMPTY;
-        buildingScreen = null;
+        if (buildingView == view || buildingView == null) {
+            building = ItemStack.EMPTY;
+            buildingScreen = null;
+            buildingView = null;
+        }
     }
 
     /** The screen the rod is built in, for the stats panel drawn over it; null when none is. */
@@ -169,8 +175,10 @@ public final class RodBehavior implements StationBehavior {
     @Override
     public void frame(StationView view, float deltaSeconds) {
         // Drawn every frame (a paused game too), so the rod's parts keep comparing against it, and its panel is drawn over it.
-        buildingAt = System.currentTimeMillis();
-        buildingScreen = Minecraft.getInstance().gui.screen();
+        if (view.isFocused()) {
+            buildingAt = System.currentTimeMillis();
+            buildingScreen = Minecraft.getInstance().gui.screen();
+        }
         hang(view);
         preview(view, deltaSeconds);
         ratchet(view);
@@ -220,8 +228,12 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return;
         }
-        building = rod;
-        buildingAt = System.currentTimeMillis();
+        // Only the player who builds the rod compares parts against it and gets its panel: everyone around runs this scene too.
+        if (view.isFocused()) {
+            building = rod;
+            buildingAt = System.currentTimeMillis();
+            buildingView = view;
+        }
         RodTackle tackle = RodTackle.slots(rod);
         boolean reel = RodData.reelKind(rod) != null;
         boolean line = !tackle.getStackInSlot(RodSlots.LINE).isEmpty();

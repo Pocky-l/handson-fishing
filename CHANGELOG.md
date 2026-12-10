@@ -4,6 +4,25 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2+26.3] - Unreleased
+### Added
+- A stronger rod blank is crafted too: the rod and 3 iron ingots, gold ingots, diamonds or (with Aquaculture) neptunium ingots. The rod keeps its parts and enchantments.
+
+### Changed
+- The players around see you hold the rod in both hands while you build it, and read the journal.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
+### Fixed
+- A player near someone who builds a rod no longer sees that rod's statistics.
+- Hints that said "Shift" name the sneak key you play with.
+- The journal's contents list only the guide chapters written so far: the faded ones read as locked.
+- The cast line leaves the rod's tip in first person with mods that draw your hands or body, or draw the world again (cameras, mirrors).
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft) the cast line is seen once, from the rod's tip: each eye saw it leave a different place.
+- With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) the rod sits in the hand and keeps its own cast, reeling and unhooking.
+- A crash when a tropical fish, or another mod's fish drawn like one (Starcatcher's), hung on the line.
+- In first person the cast line leaves the rod's tip wherever you look, and the hand that takes the fish off the hook reaches the fish.
+- Fish of other mods that are creatures of their own rather than fish bite as often as their mod gives them: a fish swimming near the float took most of their bites.
+
 ## [1.1.1+26.3] - 2026-12-05
 ### Added
 - Starcatcher's cloud bobber hangs in the air when cast out over a drop, and its fish of the sky and the void bite there.

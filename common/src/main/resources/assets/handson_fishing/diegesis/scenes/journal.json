@@ -13,6 +13,12 @@
     "fov": 50,
     "backdrop": {}
   },
+  "player": {
+    "$comment": "The journal is in the hand: the model holds it up before the chest in both hands and looks down into it; a click on a page is a press of the free hand there. The library's own reading (a book taken from the belt) is not for a book that is already in the hand.",
+    "idle": "study",
+    "poses": {"study": {"head": [22, 0, 0], "body": [3, 0, 0], "right_arm": [50, -4, 0], "left_arm": [46, -6, 0]}},
+    "book": {"enabled": false}
+  },
   "nodes": [
     {
       "id": "book_open",
