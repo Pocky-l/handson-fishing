@@ -3,7 +3,6 @@ package com.pockyl.handson_fishing.client.rod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
 import java.util.function.Consumer;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -93,7 +92,7 @@ public final class RodExtras {
             bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), gui).invert(),
                     Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             if (bend != null) {
-                bend.draw(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.drawn(), stack, light, overlay);
+                bend.draw(pose, buffers, rod.drawn(), stack, light, overlay);
             }
             pose.popPose();
         }
@@ -102,7 +101,7 @@ public final class RodExtras {
             if (rod.crankApart()) {
                 pose.pushPose();
                 pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-                Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank,
+                Hanging.crank(pose, buffers, rod.crank,
                         CastMotion.crank(holder, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)), light, overlay);
                 pose.popPose();
             }
@@ -146,7 +145,7 @@ public final class RodExtras {
             Hanging.dangle(pose, buffers, line, parts, gui ? null : holder, context, stack, toView, toModel, tip, eye, light, overlay);
         }
         if (rod.crankApart()) {
-            Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank, CastMotion.crank(holder, partialTick), light,
+            Hanging.crank(pose, buffers, rod.crank, CastMotion.crank(holder, partialTick), light,
                     overlay);
         }
         pose.popPose();

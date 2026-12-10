@@ -100,6 +100,11 @@ public final class Aquaculture {
         return loaded() ? AquaBridge.neptunium() : null;
     }
 
+    /** Whether Aquaculture is in and its neptunium is on (its config); the neptunium blank and reel need both. */
+    public static boolean neptuniumEnabled() {
+        return loaded() && AquaBridge.neptuniumEnabled();
+    }
+
     /** Whether a fish's goal is Aquaculture's schooling, replaced by ours. */
     public static boolean isSchoolGoal(Goal goal) {
         return loaded() && AquaBridge.isSchoolGoal(goal);

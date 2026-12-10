@@ -30,6 +30,7 @@ import com.pockyl.handson_fishing.registry.FishingComponents;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.registry.FishingParticles;
+import com.pockyl.handson_fishing.registry.FishingRecipes;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.RetiredRods;
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -51,6 +52,7 @@ public final class HandsOnFishingForge {
         FishingItems.register(modBus);
         FishingSounds.register(modBus);
         FishingParticles.register(modBus);
+        FishingRecipes.register(modBus);
         Config.register(container);
         NeoForge.EVENT_BUS.addListener(LiveFish::onJoin);
         NeoForge.EVENT_BUS.addListener(LiveFish::onDespawn);

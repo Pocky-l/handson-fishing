@@ -4,6 +4,24 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2+1.21.11] - Unreleased
+### Added
+- A stronger rod blank is crafted too: the rod and 3 iron ingots, gold ingots, diamonds or (with Aquaculture) neptunium ingots. The rod keeps its parts and enchantments.
+
+### Changed
+- The players around see you hold the rod in both hands while you build it, and read the journal.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
+### Fixed
+- A player near someone who builds a rod no longer sees that rod's statistics.
+- Hints that said "Shift" name the sneak key you play with.
+- The journal's contents list only the guide chapters written so far: the faded ones read as locked.
+- The cast line leaves the rod's tip in first person with mods that draw your hands or body, or draw the world again (cameras, mirrors).
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft) the cast line is seen once, from the rod's tip: each eye saw it leave a different place.
+- With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) the rod sits in the hand and keeps its own cast, reeling and unhooking.
+- Fish of other mods that are creatures of their own rather than fish bite as often as their mod gives them: a fish swimming near the float took most of their bites.
+- The rod shows its own textures in the hand, in the inventory and on the line: its blank, reel, float, hook and bait were drawn with scraps of other textures.
+
 ## [1.1.0+1.21.11] - 2026-12-04
 ### Changed
 - Aquaculture 2 is no longer required: the mod is complete on its own and even better with Aquaculture 2.

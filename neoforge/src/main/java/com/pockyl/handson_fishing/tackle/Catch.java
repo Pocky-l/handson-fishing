@@ -164,12 +164,13 @@ public final class Catch {
             return;
         }
         // Most bites are the fish already swimming near the hook, of whatever kind: the angler sees what is there and catches
-        // it. Kinds the angler's level keeps away, and small ones a master is past, are left out.
+        // it. Kinds the angler's level keeps away, and small ones a master is past, are left out. A rolled kind that never swims
+        // to the hook (another mod's creature, a kind with no fish to show) keeps its bite: the fish around would take them all.
         Vec3 hook = tackle.hookPoint();
         LiveFish found = null;
         // Lava hides what bites: no fish swims in there, every bite is unseen until the fish is lifted out.
         boolean lava = WaterSurface.onLava(server, tackle.blockPosition());
-        if (near && !lava) {
+        if (near && !lava && LiveFish.swims(server, first.getItem())) {
             found = LiveFish.seekAny(server, hook, item -> new ItemStack(item).is(ItemTags.FISHES) && fits(item, holder));
             if (found != null) {
                 rolled = withFirst(rolled, found.item());

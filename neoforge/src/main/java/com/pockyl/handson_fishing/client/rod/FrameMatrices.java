@@ -13,6 +13,8 @@ public final class FrameMatrices {
     private static final float HAND_FAR = 100.0F;
     private static final Matrix4f LEVEL = new Matrix4f();
     private static float handFov = 70.0F;
+    /** Whether the world and the hands are being drawn for the camera; a screen (the inventory's paper doll) draws after. */
+    private static boolean levelPass;
 
     private FrameMatrices() {
     }
@@ -23,6 +25,15 @@ public final class FrameMatrices {
 
     public static void handFov(float fov) {
         handFov = fov;
+    }
+
+    public static void levelPass(boolean drawing) {
+        levelPass = drawing;
+    }
+
+    /** Whether what is drawn now is the camera's world or hands, not a screen's picture of an entity. */
+    static boolean levelPass() {
+        return levelPass;
     }
 
     /** The world's projection of this frame. */

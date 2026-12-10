@@ -268,6 +268,35 @@ public final class LiveFishTests {
     }
 
     /**
+     * A rolled kind that never swims to the hook keeps its bite: the cod near the hook leaves it, and it bites unseen. Cooked cod
+     * (a fish by its tag, with no creature of its own) stands for another mod's fish that is no fish entity.
+     */
+    @GameTest(template = "pool", timeoutTicks = 100)
+    public static void unseenKindKeepsItsBite(GameTestHelper helper) {
+        Anglers.Out angler = angler(helper, RodMaterial.WOODEN, true);
+        Cod cod = EntityType.COD.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        Vec3 at = helper.absoluteVec(new Vec3(2.5D, 1.2D, 7.5D));
+        cod.snapTo(at.x, at.y, at.z);
+        cod.setPersistenceRequired();
+        helper.getLevel().addFreshEntity(cod);
+        int[] tick = {0};
+        helper.onEachTick(() -> {
+            if (++tick[0] != 5) {
+                return;
+            }
+            check(helper, !LiveFish.swims(helper.getLevel(), Items.COOKED_COD) && LiveFish.swims(helper.getLevel(), Items.SALMON),
+                    "a cooked cod never swims, a salmon does");
+            TackleEntity tackle = angler.tackle();
+            tackle.onLine().somethingComes(List.of(new ItemStack(Items.COOKED_COD)), true);
+            check(helper, tackle.onLine().liveFish() == null && !LiveFish.held(cod), "the nearby cod took the bite of a kind that never swims");
+            check(helper, tackle.state() == TackleState.NIBBLE, "it bites unseen: " + tackle.state());
+            angler.leave(helper);
+            cod.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
      * Junk snags the hook: no fish comes; struck, it comes in as dead weight and, heavy, draws the float down toward the bottom it
      * lies on; left alone, it holds.
      */

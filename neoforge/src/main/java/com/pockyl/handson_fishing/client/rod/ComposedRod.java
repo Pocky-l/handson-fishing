@@ -1,11 +1,13 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +25,9 @@ final class ComposedRod {
     /** The rod without its crank, and the crank: while the crank turns it is drawn apart, at its angle. */
     private final List<BakedQuad> all;
     private final List<BakedQuad> withoutCrankAll;
+    /** The same split by the atlas each quad's texture lies on ({@link PartSheets}). */
+    private final Map<Identifier, List<BakedQuad>> allByAtlas;
+    private final Map<Identifier, List<BakedQuad>> withoutCrankByAtlas;
     @Nullable
     final Part crank;
     final ItemTransforms transforms;
@@ -34,6 +39,8 @@ final class ComposedRod {
         this.cast = cast;
         this.all = List.copyOf(quads.all());
         this.withoutCrankAll = withoutCrank == quads ? all : List.copyOf(withoutCrank.all());
+        this.allByAtlas = PartSheets.byAtlas(all);
+        this.withoutCrankByAtlas = withoutCrankAll == all ? allByAtlas : PartSheets.byAtlas(withoutCrankAll);
         this.crank = crank;
         this.transforms = transforms;
         this.particle = particle;
@@ -42,6 +49,11 @@ final class ComposedRod {
     /** Every quad drawn now: the crank's left out while it turns apart. */
     List<BakedQuad> drawn() {
         return crankApart() ? withoutCrankAll : all;
+    }
+
+    /** {@link #drawn()} split by atlas: each part of it is drawn with its own atlas bound. */
+    Map<Identifier, List<BakedQuad>> drawnByAtlas() {
+        return crankApart() ? withoutCrankByAtlas : allByAtlas;
     }
 
     /** Whether this rod is drawn bent in {@code context}: cast, in someone's hands, a catch on its line. */

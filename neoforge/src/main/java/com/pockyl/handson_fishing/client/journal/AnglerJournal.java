@@ -27,6 +27,7 @@ import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -298,36 +299,27 @@ public final class AnglerJournal implements BookSource {
         canvas.link(x, y, wide, high, door);
     }
 
-    /** How to fish: the chapters as pictures, two across, a tick on what the angler has done; one not written yet is faint. */
+    /**
+     * How to fish: the written chapters as pictures, two across, a tick on what the angler has done. A chapter not written yet is
+     * left out (players read a faint tile as locked and looked for a way to open it).
+     */
     private static void contentsRight(PageCanvas canvas, AnglerProgress progress) {
         Ink.rightHeading(canvas, Component.translatable(JOURNAL + "guide"), 4.0F, 0.75F);
         float x0 = canvas.left() + 2.0F;
-        Chapter[] chapters = Chapter.values();
-        for (int i = 0; i < chapters.length; i++) {
-            Chapter chapter = chapters[i];
+        List<Chapter> chapters = Arrays.stream(Chapter.values()).filter(chapter -> chapter.drawn).toList();
+        for (int i = 0; i < chapters.size(); i++) {
+            Chapter chapter = chapters.get(i);
             float x = x0 + i % 2 * (TILE_WIDE + 1.0F);
             float y = 14.0F + i / 2 * TILE_HIGH;
-            boolean under = chapter.drawn && canvas.hovered(x, y, TILE_WIDE, TILE_HIGH - 1.0F);
-            if (under) {
+            if (canvas.hovered(x, y, TILE_WIDE, TILE_HIGH - 1.0F)) {
                 canvas.rect(x, y, TILE_WIDE, TILE_HIGH - 1.0F, Ink.WELL, 0);
             }
-            ItemStack icon = chapter.icon.get();
-            if (chapter.drawn) {
-                canvas.item(icon, x + 1.0F, y + 1.0F, 10.0F);
-            } else {
-                canvas.silhouette(icon, x + 1.0F, y + 1.0F, 10.0F, Ink.FAINT);
-            }
-            MutableComponent name = chapter.title().copy();
-            if (!chapter.drawn) {
-                name = name.withStyle(style -> style.withColor(Ink.FAINT & 0xFFFFFF));
-            }
-            canvas.wrapped(name, x + 12.5F, y + 2.0F, TILE_WIDE - 13.0F, 0.45F, 2);
-            if (chapter.drawn && chapter.done.test(progress)) {
+            canvas.item(chapter.icon.get(), x + 1.0F, y + 1.0F, 10.0F);
+            canvas.wrapped(chapter.title(), x + 12.5F, y + 2.0F, TILE_WIDE - 13.0F, 0.45F, 2);
+            if (chapter.done.test(progress)) {
                 canvas.text(Component.literal("✔").withStyle(ChatFormatting.DARK_GREEN), x + 8.0F, y + 6.5F, 0.5F);
             }
-            if (chapter.drawn) {
-                canvas.link(x, y, TILE_WIDE, TILE_HIGH - 1.0F, chapter.pageKey());
-            }
+            canvas.link(x, y, TILE_WIDE, TILE_HIGH - 1.0F, chapter.pageKey());
         }
     }
 

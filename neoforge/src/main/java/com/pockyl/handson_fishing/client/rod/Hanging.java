@@ -1,11 +1,9 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -178,18 +176,17 @@ final class Hanging {
         if (floats && hook != null) {
             line.segment(bottom, eyelet);
         }
-        VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (floats) {
-            draw(pose, out, library.floatModel(parts.floatKind()), attach, up, eye, DyeRamps.of(parts.bobberColor()),
+            draw(pose, buffers, library.floatModel(parts.floatKind()), attach, up, eye, DyeRamps.of(parts.bobberColor()),
                     DyeRamps.of(parts.floatBody()), light, overlay);
         }
         if (hook != null) {
-            draw(pose, out, hook, eyelet, hookUp, eye, plain, plain, light, overlay);
-            draw(pose, out, library.bait(parts.bait()), eyelet, hookUp, eye, plain, plain, light, overlay);
+            draw(pose, buffers, hook, eyelet, hookUp, eye, plain, plain, light, overlay);
+            draw(pose, buffers, library.bait(parts.bait()), eyelet, hookUp, eye, plain, plain, light, overlay);
         }
         if (spoon) {
-            draw(pose, out, library.spoon(parts.lure()), attach, up, eye, DyeRamps.of(parts.lureColor()), plain, light, overlay);
+            draw(pose, buffers, library.spoon(parts.lure()), attach, up, eye, DyeRamps.of(parts.lureColor()), plain, light, overlay);
         }
     }
 
@@ -258,13 +255,13 @@ final class Hanging {
      * that up; all in pixels of the pose. Tint indices 0-2 take the first ramp's tones, 3-5 the second's. Through
      * {@code putBulkData}, so a model's own baked light (a glowing antenna) stays.
      */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
+    static void draw(PoseStack pose, MultiBufferSource buffers, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, Ramp first,
             Ramp second, int light, int overlay) {
-        draw(pose, out, model, at, up, eye, 0.0F, first, second, light, overlay);
+        draw(pose, buffers, model, at, up, eye, 0.0F, first, second, light, overlay);
     }
 
     /** As {@link #draw}, rolled {@code roll} degrees about its up from facing the eye: a spoon wobbling as it is drawn in. */
-    static void draw(PoseStack pose, VertexConsumer out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
+    static void draw(PoseStack pose, MultiBufferSource buffers, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
             Ramp first, Ramp second, int light, int overlay) {
         if (model == null) {
             return;
@@ -296,7 +293,7 @@ final class Hanging {
             float red = (rgb >> 16 & 0xFF) / 255.0F;
             float green = (rgb >> 8 & 0xFF) / 255.0F;
             float blue = (rgb & 0xFF) / 255.0F;
-            out.putBulkData(pose.last(), quad, red, green, blue, 1.0F, light, overlay);
+            buffers.getBuffer(PartSheets.cutout(quad)).putBulkData(pose.last(), quad, red, green, blue, 1.0F, light, overlay);
         }
         pose.popPose();
     }
@@ -306,7 +303,7 @@ final class Hanging {
     private static final float AXLE_Z = 4.0F;
 
     /** The reel's crank turned {@code degrees} about its axle, in the rod's model pixels. */
-    static void crank(PoseStack pose, VertexConsumer out, @Nullable Part crank, float degrees, int light, int overlay) {
+    static void crank(PoseStack pose, MultiBufferSource buffers, @Nullable Part crank, float degrees, int light, int overlay) {
         if (crank == null) {
             return;
         }
@@ -316,7 +313,7 @@ final class Hanging {
         pose.translate(0.0F, -AXLE_Y, -AXLE_Z);
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : crank.quads()) {
-            out.putBulkData(pose.last(), quad, 1.0F, 1.0F, 1.0F, 1.0F, light, overlay);
+            buffers.getBuffer(PartSheets.cutout(quad)).putBulkData(pose.last(), quad, 1.0F, 1.0F, 1.0F, 1.0F, light, overlay);
         }
         pose.popPose();
     }

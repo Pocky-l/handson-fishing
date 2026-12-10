@@ -1,11 +1,11 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -16,6 +16,9 @@ import org.joml.Vector3fc;
 
 import com.pockyl.handson_fishing.look.RodTints;
 import com.pockyl.handson_fishing.rod.RodParts;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 1.21.11 line: what replaces a rod item's model (ours and the retired rods'): the rod composed of what the stack carries, as it
@@ -47,21 +50,24 @@ final class RodItemModel implements ItemModel {
         RodExtras.holder(holder);
         try {
             boolean bends = rod.bends(context);
-            ItemStackRenderState.LayerRenderState body = output.newLayer();
-            body.setRenderType(Sheets.cutoutBlockSheet());
-            // Lit as flat items are in the inventory: the faces turned to the player at full light.
-            body.setUsesBlockLight(false);
-            body.setTransform(rod.transforms.getTransform(context));
-            body.setParticleIcon(rod.particle);
             Vector3fc[] extents = extents(rod);
-            body.setExtents(() -> extents);
-            if (!bends) {
-                // Bent under a catch, the rod is drawn by RodExtras through RodBend instead.
-                body.prepareQuadList().addAll(rod.drawn());
-            }
-            int[] tints = body.prepareTintLayers(RodTints.COUNT);
-            for (int i = 0; i < RodTints.COUNT; i++) {
-                tints[i] = 0xFF000000 | parts.tint(i);
+            // One layer per atlas the parts' textures lie on, each drawn with its own atlas bound.
+            for (Map.Entry<Identifier, List<BakedQuad>> sheet : rod.drawnByAtlas().entrySet()) {
+                ItemStackRenderState.LayerRenderState body = output.newLayer();
+                body.setRenderType(PartSheets.cutout(sheet.getKey()));
+                // Lit as flat items are in the inventory: the faces turned to the player at full light.
+                body.setUsesBlockLight(false);
+                body.setTransform(rod.transforms.getTransform(context));
+                body.setParticleIcon(rod.particle);
+                body.setExtents(() -> extents);
+                if (!bends) {
+                    // Bent under a catch, the rod is drawn by RodExtras through RodBend instead.
+                    body.prepareQuadList().addAll(sheet.getValue());
+                }
+                int[] tints = body.prepareTintLayers(RodTints.COUNT);
+                for (int i = 0; i < RodTints.COUNT; i++) {
+                    tints[i] = 0xFF000000 | parts.tint(i);
+                }
             }
             ItemStackRenderState.LayerRenderState extras = output.newLayer();
             extras.setTransform(rod.transforms.getTransform(context));

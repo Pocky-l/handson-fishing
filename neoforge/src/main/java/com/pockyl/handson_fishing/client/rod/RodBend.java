@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -162,12 +163,13 @@ final class RodBend {
      * Draws {@code quads} (a composed rod's, in block units) bent, with the pose in model pixels; tinted quads take the item's
      * colours as the item renderer gives them.
      */
-    void draw(PoseStack pose, VertexConsumer out, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
+    void draw(PoseStack pose, MultiBufferSource buffers, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
         Matrix4f matrix = pose.last().pose();
         Matrix3f normals = pose.last().normal();
         Corner[] c = corners;
         RodParts parts = RodParts.of(stack);
         for (BakedQuad quad : quads) {
+            VertexConsumer out = buffers.getBuffer(PartSheets.cutout(quad));
             int colour = quad.isTinted() && parts != null ? parts.tint(quad.tintIndex()) : -1;
             float r = (colour >> 16 & 255) / 255.0F;
             float g = (colour >> 8 & 255) / 255.0F;

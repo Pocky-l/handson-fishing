@@ -1,13 +1,11 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -304,21 +302,20 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
                 line.segment(bottom, eyelet);
             }
         }
-        VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (look.floats) {
-            Hanging.draw(pose, out, library.floatModel(look.floatKind), attach, up, eye, DyeRamps.of(look.cap), DyeRamps.of(look.body),
+            Hanging.draw(pose, buffers, library.floatModel(look.floatKind), attach, up, eye, DyeRamps.of(look.cap), DyeRamps.of(look.body),
                     light, OverlayTexture.NO_OVERLAY);
         }
         if (hook != null) {
-            Hanging.draw(pose, out, hook, eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
-            Hanging.draw(pose, out, library.bait(look.bait), eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
+            Hanging.draw(pose, buffers, hook, eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
+            Hanging.draw(pose, buffers, library.bait(look.bait), eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
         }
         if (look.lure != null) {
             // Its ring toward the rod, the blade trailing behind, rocking about its length as it is drawn through the water.
             Vector3f spoonUp = phase == TackleState.LIFT || toTip.lengthSquared() < 1.0E-4F ? new Vector3f(up)
                     : new Vector3f(toTip).normalize();
-            Hanging.draw(pose, out, library.spoon(look.lure), eyelet, spoonUp, eye, spoonRoll(cast, phase, time),
+            Hanging.draw(pose, buffers, library.spoon(look.lure), eyelet, spoonUp, eye, spoonRoll(cast, phase, time),
                     DyeRamps.of(look.lureColor), plain, light, OverlayTexture.NO_OVERLAY);
         }
         pose.popPose();
