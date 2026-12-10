@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [1.1.2] - Unreleased
+## [1.1.2] - 2026-12-10
 ### Added
 - A stronger rod blank is crafted too: the rod and 3 iron ingots, gold ingots, diamonds or (with Aquaculture) neptunium ingots. The rod keeps its parts and enchantments.
 - With [Lili's Lucky Lures](https://www.curseforge.com/minecraft/mc-mods/lets-do-lilis-lucky-lures) its fish pools, floating books and debris give their own loot to this rod too.
