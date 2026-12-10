@@ -18,6 +18,7 @@ import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.compat.CameraHook;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -38,6 +39,10 @@ public final class FishingClient {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishPose::onPre);
         MinecraftForge.EVENT_BUS.addListener(FishPose::onPost);
         MinecraftForge.EVENT_BUS.addListener(TackleView::onTick);
+        if (CameraHook.wanted()) {
+            // After the view, whose lift it reads.
+            MinecraftForge.EVENT_BUS.addListener(CameraHook::onTick);
+        }
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onTick);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onKey);
