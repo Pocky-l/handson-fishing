@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.2+26.3] - Unreleased
+## [1.1.2+26.3] - 2026-12-10
 ### Added
 - A stronger rod blank is crafted too: the rod and 3 iron ingots, gold ingots, diamonds or (with Aquaculture) neptunium ingots. The rod keeps its parts and enchantments.
 
