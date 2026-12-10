@@ -43,6 +43,10 @@
       "blend": 0.5
     }
   ],
+  "player": {
+    "$comment": "The rod is shown by the scene before the face, out of the fist: both hands lie on it near its middle, where it turns about, the holding hand below the reel and the other above it, and the free one goes to the part the angler puts on or takes off.",
+    "reach": {"rest_right": [7.3, 7.6, 8], "rest_left": [8.7, 8.4, 8]}
+  },
   "nodes": [
     {
       "id": "rod_frame",

@@ -29,12 +29,13 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 ## Features
 
-- **Build your rod.** Hold a rod blank and press Shift + right click. The rod comes out of your hand and turns in front
+- **Build your rod.** Hold a rod blank and press sneak (Shift) + right click. The rod comes out of your hand and turns in front
   of you, with the parts you carry in a row below it. Put on a reel, a line, a float, a hook and bait, and swap them
   whenever you like.
 - **Every part counts.** Six reels, three lines, six floats, three spoons and five blank materials, from wood to
   neptunium. Each part shows what it adds to the rod's strength, drag, cast, stealth and six more stats, and a strip at
-  the side sums them up while you build.
+  the side sums them up while you build. Three ingots or diamonds make a blank stronger, at a crafting table or in your
+  hands, and its parts stay on.
 - **Cast and watch the float.** Bait in your off hand goes on the hook as you cast. The float lands with a splash and
   bobs on the water. The fish you see in the water are the ones that bite: one swims up to the bait, and when it takes,
   the float goes under.
@@ -60,7 +61,7 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 | Action | How |
 |---|---|
-| Build or change the rod | Hold the rod, Shift + right click |
+| Build or change the rod | Hold the rod, sneak (Shift) + right click |
 | Put a part on | Click it in the row below the rod, then the rod |
 | Take a part off | Click it on the rod |
 | Turn the rod | Drag with the mouse; the wheel zooms |

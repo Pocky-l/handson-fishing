@@ -10,6 +10,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.tackle.Catch;
@@ -63,7 +64,9 @@ public final class CatchChanceTests {
         angler.leave(helper);
         // 170 fish to 20 junk in a pool too small for treasure: 89.5% (Aquaculture's goldfish in its junk adds a little).
         // With Tide the pool, deep underground, gives Tide's own junk, treasure and crates in vanilla's junk's place: about 79%.
-        check(helper, share > (Tide.loaded() ? 0.7D : 0.85D) && share < 0.94D, "fish share " + share);
+        // With Crabber's Delight a float outside its fishing spots has its luck penalty, more junk by its own design: about 83%.
+        double least = Tide.loaded() ? 0.7D : CrabbersDelight.loaded() ? 0.78D : 0.85D;
+        check(helper, share > least && share < 0.94D, "fish share " + share);
         helper.succeed();
     }
 

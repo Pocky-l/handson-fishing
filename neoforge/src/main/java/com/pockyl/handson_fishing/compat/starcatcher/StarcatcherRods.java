@@ -125,7 +125,8 @@ public final class StarcatcherRods {
             any = true;
         }
         if (any) {
-            player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".starcatcher.rod_rebuilt")
+            player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".starcatcher.rod_rebuilt",
+                    HandsOnFishing.sneakKey())
                     .withStyle(ChatFormatting.GRAY), false);
         }
         return any;

@@ -18,8 +18,10 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run five times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
-        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher) and with Lava Fishing (gameTestServerLava).
+        // The game tests run eight times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing (gameTestServerLava), with
+        // Crabber's Delight (gameTestServerCrabbers), with Lili's Lucky Lures (gameTestServerLilis) and with Nether Depths
+        // Upgrade (gameTestServerNetherDepths).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -49,6 +51,24 @@ neoForge {
         gameTestServerLava {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-lava')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerCrabbers {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-crabbers')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerLilis {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-lilis')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerNetherDepths {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-netherdepths')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -89,6 +109,21 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Crabber's Delight and Farmer's Delight for the game-test run with Crabber's Delight.
+    crabbers {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Lili's Lucky Lures, Architectury API and Let's Do Foundation for the game-test run with Lili's Lucky Lures.
+    lilis {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Nether Depths Upgrade and GeckoLib for the game-test run with Nether Depths Upgrade.
+    netherdepths {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -112,6 +147,21 @@ dependencies {
     // Lava Fishing: optional, never compiled against; at run time only in gameTestServerLava's mods folder.
     lavafishing "maven.modrinth:lavafishing:${lavafishing_version}"
     lavafishing "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
+    // Crabber's Delight: optional, compiled against (only compat/crabbers touches it); at run time only in
+    // gameTestServerCrabbers' mods folder, with Farmer's Delight, which it needs.
+    compileOnly "maven.modrinth:crabbers-delight:${crabbers_delight_version}"
+    crabbers "maven.modrinth:crabbers-delight:${crabbers_delight_version}"
+    crabbers "maven.modrinth:farmers-delight:${farmers_delight_version}"
+    // Lili's Lucky Lures: optional, compiled against (only compat/lilis touches it); at run time only in gameTestServerLilis'
+    // mods folder, with what it needs.
+    compileOnly "maven.modrinth:lets-do-lilis-lucky-lures:${lilis_version}"
+    lilis "maven.modrinth:lets-do-lilis-lucky-lures:${lilis_version}"
+    lilis "maven.modrinth:architectury-api:${architectury_version}"
+    lilis "maven.modrinth:lets-do-foundation:${letsdo_foundation_version}"
+    // Nether Depths Upgrade: optional, never compiled against (its Nether fish table is read by id); at run time only in
+    // gameTestServerNetherDepths' mods folder, with GeckoLib.
+    netherdepths "maven.modrinth:nether-depths-upgrade:${netherdepths_version}"
+    netherdepths "maven.modrinth:geckolib:${geckolib_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
 }
 
@@ -133,7 +183,9 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-crabbers',
+            'gametest-lilis', 'gametest-netherdepths']
+            .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -163,6 +215,21 @@ tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestSe
 tasks.named('runGameTestServerTide') { dependsOn syncTideMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
 tasks.named('runGameTestServerLava') { dependsOn syncLavaMods, prepareGameTestServer }
+var syncCrabbersMods = tasks.register('syncCrabbersMods', Sync) {
+    from(configurations.crabbers)
+    into 'run/gametest-crabbers/mods'
+}
+tasks.named('runGameTestServerCrabbers') { dependsOn syncCrabbersMods, prepareGameTestServer }
+var syncLilisMods = tasks.register('syncLilisMods', Sync) {
+    from(configurations.lilis)
+    into 'run/gametest-lilis/mods'
+}
+tasks.named('runGameTestServerLilis') { dependsOn syncLilisMods, prepareGameTestServer }
+var syncNetherDepthsMods = tasks.register('syncNetherDepthsMods', Sync) {
+    from(configurations.netherdepths)
+    into 'run/gametest-netherdepths/mods'
+}
+tasks.named('runGameTestServerNetherDepths') { dependsOn syncNetherDepthsMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
@@ -188,6 +255,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             aquaculture_version_range : aquaculture_version_range,
             tide_version_range     : tide_version_range,
             starcatcher_version_range : starcatcher_version_range,
+            crabbers_delight_version_range : crabbers_delight_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

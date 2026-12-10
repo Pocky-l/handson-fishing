@@ -3,7 +3,13 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "handson_fishing:rod"
+      "tag": "c:rods/wooden"
+    },
+    {
+      "tag": "c:rods/wooden"
+    },
+    {
+      "tag": "c:rods/wooden"
     },
     {
       "tag": "c:strings"

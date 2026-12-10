@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.rod.RodItem;
 
@@ -62,8 +63,8 @@ public final class Cast {
      * synced once, and both sides fly it.
      */
     static void launch(TackleEntity tackle, Player player) {
-        // With Starcatcher: a hat that throws the bobber far speeds our cast too.
-        double worn = Starcatcher.effects(player, ItemStack.EMPTY).cast();
+        // With Starcatcher: a hat that throws the bobber far speeds our cast too; with Crabber's Delight, its line in the tackle box.
+        double worn = Starcatcher.effects(player, ItemStack.EMPTY).cast() * CrabbersDelight.castScale(player);
         Vec3 velocity = velocity(player, tackle.randomSource(), tackle.castScale() * charged(tackle.charge()) * tackle.stats().cast() * worn);
         Vec3 start = start(player);
         boolean pole = tackle.pole();

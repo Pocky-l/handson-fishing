@@ -100,7 +100,7 @@ public final class RodData {
     @Nullable
     public static Component missing(ItemStack stack) {
         if (!hasLine(stack)) {
-            return Component.translatable("message.handson_fishing.rod.no_line");
+            return Component.translatable("message.handson_fishing.rod.no_line", HandsOnFishing.sneakKey());
         }
         return null;
     }

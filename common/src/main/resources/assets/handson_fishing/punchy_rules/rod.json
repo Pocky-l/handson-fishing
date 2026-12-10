@@ -1,0 +1,7 @@
+{
+  "id": "handson_fishing/rod",
+  "requires_api": 2,
+  "leave_both_hands_to_minecraft": {
+    "items": ["handson_fishing:rod"]
+  }
+}

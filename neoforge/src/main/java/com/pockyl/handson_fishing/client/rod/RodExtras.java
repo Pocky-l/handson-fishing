@@ -41,9 +41,12 @@ public final class RodExtras {
         return holder;
     }
 
-    /** Whether the pose of an item drawn in {@code context} is the view's already: first-person hands and GUI slots. */
+    /**
+     * Whether the pose of an item drawn in {@code context} is the view's already: only a GUI slot. The first-person hands are not:
+     * since 1.21 the game turns their pose back by the camera's turn and puts that turn into the model-view matrix, as in the world.
+     */
     private static boolean viewSpace(ItemDisplayContext context) {
-        return context == ItemDisplayContext.GUI || context.firstPerson();
+        return context == ItemDisplayContext.GUI;
     }
 
     /** Called by the item renderer after it drew an item's model, with the pose still in the model's space. */

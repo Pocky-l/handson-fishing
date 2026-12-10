@@ -6,6 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.life.Feed;
 
 /** The float on the water with nothing on: coming to rest, lying still, reeled in empty. */
@@ -105,6 +106,7 @@ final class WaterStates {
     private static void waiting(TackleEntity tackle) {
         if (tackle.onLine.lureTicks < 0) {
             tackle.onLine.lureTicks = tackle.onLine.fullWait();
+            CrabbersDelight.waiting(tackle);
         }
         BlockPos above = tackle.blockPosition().above();
         int step = 1;

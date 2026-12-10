@@ -1,8 +1,7 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:mod_loaded",
-      "modid": "aquaculture"
+      "type": "handson_fishing:neptunium"
     }
   ],
   "type": "minecraft:crafting_shapeless",

@@ -16,6 +16,7 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchEffects;
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.FishMind;
 import com.pockyl.handson_fishing.rod.HookKind;
@@ -104,6 +105,8 @@ public final class Catch {
     boolean weighed;
     /** The tackle's age when the hook was set: the fight's start. */
     int hookedAt;
+    /** Where the float lay when the hook was set: what floats there (Lili's Lucky Lures' fish pools) gives its loot at the landing. */
+    Vec3 hookedFrom = Vec3.ZERO;
     /** The fish hooked was one an angler let go before: landed, it pays no experience. */
     boolean again;
     /** The rod the fish was hooked on: the catch is landed with it even when the angler holds something else by then. */
@@ -125,14 +128,16 @@ public final class Catch {
         return baited ? ticks : ticks * UNBAITED_WAIT;
     }
 
-    /** A fresh wait for this cast, by the rod's bite rate. */
-    int fullWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn());
+    /** A fresh wait for this cast, by the rod's bite rate; short in a fishing spot of Crabber's Delight. */
+    public int fullWait() {
+        return Math.min(CrabbersDelight.waitCap(tackle),
+                Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn()));
     }
 
     /** Half a fresh wait: after a fish turned away or left the bait. */
     int halfWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() / 2.0F);
+        return Math.min(CrabbersDelight.waitCap(tackle),
+                Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() / 2.0F));
     }
 
     /** How many times longer the wait is for what the angler wears and has drunk (Starcatcher's hats and potions). */
@@ -191,7 +196,8 @@ public final class Catch {
             return;
         }
         // Most bites are the fish already swimming near the hook, of whatever kind: the angler sees what is there and catches
-        // it. Kinds the angler's level keeps away, and small ones a master is past, are left out.
+        // it. Kinds the angler's level keeps away, and small ones a master is past, are left out. A rolled kind that never swims
+        // to the hook (another mod's creature, a kind with no fish to show) keeps its bite: the fish around would take them all.
         Vec3 hook = tackle.hookPoint();
         LiveFish found = null;
         // Lava hides what bites, and so does the air a cloud float hangs in: no fish swims in there, every bite is unseen until
@@ -199,7 +205,7 @@ public final class Catch {
         float hides = tackle.aloft() ? 0.0F : Starcatcher.effects(holder, ItemStack.EMPTY).hidden();
         hidden = hides > 0.0F && tackle.randomSource().nextFloat() < hides;
         boolean lava = WaterSurface.onLava(server, tackle.blockPosition()) || tackle.aloft() || hidden;
-        if (near && !lava) {
+        if (near && !lava && LiveFish.swims(server, first.getItem())) {
             found = LiveFish.seekAny(server, hook, item -> new ItemStack(item).is(ItemTags.FISHES) && fits(item, holder));
             if (found != null) {
                 rolled = withFirst(rolled, found.item());
@@ -399,6 +405,8 @@ public final class Catch {
         HookKind hook = CatchRoll.hook(tackle.rod());
         int window = hook.maxCatchable() > 0 ? Mth.nextInt(tackle.randomSource(), hook.minCatchable(), hook.maxCatchable())
                 : Mth.nextInt(tackle.randomSource(), 20, 40);
+        // With Crabber's Delight: a barbed lure in the tackle box holds the take open longer.
+        window = Math.max(window, CrabbersDelight.takeAtLeast(tackle.angler()));
         return Math.max(TAKE_MIN, window) + tackle.stats().strikeBonus();
     }
 
@@ -494,6 +502,7 @@ public final class Catch {
     public void hook(List<ItemStack> rolled, ItemStack withRod) {
         hooked = rolled;
         hookedAt = tackle.tickCount;
+        hookedFrom = tackle.position();
         again = fish != null && LiveFish.letGoBefore(fish.entity());
         if (fish != null) {
             fish.hooked();

@@ -19,7 +19,9 @@ import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.compat.LandedCatch;
+import com.pockyl.handson_fishing.compat.LilisLuckyLures;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.registry.FishingSounds;
@@ -65,8 +67,8 @@ final class Landing {
             }
             aquacultureWeight(first);
             HookKind hook = CatchRoll.hook(rod);
-            if (hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch()) {
-                // Aquaculture's double hook: a second catch comes up with the first.
+            if ((hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch()) || CrabbersDelight.doubles(angler)) {
+                // Aquaculture's double hook, or Crabber's Delight's double lure in the tackle box: a second catch comes up with the first.
                 List<ItemStack> second = CatchRoll.rollSecond(tackle);
                 if (!second.isEmpty()) {
                     second.forEach(Landing::aquacultureWeight);
@@ -114,6 +116,10 @@ final class Landing {
                 useBucket(angler, rod);
             }
             useBait(angler, rod, random);
+            // With Crabber's Delight: the tackle box's lure and line wear, its bait is used.
+            CrabbersDelight.landed(angler);
+            // With Lili's Lucky Lures: a fish pool, books or debris where the fish was hooked give their own loot.
+            LilisLuckyLures.landed(tackle.onLine.hookedFrom, angler);
         }
         int power = power(tackle);
         if (power > 0) {

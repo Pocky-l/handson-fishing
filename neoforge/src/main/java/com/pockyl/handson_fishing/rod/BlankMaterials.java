@@ -102,13 +102,17 @@ public final class BlankMaterials {
     /** Whether {@code carried} installs on {@code rod}: enough of a material other than the blank's own, and not a lesser one. */
     public static boolean installs(ItemStack rod, ItemStack carried) {
         RodMaterial material = installedBy(carried);
-        RodMaterial current = RodData.material(rod);
-        return material != null && carried.getCount() >= COST && material != current && rank(material) >= rank(current);
+        return material != null && carried.getCount() >= COST && takes(RodData.material(rod), material);
+    }
+
+    /** Whether a blank of {@code current} takes {@code material}: another one, and not a lesser one. In the hands and the grid alike. */
+    public static boolean takes(RodMaterial current, RodMaterial material) {
+        return material != current && installedWith(material) != null && rank(material) >= rank(current);
     }
 
     /**
-     * Installs the material {@code carried} is, taking {@link #COST} of it: the blank is new, so its wear starts at zero, while
-     * its enchantments, name and parts stay. Returns false (and takes nothing) when it does not {@linkplain #installs install}.
+     * Installs the material {@code carried} is, taking {@link #COST} of it. Returns false (and takes nothing) when it does not
+     * {@linkplain #installs install}.
      */
     public static boolean install(ItemStack rod, ItemStack carried) {
         RodMaterial material = installedBy(carried);
@@ -116,8 +120,16 @@ public final class BlankMaterials {
             return false;
         }
         carried.shrink(COST);
+        put(rod, material);
+        return true;
+    }
+
+    /**
+     * Puts a blank of {@code material} on the rod: the blank is new, so its wear starts at zero, while its enchantments, name and
+     * parts stay.
+     */
+    static void put(ItemStack rod, RodMaterial material) {
         RodData.setMaterial(rod, material);
         rod.setDamageValue(0);
-        return true;
     }
 }

@@ -11,11 +11,12 @@ import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RetiredRods;
 
 /**
  * JEI hides the retired rods: our rod, built by hand, is the only one to make (their recipes are gone by data already). The
- * fillet tells that a bigger fish gives more.
+ * blank tells how it is built and made stronger, the fillet that a bigger fish gives more.
  */
 @JeiPlugin
 public final class FishingJeiPlugin implements IModPlugin {
@@ -26,9 +27,15 @@ public final class FishingJeiPlugin implements IModPlugin {
         return ID;
     }
 
-    /** Aquaculture's fillet recipes show its fixed amounts: the fillet says that a bigger fish gives more. */
+    /**
+     * The blank has a recipe but every part and stronger material goes on by hand, which no recipe shows: its page says how (players
+     * looked for the iron rod's recipe). Aquaculture's fillet recipes show its fixed amounts: the fillet says that a bigger fish gives
+     * more.
+     */
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        registration.addIngredientInfo(new ItemStack(FishingItems.ROD.get()), VanillaTypes.ITEM_STACK,
+                Component.translatable("jei." + HandsOnFishing.MOD_ID + ".rod", HandsOnFishing.sneakKey()));
         ItemStack fillet = Aquaculture.fillet(1);
         if (!fillet.isEmpty()) {
             registration.addIngredientInfo(fillet, VanillaTypes.ITEM_STACK, Component.translatable("jei." + HandsOnFishing.MOD_ID + ".fillets"));

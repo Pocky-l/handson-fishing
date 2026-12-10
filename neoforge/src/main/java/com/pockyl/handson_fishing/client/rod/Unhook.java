@@ -88,8 +88,8 @@ public final class Unhook {
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */
     static void fishAt(Matrix4f toView, Vec3 local) {
-        if (Hanging.shadowPass()) {
-            // Seen from the sun there: not where the fish is on the screen.
+        if (Hanging.shadowPass() || !RodTips.cameraPass()) {
+            // Seen from the sun there, or by another mod's camera: not where the fish is on the screen.
             return;
         }
         Vector4f clip = RenderSystem.getProjectionMatrix().transform(toView.transform(new Vector4f((float) local.x, (float) local.y,
@@ -115,7 +115,7 @@ public final class Unhook {
         if (System.nanoTime() - gripSeen > FRESH_NANOS) {
             return null;
         }
-        Vector3f view = onSightLine(gripX, gripY, (float) distance);
+        Vector3f view = RodTips.sightLine(gripX, gripY, (float) distance);
         if (view == null) {
             return null;
         }
@@ -167,7 +167,8 @@ public final class Unhook {
         // The model's left arm stands at +x, its right at -x: the fist at the arm's far end, the shoulder at its near one.
         Vector3f grip = new Vector3f(-side * GRIP_X, GRIP_Y, 0.0F);
         Vector3f shoulder = new Vector3f(-side * GRIP_X, SHOULDER_Y, 0.0F);
-        Matrix4f outer = new Matrix4f(pose.last().pose());
+        // The hands' pose starts with the camera's turn undone (since 1.21): turned back, it is the view's.
+        Matrix4f outer = ViewSpace.toView(pose.last().pose(), false);
         Matrix4f toLocal = new Matrix4f(outer).invert();
         // In the pose's own frame (the view's bobbing may turn it): the fist and the shoulder at rest.
         Vector3f fistRest = rest.transformPosition(new Vector3f(grip));
@@ -177,7 +178,7 @@ public final class Unhook {
         // The fish on the screen, at the fist's depth: where the fist has to go.
         Vector3f fish = null;
         if (System.nanoTime() - fishSeen < FRESH_NANOS) {
-            Vector3f seen = onSightLine(fishX, fishY, depth);
+            Vector3f seen = RodTips.sightLine(fishX, fishY, depth);
             if (seen != null) {
                 fish = toLocal.transformPosition(seen);
             }
@@ -222,7 +223,7 @@ public final class Unhook {
         } else {
             renderer.renderLeftHand(pose, buffers, light, player);
         }
-        Vector3f fist = pose.last().pose().transformPosition(new Vector3f(grip));
+        Vector3f fist = ViewSpace.toView(pose.last().pose(), false).transformPosition(new Vector3f(grip));
         pose.popPose();
         Vector4f clip = RenderSystem.getProjectionMatrix().transform(new Vector4f(fist, 1.0F));
         if (clip.w > 1.0E-4F) {
@@ -243,25 +244,6 @@ public final class Unhook {
         rest.rotate(Axis.YP.rotationDegrees(side * -135.0F));
         rest.translate(side * 5.6F, 0.0F, 0.0F);
         return rest;
-    }
-
-    /**
-     * The point {@code distance} from the eye that the current projection shows at this point of the screen (view space). Taken
-     * at the middle depth, not the far plane: a shader pack draws the hands with their depth squeezed, and there the far plane's
-     * depth lies past infinity, behind the eye.
-     */
-    @Nullable
-    private static Vector3f onSightLine(float screenX, float screenY, float distance) {
-        Matrix4f unproject = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
-        Vector4f seen = unproject.transform(new Vector4f(screenX, screenY, 0.0F, 1.0F));
-        if (Math.abs(seen.w) < 1.0E-8F) {
-            return null;
-        }
-        Vector3f ray = new Vector3f(seen.x / seen.w, seen.y / seen.w, seen.z / seen.w);
-        if (ray.lengthSquared() < 1.0E-8F) {
-            return null;
-        }
-        return ray.normalize().mul(distance);
     }
 
     /** Oculus' (Iris') hand passes, by reflection: absent without it, and then never a translucent pass. */

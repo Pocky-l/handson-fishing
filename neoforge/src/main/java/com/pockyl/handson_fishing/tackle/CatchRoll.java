@@ -36,6 +36,7 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
+import com.pockyl.handson_fishing.compat.CrabbersDelight;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.compat.TideExtras;
@@ -124,10 +125,16 @@ public final class CatchRoll {
             return fish.isEmpty() ? List.of() : new ArrayList<>(List.of(fish));
         }
         // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
-        float luck = luck(tackle.rod()) + angler.getLuck() + tackle.stats().luck();
+        float luck = luck(tackle.rod()) + angler.getLuck() + tackle.stats().luck() + CrabbersDelight.spotLuck(tackle);
         LootParams params = params(tackle, server, angler);
         if (WaterSurface.onLava(server, tackle.blockPosition())) {
             return LavaRoll.roll(tackle, server, params, luck, pools.tideLava, pools.starcatcher);
+        }
+        // With Crabber's Delight: a bait in the angler's tackle box picks the catch from its own table, as on any rod (a spoon has
+        // no bait).
+        List<ItemStack> boxed = tackle.spoon() ? null : CrabbersDelight.baitRoll(tackle, server, angler);
+        if (boxed != null && !boxed.isEmpty()) {
+            return boxed;
         }
         LootTable table = server.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
@@ -152,7 +159,10 @@ public final class CatchRoll {
         return Starcatcher.reroll(loot, pools.starcatcher, tackle.randomSource());
     }
 
-    /** What a fishing loot table is rolled with at the tackle: the rod, the angler, a stand-in hook, the luck of all three. */
+    /**
+     * What a fishing loot table is rolled with at the tackle: the rod, the angler, a stand-in hook, the luck of all three and of the
+     * place (Crabber's Delight's fishing spots).
+     */
     private static LootParams params(TackleEntity tackle, ServerLevel server, Player angler) {
         ItemStack rod = tackle.rod();
         return new LootParams.Builder(server)
@@ -160,7 +170,7 @@ public final class CatchRoll {
                 .withParameter(LootContextParams.TOOL, rod)
                 .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
                 .withParameter(LootContextParams.ATTACKING_ENTITY, angler)
-                .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck())
+                .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck() + CrabbersDelight.spotLuck(tackle))
                 .create(LootContextParamSets.FISHING);
     }
 

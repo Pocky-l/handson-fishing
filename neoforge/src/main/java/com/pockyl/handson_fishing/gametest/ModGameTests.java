@@ -20,6 +20,16 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void everySceneIsRead(GameTestHelper helper) {
+        RodTests.everySceneIsRead(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void punchyLeavesTheRodToTheGame(GameTestHelper helper) {
+        RodTests.punchyLeavesTheRodToTheGame(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void dyeRamps(GameTestHelper helper) {
         FishingTests.dyeRamps(helper);
     }
@@ -32,6 +42,11 @@ public final class ModGameTests {
     @GameTest(template = "empty")
     public static void installMaterial(GameTestHelper helper) {
         StickTests.installMaterial(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void craftBlank(GameTestHelper helper) {
+        StickTests.craftBlank(helper);
     }
 
     @GameTest(template = "empty", timeoutTicks = 120)

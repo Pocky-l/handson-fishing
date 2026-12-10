@@ -120,6 +120,10 @@ public final class AquaBridge {
         return AquacultureAPI.MATS.NEPTUNIUM;
     }
 
+    public static boolean neptuniumEnabled() {
+        return AquaConfig.NEPTUNIUM_OPTIONS.enableNeptuniumItems.get();
+    }
+
     public static boolean isSchoolGoal(Goal goal) {
         return goal instanceof FollowTypeSchoolLeaderGoal;
     }

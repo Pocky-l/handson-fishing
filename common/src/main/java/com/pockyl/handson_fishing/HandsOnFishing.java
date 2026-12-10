@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
@@ -21,6 +22,14 @@ public final class HandsOnFishing {
     @SuppressWarnings("removal")
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    /**
+     * The sneak key as the player has it bound, for the "%s + right click" of a text: many play with sneak on another key, and a
+     * keybind component is resolved on their client, so a message sent from the server names it too.
+     */
+    public static Component sneakKey() {
+        return Component.keybind("key.sneak");
     }
 
     /** Whether the mod with this id is installed. */
