@@ -64,7 +64,7 @@ final class SchoolGoal extends Goal {
     @Override
     public void start() {
         School school = FishMind.of(fish).school;
-        leaderWas = school != null ? school.leader().position() : fish.position();
+        leaderWas = school != null && school.size() > 0 ? school.leader().position() : fish.position();
         best = Double.MAX_VALUE;
         stuck = 0;
     }
@@ -78,7 +78,8 @@ final class SchoolGoal extends Goal {
     @Override
     public void tick() {
         School school = FishMind.of(fish).school;
-        if (school == null) {
+        // The goal ticks between two looks (canContinueToUse): the school may have broken up since the last one.
+        if (school == null || !school.has(fish) || school.size() < 2) {
             return;
         }
         AbstractFish leader = school.leader();

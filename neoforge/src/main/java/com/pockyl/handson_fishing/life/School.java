@@ -109,10 +109,11 @@ public final class School {
         }
         AbstractFish leader = leader();
         if (!in(leader)) {
-            members.remove(0);
-            members.removeIf(member -> !in(member));
+            drop(members.remove(0));
+            members.removeIf(member -> !in(member) && drop(member));
         } else {
-            members.removeIf(member -> member != leader && (!in(member) || member.distanceToSqr(leader) > STRAY * STRAY));
+            members.removeIf(member -> member != leader && (!in(member) || member.distanceToSqr(leader) > STRAY * STRAY)
+                    && drop(member));
         }
         if (members.size() < 2) {
             members.forEach(member -> FishMind.of(member).school = null);
@@ -123,6 +124,17 @@ public final class School {
         if (!members.contains(fish)) {
             FishMind.of(fish).school = null;
             return false;
+        }
+        return true;
+    }
+
+    /**
+     * {@code member} is out: it forgets this school, or its goal would still follow it between two looks, and the school may
+     * be empty by then. Always true, for {@code removeIf}.
+     */
+    private boolean drop(AbstractFish member) {
+        if (FishMind.has(member) && FishMind.of(member).school == this) {
+            FishMind.of(member).school = null;
         }
         return true;
     }
