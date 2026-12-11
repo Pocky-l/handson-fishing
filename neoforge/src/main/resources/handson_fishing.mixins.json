@@ -12,6 +12,7 @@
     "VillagerTradeMixin"
   ],
   "client": [
+    "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
     "client.GameRendererMixin",
