@@ -18,6 +18,7 @@ import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.compat.CameraHook;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -54,6 +55,9 @@ public final class FishingClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishPose::onPre);
         NeoForge.EVENT_BUS.addListener(FishPose::onPost);
         NeoForge.EVENT_BUS.addListener(TackleView::onTick);
+        if (CameraHook.wanted()) {
+            NeoForge.EVENT_BUS.addListener(CameraHook::onTick);
+        }
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onTick);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onKey);
