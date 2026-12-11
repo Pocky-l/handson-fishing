@@ -12,8 +12,10 @@
     "RetiredRodsLootMixin"
   ],
   "client": [
+    "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
+    "client.ImmersiveFishingHookMixin",
     "client.ItemRendererMixin",
     "client.LivingEntityRendererMixin"
   ],
