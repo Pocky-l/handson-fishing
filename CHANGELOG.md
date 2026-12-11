@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With [Immersive Fishing](https://www.curseforge.com/minecraft/mc-mods/immersive-fishing-cinematic-camera-hidden-hud-rare) the view closes in on the bite and the fight, and the catch is celebrated, on this rod too.
 - With [Camera Unbound](https://www.curseforge.com/minecraft/mc-mods/camera-unbound) the camera follows this rod's float and reacts to a bite.
 
+### Fixed
+- A fish school that broke up no longer crashes the game when one of its fish still followed it ([#2](https://github.com/Pocky-l/handson-fishing/issues/2)).
+
 ## [1.1.2] - 2026-12-10
 ### Added
 - A stronger rod blank is crafted too: the rod and 3 iron ingots, gold ingots, diamonds or (with Aquaculture) neptunium ingots. The rod keeps its parts and enchantments.
