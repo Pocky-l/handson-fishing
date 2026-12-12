@@ -65,6 +65,44 @@ public final class LifeTests {
         });
     }
 
+    /** Fish removed from a school forget it and the rest keep swimming without a crash, down to a lone one (GitHub #2). */
+    @GameTest(template = "pool", timeoutTicks = 300, batch = BATCH)
+    public static void brokenUpSchoolLetsGo(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer player = watcher(helper, new Vec3(5.5D, 2.0D, -10.0D));
+        List<AbstractFish> perch = new ArrayList<>();
+        perch.add(fish(helper, "perch", 2.5D, 2.5D));
+        perch.add(fish(helper, "perch", 8.5D, 2.5D));
+        perch.add(fish(helper, "perch", 5.5D, 8.5D));
+        AbstractFish[] gone = new AbstractFish[2];
+        int[] step = {0};
+        helper.succeedWhen(() -> {
+            School school = FishMind.of(perch.get(0)).school();
+            if (step[0] == 0) {
+                check(helper, school != null && school.size() == 3, "not one school of three yet");
+                gone[0] = school.leader();
+                gone[0].discard();
+                step[0] = 1;
+            }
+            if (step[0] == 1) {
+                // The followers look again: the removed leader is let go and the other two go on as a school.
+                check(helper, FishMind.of(gone[0]).school() == null, "the removed leader still points at its school");
+                List<AbstractFish> left = new ArrayList<>(perch);
+                left.remove(gone[0]);
+                School rest = FishMind.of(left.get(0)).school();
+                check(helper, rest != null && rest.size() == 2 && !rest.has(gone[0]), "the rest are not a school of two");
+                gone[1] = rest.leader();
+                gone[1].discard();
+                step[0] = 2;
+            }
+            // A school of one is no school: nobody points at it.
+            for (AbstractFish one : perch) {
+                check(helper, FishMind.of(one).school() == null, "a fish still points at a broken-up school");
+            }
+            leave(helper, player);
+        });
+    }
+
     /** A perch at the bottom rises until its back is at the surface and gulps there. */
     @GameTest(template = "pool", timeoutTicks = 200, batch = BATCH)
     public static void fishSurfacesAndGulps(GameTestHelper helper) {
