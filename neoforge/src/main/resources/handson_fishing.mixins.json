@@ -15,6 +15,7 @@
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
+    "client.FocusControllerMixin",
     "client.ImmersiveFishingHookMixin",
     "client.ItemRendererMixin",
     "client.LivingEntityRendererMixin"
