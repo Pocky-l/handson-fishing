@@ -13,6 +13,7 @@
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
+    "client.FocusControllerMixin",
     "client.GameRendererMixin",
     "client.ItemModelResolverMixin",
     "client.ItemStackRenderStateMixin",
