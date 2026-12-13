@@ -10,6 +10,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.client.rod.RodModels;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
 import com.pockyl.handson_fishing.client.rod.TackleRenderer;
@@ -30,6 +31,8 @@ public final class FishingClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RodModels::registerStandalone);
+        // Before the first model load: the scene's ghosts are models of ours outside Diegesis' own folder.
+        RodAssets.ghosts().forEach(DiegesisClient::registerModel);
         modBus.addListener(RodModels::modifyBakingResult);
         modBus.addListener(RodModels::bakingCompleted);
         modBus.addListener(RodModels::registerTintSources);
