@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - A client setting turns off the dark backdrop behind the rod while you build it, for packs where another mod hides the rod in first person.
 
+### Fixed
+- The faint reel, line, float, hook and spoon that show where a part goes on the rod you build no longer appear as large pink and black cubes.
+
 ## [1.1.4+1.21.11] - 2026-12-12
 ### Added
 - With [Camera Unbound](https://www.curseforge.com/minecraft/mc-mods/camera-unbound) the camera follows this rod's float and reacts to a bite.
