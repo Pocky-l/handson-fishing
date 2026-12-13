@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.5+26.1.2] - Unreleased
 ### Added
 - A client setting turns off the dark backdrop behind the rod while you build it, for packs where another mod hides the rod in first person.
 
