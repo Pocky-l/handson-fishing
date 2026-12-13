@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - A client setting turns off the dark backdrop behind the rod while you build it, for packs where another mod hides the rod in first person.
 
+### Fixed
+- The faint reel, line, float, hook and spoon that show where a part goes on the rod you build no longer appear as large pink and black cubes.
+
 ## [1.1.4+26.1.2] - 2026-12-12
 ### Added
 - With [Immersive Fishing](https://www.curseforge.com/minecraft/mc-mods/immersive-fishing-cinematic-camera-hidden-hud-rare) the view closes in on the bite and the fight, and the catch is celebrated, on this rod too.

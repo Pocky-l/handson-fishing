@@ -92,6 +92,22 @@ public final class RodAssets {
         return HandsOnFishing.id("item/rod/lure/" + metal + "_spoon");
     }
 
+    /**
+     * Every model a ghost of the rod's scene may show (a part drawn faintly at its empty place, {@code RodBehavior}). Diegesis loads by
+     * itself only the scene models under {@code models/diegesis/}: these are named to it, or the scene draws the missing model.
+     */
+    public static List<Identifier> ghosts() {
+        List<Identifier> ids = new ArrayList<>(List.of(COIL, KNOT));
+        for (String kind : REELS) {
+            ids.add(reel(kind));
+            ids.add(crank(kind));
+        }
+        HOOKS.forEach(name -> ids.add(hook(name)));
+        FLOATS.forEach(kind -> ids.add(floatModel(kind)));
+        SPOONS.forEach(metal -> ids.add(spoon(metal)));
+        return ids;
+    }
+
     /** Every model the look may use; those a resource pack does not have are left out. */
     static List<Identifier> all() {
         List<Identifier> ids = new ArrayList<>(List.of(GUIDES, COIL, KNOT, DISPLAY));
