@@ -60,6 +60,7 @@
   "handson_fishing.configuration.hints": "First-catch hints",
   "handson_fishing.configuration.lose_fish": "Fish can get away",
   "handson_fishing.configuration.fish_life": "Fish life",
+  "handson_fishing.configuration.rod_backdrop": "Dark backdrop behind the rod",
   "tooltip.handson_fishing.rod.fit": "Fit a reel, line and float (%s + right click)",
   "tooltip.handson_fishing.rod.upgrade": "Stronger with %s: at a crafting table or in your hands",
   "tooltip.handson_fishing.rod.or": "%s or %s",

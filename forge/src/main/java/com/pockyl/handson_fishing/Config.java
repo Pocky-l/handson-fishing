@@ -4,13 +4,15 @@ import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 
-/** The world's own settings for the fishing (a server config: every world keeps its own). */
+/** The world's own settings for the fishing (a server config: every world keeps its own), and each player's look (client). */
 public final class Config {
     private static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.BooleanValue TROPHY_WEIGHTS;
     private static final ForgeConfigSpec.BooleanValue HINTS;
     private static final ForgeConfigSpec.BooleanValue LOSE_FISH;
     private static final ForgeConfigSpec.BooleanValue FISH_LIFE;
+    private static final ForgeConfigSpec CLIENT_SPEC;
+    private static final ForgeConfigSpec.BooleanValue ROD_BACKDROP;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -27,6 +29,12 @@ public final class Config {
                 .translation(HandsOnFishing.MOD_ID + ".configuration.fish_life")
                 .define("fish_life", true);
         SPEC = builder.build();
+
+        ForgeConfigSpec.Builder client = new ForgeConfigSpec.Builder();
+        ROD_BACKDROP = client.comment("Darken the world behind the rod while it is built in the hands (Shift + use). Off: the world stays as it is, for packs whose other mods hide the rod behind the dark backdrop in first person.")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.rod_backdrop")
+                .define("rod_backdrop", true);
+        CLIENT_SPEC = client.build();
     }
 
     private Config() {
@@ -35,6 +43,7 @@ public final class Config {
     @SuppressWarnings("removal")
     public static void register() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC);
     }
 
     public static boolean trophyWeights() {
@@ -51,6 +60,11 @@ public final class Config {
 
     public static boolean fishLife() {
         return value(FISH_LIFE);
+    }
+
+    /** Whether the rod's scene darkens the world behind it (client). */
+    public static boolean rodBackdrop() {
+        return CLIENT_SPEC.isLoaded() ? ROD_BACKDROP.get() : ROD_BACKDROP.getDefault();
     }
 
     /** The value, or its default before a world has loaded the config (a client, or the menu). */
