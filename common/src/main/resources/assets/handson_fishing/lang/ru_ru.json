@@ -59,6 +59,7 @@
   "handson_fishing.configuration.hints": "Подсказки первых уловов",
   "handson_fishing.configuration.lose_fish": "Рыба может сойти",
   "handson_fishing.configuration.fish_life": "Жизнь рыб",
+  "handson_fishing.configuration.rod_backdrop": "Тёмный фон за удочкой",
   "tooltip.handson_fishing.rod.fit": "Поставить катушку, леску и поплавок (%s + ПКМ)",
   "tooltip.handson_fishing.rod.upgrade": "Крепче с %s: на верстаке или в руках",
   "tooltip.handson_fishing.rod.or": "%s или %s",
