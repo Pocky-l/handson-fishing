@@ -4,6 +4,10 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- A client setting turns off the dark backdrop behind the rod while you build it, for packs where another mod hides the rod in first person.
+
 ## [1.1.4+26.1.2] - 2026-12-12
 ### Added
 - With [Immersive Fishing](https://www.curseforge.com/minecraft/mc-mods/immersive-fishing-cinematic-camera-hidden-hud-rare) the view closes in on the bite and the fight, and the catch is celebrated, on this rod too.
