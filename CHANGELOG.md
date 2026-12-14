@@ -4,6 +4,10 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6+1.21.11] - Unreleased
+### Fixed
+- A server no longer fails to start when another mod has locked the villagers' trade lists.
+
 ## [1.1.5+1.21.11] - 2026-12-13
 ### Added
 - A client setting turns off the dark backdrop behind the rod while you build it, for packs where another mod hides the rod in first person.
