@@ -182,6 +182,11 @@ public final class StarcatcherTackle {
         return bait == null ? null : bait.part();
     }
 
+    /** What another mod's bait in its tag gives on our rod: a worm's quicker bite, as each of its own. */
+    public static TackleTable.Part otherBait() {
+        return BAIT;
+    }
+
     /** The bait model a bait of Starcatcher's is drawn with on the hook; null for one not drawn and for any other item. */
     @Nullable
     public static String baitModel(Item item) {
