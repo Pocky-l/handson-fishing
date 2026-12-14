@@ -12,11 +12,13 @@ import com.wdiscute.starcatcher.data.MessagesSavedData;
 import com.wdiscute.starcatcher.data.attachments.FishingGuideAttachment;
 import com.wdiscute.starcatcher.fish.CatchInfo;
 import com.wdiscute.starcatcher.fish.FishApi;
+import com.wdiscute.starcatcher.fish.FishOfTheDay;
 import com.wdiscute.starcatcher.fish.FishProperties;
 import com.wdiscute.starcatcher.fish.Rarity;
 import com.wdiscute.starcatcher.fish.SizeAndWeight;
 import com.wdiscute.starcatcher.messageinabottle.message.Message;
 import com.wdiscute.starcatcher.modifiers.Modifier;
+import com.wdiscute.starcatcher.modifiers.catchmodifiers.AbstractCatchModifier;
 import com.wdiscute.starcatcher.registry.SCDataAttachments;
 import com.wdiscute.starcatcher.registry.SCDataComponents;
 import com.wdiscute.starcatcher.registry.SCDataMaps;
@@ -135,12 +137,14 @@ public final class StarcatcherBridge {
      * Starcatcher's catches of the kinds {@code takes} for the place of {@code tackle} (water, lava, or the air a cloud float hangs
      * in), each by its chance there with our bait as its bait, read once for a bite. Every entry of its fish list: its fish, and its
      * shells, boots and weeds, which come as a snag. Fish Tide knows come as Tide's, Aquaculture's from vanilla's table. What the
-     * angler wears counts: ranks kept away, kinds not yet caught sooner, the hour and weather not asked.
+     * angler wears counts: ranks kept away, kinds not yet caught sooner, the hour and weather not asked. Its fish of the day comes
+     * that many times more often, as its own pool has it.
      */
     public static CatchPool pool(Entity tackle, Player angler, ItemStack rod, ItemStack bait, Predicate<Item> takes) {
         Level level = tackle.level();
         ItemStack baited = baited(rod, bait);
         CatchEffects worn = effects(angler, ItemStack.EMPTY);
+        Day day = day(level, angler);
         RandomSource random = level.getRandom();
         // What its hooks and baits do to the catch, done here as its modifiers do it for its bob: kinds not in the guide more often,
         // and the hour and weather not asked.
@@ -167,6 +171,10 @@ public final class StarcatcherBridge {
             if (newKinds > 0 && chance > 0 && !caught.contains(FishApi.getKey(level, fp))) {
                 // Starcatcher puts a new kind that many more times in its pool, where each kind is in it as often as its chance.
                 chance += newKinds;
+            }
+            if (chance > 0 && day.is(fp)) {
+                // Its fish of the day: its place in the pool, new-kind bonus and all, taken that many times.
+                chance *= day.weight();
             }
             pool.add(chance, () -> rolled(fp, kind));
         }
@@ -288,6 +296,39 @@ public final class StarcatcherBridge {
             }
         }
         return worn.build();
+    }
+
+    /**
+     * Starcatcher's fish of the day as its modifier makes it count (in its default list, or worn): that many times its place in the
+     * pool and its own golden chance; none without the modifier.
+     */
+    private static Day day(Level level, Player angler) {
+        FishProperties fish = FishOfTheDay.getFP(level);
+        int weight = 1;
+        float golden = 0.0F;
+        boolean counts = false;
+        if (fish != null) {
+            List<Modifier> modifiers = new ArrayList<>(Modifier.getModifiers(angler));
+            modifiers.addAll(Modifier.getDefaultCatchModifiers());
+            for (Modifier modifier : modifiers) {
+                JsonObject json = json(modifier);
+                if (type(json).equals("fish_of_the_day")) {
+                    counts = true;
+                    weight = Math.max(weight, (int) number(json, "weight_multiplier", 5.0F));
+                    golden = Math.max(golden, number(json, "golden_chance", 0.1F));
+                }
+            }
+        }
+        return counts ? new Day(fish, weight, golden) : Day.NONE;
+    }
+
+    /** Its fish of the day: the entry, how many times its place in the pool, its golden chance. */
+    private record Day(@Nullable FishProperties fish, int weight, float golden) {
+        static final Day NONE = new Day(null, 1, 0.0F);
+
+        boolean is(FishProperties fp) {
+            return fish != null && fish.equals(fp);
+        }
     }
 
     /** Its modifiers summed up in our terms. */
@@ -664,8 +705,7 @@ public final class StarcatcherBridge {
             }
             creature.moveTo(at.x, at.y, at.z, angler.getYRot() + 180.0F, 0.0F);
             level.addFreshEntity(creature);
-            FishCaughtCounter.awardFishCaughtCounter(fp, key, angler, Math.max(1, ticks), 50.0F, false, true, false, true);
-            TournamentHandler.addScore(angler, fp, false, 50.0F);
+            award(angler, fp, key, Math.max(1, ticks), 50.0F, false, false);
             giveGuide(angler);
             return new LandedCatch(isFish, null, true);
         }
@@ -681,8 +721,7 @@ public final class StarcatcherBridge {
                         fp.sizeWeight().getSizeForPercentile(percentile), grams, percentile, golden ? Rarity.GOLDEN : fp.rarity()));
             }
         }
-        FishCaughtCounter.awardFishCaughtCounter(fp, key, angler, Math.max(1, ticks), percentile, perfect, true, golden, true);
-        TournamentHandler.addScore(angler, fp, perfect, percentile);
+        award(angler, fp, key, Math.max(1, ticks), percentile, perfect, golden);
         if (isFish && worn.extraExperience()) {
             // Its own: the fish's rank times how well the minigame went; ours: times the fish's stars.
             angler.giveExperiencePoints(fp.rarity().getXp() * Mth.clamp(Catches.stars(fish), 1, Catches.MAX_STARS) + 1);
@@ -694,14 +733,40 @@ public final class StarcatcherBridge {
     }
 
     /**
+     * The catch as Starcatcher counts its own once it is landed: in the angler's guide (entry, counts, the toast), in the score of the
+     * tournaments the angler is in, then what its modifiers do with a caught fish (its team sharing gives the entry to the angler's
+     * teammates).
+     */
+    private static void award(ServerPlayer angler, FishProperties fp, @Nullable ResourceLocation key, int ticks, float percentile,
+            boolean perfect, boolean golden) {
+        FishCaughtCounter.awardFishCaughtCounter(fp, key, angler, ticks, percentile, perfect, golden, true);
+        TournamentHandler.addScore(angler.getServer(), angler.getUUID(), fp, key, perfect, percentile, ticks);
+        List<AbstractCatchModifier> modifiers = new ArrayList<>(Modifier.getCatchModifiers(angler));
+        modifiers.addAll(Modifier.getDefaultCatchModifiers());
+        for (AbstractCatchModifier modifier : modifiers) {
+            try {
+                // Its own bob goes with the call; there is none of its on our rod, and its own modifiers do not need it here.
+                modifier.onFishCaught(null, angler, fp, key, ticks, percentile, perfect, golden);
+            } catch (RuntimeException e) {
+                // One that needs its bob: not for ours.
+            }
+        }
+    }
+
+    /**
      * Whether this catch is golden, as Starcatcher rolls it: each chance of what is worn, of the tackle and of its settings on its
-     * own (those for perfect catches on a perfect one), never a kind already caught golden or without a guide entry.
+     * own (those for perfect catches on a perfect one), and its fish of the day's, never a kind already caught golden (unless its
+     * settings allow it again, or it is the fish of the day) or without a guide entry.
      */
     private static boolean golden(FishProperties fp, Player angler, CatchEffects worn, boolean perfect) {
         if (worn.noGolden() || !FishCaughtCounter.canCatchGolden(fp, angler)) {
             return false;
         }
         RandomSource random = angler.getRandom();
+        Day day = day(angler.level(), angler);
+        if (day.is(fp) && random.nextFloat() < day.golden()) {
+            return true;
+        }
         for (CatchEffects.Golden chance : worn.golden()) {
             if ((perfect || !chance.perfectOnly()) && random.nextFloat() < chance.chance()) {
                 return true;
@@ -920,10 +985,11 @@ public final class StarcatcherBridge {
         return FishingGuideAttachment.getFishesCaught(angler).containsKey(id);
     }
 
-    /** For the tests: a tournament started now with the angler in it, every rank worth ten points. */
+    /** For the tests: a tournament started now with the angler in it, every rank worth ten points, no bonus for size or a perfect catch. */
     public static Object startTournament(ServerPlayer angler) {
         Tournament tournament = Tournament.empty(UUID.randomUUID(), angler);
-        tournament.scoreSettings = new TournamentScoreSettings(10.0F, 10.0F, 10.0F, 10.0F, 10.0F, 10.0F, 0.0F, 0.0F);
+        tournament.scoreSettings = new TournamentScoreSettings(TournamentScoreSettings.Mode.COMPLEX, false, 10.0F, 10.0F, 10.0F, 10.0F,
+                10.0F, 10.0F, 0.0F, 1.0F);
         tournament.durationInTicks = 72000L;
         TournamentHandler.startTournament(angler, tournament);
         return tournament;
@@ -940,6 +1006,23 @@ public final class StarcatcherBridge {
         }
         TournamentHandler.cancelTournament(angler.level(), started);
         return score;
+    }
+
+    /**
+     * For the tests: Starcatcher's fish of the day made the entry of {@code kind} (none for an item it has no entry for), quietly (no
+     * player is told); gives the one it was, for {@link #restoreFishOfTheDay}.
+     */
+    public static ResourceLocation makeFishOfTheDay(ServerLevel level, Item kind) {
+        ResourceLocation before = FishOfTheDay.getKey(level);
+        FishProperties fp = of(level, kind);
+        ResourceLocation key = fp == null ? null : FishApi.getKey(level, fp);
+        restoreFishOfTheDay(level, key == null ? com.wdiscute.starcatcher.Starcatcher.MISSINGNO : key);
+        return before;
+    }
+
+    /** For the tests: Starcatcher's fish of the day set back to {@code key}. */
+    public static void restoreFishOfTheDay(ServerLevel level, ResourceLocation key) {
+        com.wdiscute.starcatcher.data.FishOfTheDaySavedData.get(level).set(FishOfTheDay.getNight(level), key);
     }
 
     /** For the tests: the weight in grams Starcatcher keeps on a fish item, below 0 when it keeps none. */

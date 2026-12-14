@@ -5,6 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
@@ -26,6 +27,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.CatchEffects;
+import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
@@ -38,6 +40,7 @@ import com.pockyl.handson_fishing.tackle.CatchRoll;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -368,6 +371,48 @@ public final class StarcatcherCatchTests {
         creepers.forEach(Creeper::discard);
         angler.leave(helper);
         helper.succeed();
+    }
+
+    /**
+     * Its fish of the day comes on our rod as often as in its own pool: its place taken five times. The kind is one of the spot's
+     * fish, made the fish of the day for the test only.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
+    public static void fishOfTheDayComesMoreOften(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, false);
+        ServerLevel level = helper.getLevel();
+        ResourceLocation before = StarcatcherBridge.makeFishOfTheDay(level, Items.AIR);
+        int picks = 4000;
+        Map<Item, Integer> plain = picks(angler, picks);
+        Item kind = null;
+        for (Map.Entry<Item, Integer> entry : plain.entrySet()) {
+            double share = entry.getValue() / (double) picks;
+            if (share > 0.03D && share < 0.3D && (kind == null || entry.getValue() > plain.get(kind))) {
+                kind = entry.getKey();
+            }
+        }
+        check(helper, kind != null, "a fish of the spot to make the fish of the day: " + plain);
+        StarcatcherBridge.makeFishOfTheDay(level, kind);
+        Map<Item, Integer> day = picks(angler, picks);
+        StarcatcherBridge.restoreFishOfTheDay(level, before);
+        double share = plain.get(kind) / (double) picks;
+        double expected = 5.0D * share / (1.0D + 4.0D * share);
+        double got = day.getOrDefault(kind, 0) / (double) picks;
+        check(helper, Math.abs(got - expected) < 0.06D, "the fish of the day comes five times as often: " + share + " -> " + got
+                + ", expected " + expected);
+        angler.leave(helper);
+        helper.succeed();
+    }
+
+    /** How often each of Starcatcher's fish of the spot comes in {@code picks} picks from a fresh pool for the angler's float. */
+    private static Map<Item, Integer> picks(Anglers.Out angler, int picks) {
+        CatchPool pool = Starcatcher.pool(angler.tackle(), angler.player(), angler.rod(), ItemStack.EMPTY,
+                kind -> new ItemStack(kind).is(ItemTags.FISHES));
+        Map<Item, Integer> counts = new HashMap<>();
+        for (int i = 0; i < picks; i++) {
+            counts.merge(pool.pick(angler.player().getRandom()).getItem(), 1, Integer::sum);
+        }
+        return counts;
     }
 
     /** Holds the reel while a catch is on and the drag does not slip, every tick. */
