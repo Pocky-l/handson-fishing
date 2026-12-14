@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s new wooden hook goes on the rod, and its potions work on the rod.
+- Baits from other mods that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) accepts go on the rod too.
 
 ### Changed
 - Works with [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5; an older Starcatcher has to be updated.
