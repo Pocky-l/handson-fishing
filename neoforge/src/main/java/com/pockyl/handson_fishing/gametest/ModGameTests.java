@@ -29,6 +29,22 @@ public final class ModGameTests {
         RodTests.punchyLeavesTheRodToTheGame(helper);
     }
 
+    /**
+     * Another mod may leave an unmodifiable trade list in the villagers' trade event (a server that would not start): the
+     * fisherman's rod is still sold as ours, through a copy.
+     */
+    @GameTest(template = "empty")
+    public static void tradesSurviveAnUnmodifiableList(GameTestHelper helper) {
+        net.minecraft.world.entity.npc.VillagerTrades.ItemListing rodTrade = (trader, random) -> new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(net.minecraft.world.item.Items.EMERALD, 3), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FISHING_ROD), 3, 10, 0.2F);
+        it.unimi.dsi.fastutil.ints.Int2ObjectMap<java.util.List<net.minecraft.world.entity.npc.VillagerTrades.ItemListing>> trades = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+        trades.put(1, java.util.List.of(rodTrade));
+        com.pockyl.handson_fishing.loot.RetiredRodsTrades.onVillagerTrades(new net.neoforged.neoforge.event.village.VillagerTradesEvent(trades, net.minecraft.world.entity.npc.VillagerProfession.FISHERMAN, helper.getLevel().registryAccess()));
+        net.minecraft.world.item.trading.MerchantOffer offer = trades.get(1).get(0).getOffer(null, helper.getLevel().getRandom());
+        helper.assertTrue(offer != null && offer.getResult().is(com.pockyl.handson_fishing.registry.FishingItems.ROD.get()),
+                "the fisherman's rod trade sells our rod");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void dyeRamps(GameTestHelper helper) {
         FishingTests.dyeRamps(helper);

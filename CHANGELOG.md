@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.6+1.21.1] - Unreleased
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.
+- Baits from other mods that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) accepts go on the rod too.
 
 ### Changed
 - Works with [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5; an older Starcatcher has to be updated.
+
+### Fixed
+- A server no longer fails to start when another mod has locked the villagers' trade lists.
 
 ## [1.1.5+1.21.1] - 2026-12-13
 ### Added
