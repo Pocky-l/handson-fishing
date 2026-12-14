@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.6+26.3] - Unreleased
+## [1.1.6+26.3] - 2026-12-14
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s new wooden hook goes on the rod, and its potions work on the rod.
