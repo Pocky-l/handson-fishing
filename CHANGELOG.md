@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.
 - Baits from other mods that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) accepts go on the rod too.
+- [Hybrid Aquatic](https://modrinth.com/mod/hybrid-aquatic)'s five hooks go on the rod, each with its own effect: sooner bites by day or at night, more luck, or a creeper or Karkinos brought up instead of the catch.
 
 ### Changed
 - Works with [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5; an older Starcatcher has to be updated.

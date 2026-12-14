@@ -193,6 +193,24 @@ final class Landing {
         slots.setStackInSlot(RodSlots.BAIT, bait);
     }
 
+    /**
+     * A hook that called a creature up (Hybrid Aquatic's) is used up, with a snap; what bait is left on it comes back to the angler,
+     * as when a hook is taken off in the rod's scene.
+     */
+    static void useHook(Player angler, ItemStack rod) {
+        angler.level().playSound(null, angler.getX(), angler.getY(), angler.getZ(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.8F, 1.0F);
+        if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem)) {
+            return;
+        }
+        ItemStackHandler slots = RodTackle.slots(rod);
+        ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
+        slots.setStackInSlot(RodSlots.HOOK, ItemStack.EMPTY);
+        if (!bait.isEmpty()) {
+            slots.setStackInSlot(RodSlots.BAIT, ItemStack.EMPTY);
+            angler.getInventory().placeItemBackInInventory(bait);
+        }
+    }
+
     /** The bucket on the hook went home with a fish in it: one less on the rod. */
     private static void useBucket(Player angler, ItemStack rod) {
         if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem)) {

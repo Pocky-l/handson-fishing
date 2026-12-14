@@ -84,6 +84,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
 
+[![Hybrid Aquatic](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/hybrid-aquatic.png)](https://modrinth.com/mod/hybrid-aquatic) ✅ **[Hybrid Aquatic](https://modrinth.com/mod/hybrid-aquatic)** (optional) - its five hooks go on your rod: the barbed one gets bites sooner by day, the glowing one at night, the magnetic one brings luck, and the CreeperMagnet and ominous hooks bring up a creeper or Karkinos instead of the catch, used up when they do.
+
 Minecraft 1.21.1 with [NeoForge](https://neoforged.net) only.
 
 ## Installation
@@ -110,6 +112,7 @@ The jar is written to `neoforge/build/libs/`.
 - Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis). With [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) by Shadow and Girafi
   its fish, hooks, baits and fishing line join in; the rods, hooks,
   reels, lines, floats and spoons of this mod are its own.
+- Thanks to Hybrid Labs for [Hybrid Aquatic](https://modrinth.com/mod/hybrid-aquatic): its hooks go on the rod.
 - The title font is [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License).
 
 ## License
