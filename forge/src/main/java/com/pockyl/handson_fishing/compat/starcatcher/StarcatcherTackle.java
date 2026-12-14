@@ -47,6 +47,8 @@ public final class StarcatcherTackle {
             // Its plain iron hook and the one made of vanilla's rod: drawn and counted as our iron hook, plain.
             Map.entry("hook", new Hook(HookKind.IRON, TackleTable.Part.NONE)),
             Map.entry("vanilla_hook", new Hook(HookKind.IRON, TackleTable.Part.NONE)),
+            // Its wooden first hook: drawn and counted as our first hook, the bone one, plain.
+            Map.entry("wood_hook", new Hook(HookKind.BONE, TackleTable.Part.NONE)),
             // A golden catch more often there: drawn and counted as our gold hook (luck).
             Map.entry("gold_hook", new Hook(HookKind.GOLD, TackleTable.Part.NONE)),
             // Its heavy hook: drawn and counted as ours, deep and short.

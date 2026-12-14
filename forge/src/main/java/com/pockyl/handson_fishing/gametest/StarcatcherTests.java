@@ -273,9 +273,9 @@ public final class StarcatcherTests {
      */
     @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
     public static void starcatcherTackleOnOurSlots(GameTestHelper helper) {
-        for (String hook : List.of("hook", "vanilla_hook", "gold_hook", "heavy_hook", "split_hook", "copper_hook", "exposed_copper_hook",
-                "weathered_copper_hook", "oxidised_copper_hook", "amethyst_hook", "shiny_hook", "mossy_hook", "stone_hook", "echoing_hook",
-                "frozen_hook", "rusty_hook")) {
+        for (String hook : List.of("hook", "vanilla_hook", "wood_hook", "gold_hook", "heavy_hook", "split_hook", "copper_hook",
+                "exposed_copper_hook", "weathered_copper_hook", "oxidised_copper_hook", "amethyst_hook", "shiny_hook", "mossy_hook",
+                "stone_hook", "echoing_hook", "frozen_hook", "rusty_hook")) {
             check(helper, Tackle.fits(RodTackle.HOOK, sc(hook)), "its " + hook + " goes on our hook slot");
         }
         for (String bobber : List.of("bobber", "vanilla_bobber", "steady_bobber", "clear_bobber", "golden_bobber", "glowing_bobber",
@@ -284,6 +284,7 @@ public final class StarcatcherTests {
         }
         check(helper, Tackle.hook(sc("copper_hook")).name().equals("starcatcher_copper")
                 && TackleTable.of(sc("copper_hook")).get(Stat.SENSITIVITY) == 2, "its copper hook: its own model, quick to set");
+        check(helper, Tackle.hook(sc("wood_hook")).name().equals("bone"), "its wood hook is our first hook, the bone one");
         check(helper, Tackle.hook(sc("gold_hook")).name().equals("gold") && TackleTable.of(sc("gold_hook")).get(Stat.LUCK) == 1,
                 "its gold hook is our gold hook");
         check(helper, Tackle.hook(sc("split_hook")).doubleCatch() > 0.0D
