@@ -50,7 +50,7 @@ public final class Tackle {
      */
     public static boolean isBait(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(BAITS) || Aquaculture.isBait(stack) || Starcatcher.liveBait(stack)
-                || Starcatcher.summoningBait(stack));
+                || Starcatcher.summoningBait(stack) || Starcatcher.otherBait(stack));
     }
 
     /** How much quicker a fish comes to this bait (Aquaculture's own number for its baits). */

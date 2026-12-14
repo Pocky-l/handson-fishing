@@ -54,6 +54,8 @@ public final class Starcatcher {
     private static final Identifier STAND_IN = Identifier.fromNamespaceAndPath(MOD_ID, "fish");
     /** Starcatcher's own fish, which have no entity of their own name: they swim as the stand-in. */
     private static final TagKey<Item> OWN_FISH = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "starcaught_fishable_fish"));
+    /** Its bait tag, which also names other mods' baits (Alex's Mobs' maggots, Fish of Thieves' worms). */
+    private static final TagKey<Item> BAITS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "baits"));
 
     private static volatile boolean broken;
 
@@ -127,7 +129,23 @@ public final class Starcatcher {
     /** What its bait gives on our hook, null for any other stack. */
     @Nullable
     public static TackleTable.Part baitPart(ItemStack bait) {
-        return loaded() ? StarcatcherTackle.bait(bait.getItem()) : null;
+        if (!loaded()) {
+            return null;
+        }
+        TackleTable.Part own = StarcatcherTackle.bait(bait.getItem());
+        return own == null && otherBait(bait) ? StarcatcherTackle.otherBait() : own;
+    }
+
+    /**
+     * Another mod's bait that Starcatcher takes on its rod (its tag): it goes on our hook too. Vanilla's items in that tag (the
+     * bucket, the skull) and its own baits are handled by name.
+     */
+    public static boolean otherBait(ItemStack stack) {
+        if (!loaded() || !stack.is(BAITS)) {
+            return false;
+        }
+        String namespace = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
+        return !"minecraft".equals(namespace) && !MOD_ID.equals(namespace);
     }
 
     /** The float model its bobber is drawn with; {@code otherwise} for any other stack. */
