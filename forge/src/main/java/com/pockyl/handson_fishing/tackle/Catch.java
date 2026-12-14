@@ -16,6 +16,7 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchEffects;
+import com.pockyl.handson_fishing.compat.HybridAquatic;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.FishMind;
 import com.pockyl.handson_fishing.rod.HookKind;
@@ -129,12 +130,17 @@ public final class Catch {
 
     /** A fresh wait for this cast, by the rod's bite rate. */
     int fullWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn());
+        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() * byHour());
     }
 
     /** Half a fresh wait: after a fish turned away or left the bait. */
     int halfWait() {
-        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() / 2.0F);
+        return Math.round(lureWait(lureSpeed, tackle.baited(), tackle.randomSource()) * tackle.stats().bite() * worn() * byHour() / 2.0F);
+    }
+
+    /** How many times as long the wait is in this hour: shorter with Hybrid Aquatic's barbed hook by day, its glowing one at night. */
+    private float byHour() {
+        return HybridAquatic.waitScale(tackle.stats().features(), tackle.level());
     }
 
     /** How many times longer the wait is for what the angler wears and has drunk (Starcatcher's hats and potions). */
@@ -487,6 +493,13 @@ public final class Catch {
         List<ItemStack> rolled = coming != null ? coming : CatchRoll.roll(tackle);
         coming = null;
         if (rolled.isEmpty()) {
+            return false;
+        }
+        if (HybridAquatic.callUp(player, CatchRoll.hook(inHand), tackle.position()) != null) {
+            // Hybrid Aquatic's CreeperMagnet or ominous hook called its creature up instead of the catch: it took the bait and the
+            // hook, and the line comes in.
+            Landing.useBait(player, inHand, tackle.randomSource());
+            Landing.useHook(player, inHand);
             return false;
         }
         hook(rolled, inHand);

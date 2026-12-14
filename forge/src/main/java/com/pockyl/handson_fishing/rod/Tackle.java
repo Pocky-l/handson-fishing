@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 
 /**
@@ -40,6 +41,10 @@ public final class Tackle {
         HookKind tide = TideTackle.hook(stack.getItem());
         if (tide != null) {
             return tide;
+        }
+        HookKind hybridAquatic = HybridAquaticTackle.hook(stack.getItem());
+        if (hybridAquatic != null) {
+            return hybridAquatic;
         }
         HookKind starcatcher = Starcatcher.hook(stack);
         return starcatcher == null ? HookKind.NONE : starcatcher;

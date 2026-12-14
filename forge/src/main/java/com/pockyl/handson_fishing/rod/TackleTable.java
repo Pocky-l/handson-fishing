@@ -9,6 +9,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LavaFishing;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
@@ -190,7 +191,9 @@ public final class TackleTable {
             default -> {
                 Part tide = TideTackle.hookPart(kind.name());
                 Part lavaFishing = LavaFishing.hookPart(kind.name());
-                yield tide != null ? tide : lavaFishing != null ? lavaFishing : orNone(Starcatcher.hookPart(kind.name()));
+                Part hybridAquatic = HybridAquaticTackle.hookPart(kind.name());
+                yield tide != null ? tide : lavaFishing != null ? lavaFishing : hybridAquatic != null ? hybridAquatic
+                        : orNone(Starcatcher.hookPart(kind.name()));
             }
         };
     }

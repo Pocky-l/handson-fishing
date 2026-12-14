@@ -24,9 +24,11 @@ import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.client.FishingClient;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.HybridAquatic;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.gametest.AquacultureTests;
 import com.pockyl.handson_fishing.gametest.LavaFishingTests;
+import com.pockyl.handson_fishing.gametest.HybridAquaticTests;
 import com.pockyl.handson_fishing.gametest.LilisTests;
 import com.pockyl.handson_fishing.gametest.NetherDepthsTests;
 import com.pockyl.handson_fishing.gametest.LavaTests;
@@ -72,6 +74,7 @@ public final class HandsOnFishingForge {
         Aquaculture.register(modBus);
         Starcatcher.register(modBus);
         Tide.register(modBus);
+        HybridAquatic.register(modBus);
         modBus.addListener(AquacultureTests::register);
         modBus.addListener(TideTests::register);
         modBus.addListener(StarcatcherTests::register);
@@ -79,6 +82,7 @@ public final class HandsOnFishingForge {
         modBus.addListener(LavaFishingTests::register);
         modBus.addListener(LilisTests::register);
         modBus.addListener(NetherDepthsTests::register);
+        modBus.addListener(HybridAquaticTests::register);
         modBus.addListener(TideLifeTests::register);
         modBus.addListener(StarcatcherLifeTests::register);
         RodStation.register();

@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.compat.lavafishing.LavaFishingTackle;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
@@ -27,10 +28,11 @@ public final class RodAssets {
     static final ResourceLocation DISPLAY = HandsOnFishing.id("item/rod/display");
     /**
      * The hooks drawn, by {@link com.pockyl.handson_fishing.rod.HookKind#name}: ours (bone; iron and gold share Aquaculture's), then
-     * Aquaculture's, then those made for Starcatcher's hooks, Tide's and Lava Fishing's.
+     * Aquaculture's, then those made for Starcatcher's hooks, Tide's, Lava Fishing's and Hybrid Aquatic's.
      */
     public static final List<String> HOOKS = Stream.of(List.of("bone", "iron", "gold", "diamond", "light", "heavy", "double", "redstone",
-            "note", "nether_star"), StarcatcherTackle.HOOK_MODELS, TideTackle.HOOK_MODELS, LavaFishingTackle.HOOK_MODELS)
+            "note", "nether_star"), StarcatcherTackle.HOOK_MODELS, TideTackle.HOOK_MODELS, LavaFishingTackle.HOOK_MODELS,
+            HybridAquaticTackle.HOOK_MODELS)
             .flatMap(List::stream).toList();
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",

@@ -1,0 +1,49 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/hooks_hybrid_aquatic",
+    "t": "handson_fishing:item/rod/hooks_hybrid_aquatic"
+  },
+  "elements": [
+    {
+      "name": "hook_glowing",
+      "from": [
+        7.5,
+        5,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            6,
+            3
+          ],
+          "texture": "#t",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            8,
+            3
+          ],
+          "texture": "#t",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    }
+  ]
+}

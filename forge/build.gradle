@@ -22,9 +22,10 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run seven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // The game tests run eight times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
         // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing (gameTestServerLava), with
-        // Lili's Lucky Lures (gameTestServerLilis) and with Nether Depths Upgrade (gameTestServerNetherDepths).
+        // Lili's Lucky Lures (gameTestServerLilis), with Nether Depths Upgrade (gameTestServerNetherDepths) and with Hybrid
+        // Aquatic (gameTestServerHybridAquatic).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory, with Diegesis in its mods folder (see syncDevMods).
@@ -65,6 +66,12 @@ legacyForge {
         gameTestServerNetherDepths {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-netherdepths')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerHybridAquatic {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-hybridaquatic')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -125,6 +132,11 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Hybrid Aquatic, Hybrid API, GeckoLib and Kotlin for Forge for the game-test run with Hybrid Aquatic, remapped the same way.
+    hybridaquatic {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 obfuscation.createRemappingConfiguration(configurations.aquaculture)
 obfuscation.createRemappingConfiguration(configurations.tide)
@@ -132,6 +144,7 @@ obfuscation.createRemappingConfiguration(configurations.starcatcher)
 obfuscation.createRemappingConfiguration(configurations.lavafishing)
 obfuscation.createRemappingConfiguration(configurations.lilis)
 obfuscation.createRemappingConfiguration(configurations.netherdepths)
+obfuscation.createRemappingConfiguration(configurations.hybridaquatic)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
@@ -166,6 +179,12 @@ dependencies {
     // gameTestServerNetherDepths' mods folder, with GeckoLib.
     modNetherdepths "maven.modrinth:nether-depths-upgrade:${netherdepths_version}"
     modNetherdepths "maven.modrinth:geckolib:${geckolib_version}"
+    // Hybrid Aquatic: optional, never compiled against (its hooks are known by id); at run time only in
+    // gameTestServerHybridAquatic's mods folder, with Hybrid API, GeckoLib and Kotlin for Forge.
+    modHybridaquatic "maven.modrinth:hybrid-aquatic:${hybridaquatic_version}"
+    modHybridaquatic "maven.modrinth:hybrid-api:${hybridapi_version}"
+    modHybridaquatic "maven.modrinth:geckolib:${geckolib_version}"
+    modHybridaquatic "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -194,7 +213,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-lilis',
-            'gametest-netherdepths']
+            'gametest-netherdepths', 'gametest-hybridaquatic']
             .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
@@ -240,6 +259,12 @@ var syncNetherDepthsMods = tasks.register('syncNetherDepthsMods', Sync) {
     into 'run/gametest-netherdepths/mods'
 }
 tasks.named('runGameTestServerNetherDepths') { dependsOn syncNetherDepthsMods, prepareGameTestServer }
+var syncHybridAquaticMods = tasks.register('syncHybridAquaticMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.hybridaquatic)
+    into 'run/gametest-hybridaquatic/mods'
+}
+tasks.named('runGameTestServerHybridAquatic') { dependsOn syncHybridAquaticMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
