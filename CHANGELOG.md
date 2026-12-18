@@ -6,8 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ## [1.1.6] - 2026-12-18
+### Added
+- The Angler's Journal has a new water, Sky and void: [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s void fish and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the air, each with how to catch it, marked "here" in the End.
+
 ### Fixed
 - The game no longer fails to start in some big modpacks when another mod changes item models: if a rod's look cannot be built, the rod shows a simpler model instead.
+- [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s void hook and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s cloud bobber now say so when they come down on land: they hang in the air only when cast out over a drop of 6 blocks or more.
 
 ## [1.1.5] - 2026-12-14
 ### Added
