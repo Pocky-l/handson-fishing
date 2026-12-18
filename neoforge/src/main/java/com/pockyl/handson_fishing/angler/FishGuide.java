@@ -38,7 +38,9 @@ public final class FishGuide {
         /** Cave waters: Starcatcher's underground fish (none of vanilla's or Aquaculture's). */
         UNDERGROUND(Items.POINTED_DRIPSTONE),
         /** Lava, fished with a lava-proof hook: Starcatcher's and Lava Fishing's lava fish. */
-        LAVA(Items.LAVA_BUCKET);
+        LAVA(Items.LAVA_BUCKET),
+        /** Sky and void, fished in the air on Starcatcher's cloud bobber, which hangs there over a drop: its fish of the air. */
+        VOID(Items.ENDER_PEARL);
 
         private final Item icon;
 
@@ -180,10 +182,13 @@ public final class FishGuide {
 
     /**
      * The place named by another mod's words for it (Starcatcher's biomes and heights), as one
-     * of ours: lava first, then caves, then the special biomes, then sea or fresh water; any water when nothing says.
+     * of ours: the void first, then lava, then caves, then the special biomes, then sea or fresh water; any water when nothing says.
      */
     public static Habitat habitatOf(String words) {
         String w = words.toLowerCase(Locale.ROOT);
+        if (has(w, " void")) {
+            return Habitat.VOID;
+        }
         if (has(w, "lava")) {
             return Habitat.LAVA;
         }

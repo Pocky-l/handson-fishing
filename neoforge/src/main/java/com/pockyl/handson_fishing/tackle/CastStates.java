@@ -1,12 +1,15 @@
 package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+
+import com.pockyl.handson_fishing.HandsOnFishing;
 
 /** The cast out of the water: on the rod, in the air, on land, and a bare hook going down. */
 final class CastStates {
@@ -78,6 +81,7 @@ final class CastStates {
                     // float out of the water, until a use takes it back.
                     tackle.setDeltaMovement(flight.velocity());
                     tackle.to(TackleState.GROUND);
+                    noDrop(tackle);
                 }
                 return;
             }
@@ -93,6 +97,7 @@ final class CastStates {
             if (!hit.water()) {
                 tackle.setDeltaMovement(hit.top() ? Vec3.ZERO : new Vec3(0.0D, Math.min(0.0D, velocity.y), 0.0D));
                 tackle.to(TackleState.GROUND);
+                noDrop(tackle);
             } else if (tackle.floats()) {
                 // The float plunges a little and slides on a touch before it lies still.
                 tackle.water.kick(velocity.y * 0.2D);
@@ -106,6 +111,17 @@ final class CastStates {
                 tackle.setDeltaMovement(velocity.multiply(0.3D, 0.2D, 0.3D));
                 tackle.to(TackleState.SINK);
             }
+        }
+    }
+
+    /**
+     * A cloud float came down on land, or hangs short on a pole's line: it hangs in the air only out over a drop, and the angler
+     * is told so, or the float that fishes the air would seem to do nothing.
+     */
+    private static void noDrop(TackleEntity tackle) {
+        Player angler = tackle.angler();
+        if (tackle.cloud() && angler != null) {
+            angler.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".air_drop", CLOUD_DROP));
         }
     }
 
