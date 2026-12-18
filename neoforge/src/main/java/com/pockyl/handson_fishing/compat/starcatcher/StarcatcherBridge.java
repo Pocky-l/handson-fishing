@@ -502,7 +502,7 @@ public final class StarcatcherBridge {
 
     /**
      * Starcatcher's fish our rod can catch, for the journal: those {@link #pool} takes (its fish entries of {@code #minecraft:fishes},
-     * not Aquaculture's, not vanilla's) of water or lava (on a lava-proof hook; not its fish of the void).
+     * not Aquaculture's, not vanilla's) of water, lava (on a lava-proof hook) or the air (on its cloud bobber).
      * Each with its place as its guide puts it (a lone biome's name, its own words for lakes or caves and for heights other than the
      * surface) mapped onto ours, and the hours, weather and moon it wants. The restrictions are read as their data says them (each
      * written back out by its own codec): their fields are private.
@@ -543,7 +543,7 @@ public final class StarcatcherBridge {
         return entries;
     }
 
-    /** A fish's entry from its restrictions; null when it lives neither in water nor in lava (the void, the air). */
+    /** A fish's entry from its restrictions; null when it lives neither in water, nor in lava, nor in the air. */
     @Nullable
     private static FishGuide.Entry entry(Item kind, FishProperties fp) {
         StringBuilder words = new StringBuilder();
@@ -564,10 +564,14 @@ public final class StarcatcherBridge {
                 case "fluid" -> {
                     List<String> fluids = strings(json, "fluids");
                     if (!fluids.contains("minecraft:water")) {
-                        if (!fluids.contains("minecraft:lava")) {
+                        if (fluids.contains("minecraft:lava")) {
+                            words.append(" lava");
+                        } else if (fluids.contains("minecraft:empty")) {
+                            // Its fish of the sky and the void, on the cloud bobber.
+                            words.append(" void");
+                        } else {
                             return null;
                         }
-                        words.append(" lava");
                     }
                 }
                 case "biome" -> {
