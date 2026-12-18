@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.1.6] - 2026-12-18
+### Fixed
+- The game no longer fails to start in some big modpacks when another mod changes item models: if a rod's look cannot be built, the rod shows a simpler model instead.
+
 ## [1.1.5] - 2026-12-14
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.

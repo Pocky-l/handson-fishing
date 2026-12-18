@@ -20,19 +20,22 @@ import com.pockyl.handson_fishing.tackle.AnglerLink;
 final class RodModel extends BakedModelWrapper<BakedModel> {
     private final ItemOverrides overrides;
 
-    /** {@code plain}: the item's look with nothing known of the stack (the bare blank, a retired rod as phase 1 showed it). */
-    RodModel(RodLibrary library, BakedModel plain) {
+    /**
+     * {@code plainLook}: the item's look with nothing known of the stack (the bare blank, a retired rod as phase 1 showed it);
+     * {@code plain}: that look composed, or the item's own model when it could not be composed yet (see {@link RodLibrary}).
+     */
+    RodModel(RodLibrary library, RodLibrary.Look plainLook, BakedModel plain) {
         super(plain);
         this.overrides = new ItemOverrides() {
             @Override
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity,
                     int seed) {
                 RodParts parts = RodParts.of(stack);
-                if (parts == null) {
-                    return originalModel;
+                ComposedRod rod = parts == null ? null : library.composed(new RodLibrary.Look(parts.material(), parts.reel(),
+                        parts.line(), isCast(stack, entity)));
+                if (rod == null) {
+                    rod = library.composed(plainLook);
                 }
-                ComposedRod rod = library.composed(new RodLibrary.Look(parts.material(), parts.reel(), parts.line(),
-                        isCast(stack, entity)));
                 return rod != null ? rod : originalModel;
             }
         };

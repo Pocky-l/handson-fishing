@@ -12,7 +12,6 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.registries.ForgeRegistries;
-import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.DyeRamps;
@@ -47,26 +46,40 @@ public final class RodModels {
     }
 
     public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        Map<ResourceLocation, BakedModel> models = event.getModels();
-        RodLibrary library = RodLibrary.bake(id -> PRESENT.contains(id) ? models.get(id) : null);
-        int composed = 0;
-        // Our rod: the bare blank until the stack says more.
-        composed += replace(models, FishingItems.ROD.getId(), library.composed(new RodLibrary.Look(RodMaterial.WOODEN, null, false, false)),
-                library);
-        // The retired rods keep the full look phase 1 gave them (Tide's too, each as its material).
-        for (Map.Entry<ResourceLocation, RodMaterial> rod : RetiredRods.rods().entrySet()) {
-            composed += replace(models, rod.getKey(), library.composed(new RodLibrary.Look(rod.getValue(), "wooden", true, false)), library);
-        }
-        HandsOnFishing.LOGGER.debug("Composed {} rod models from {} part models", composed, PRESENT.size());
+        compose(event.getModels(), PRESENT);
     }
 
-    private static int replace(Map<ResourceLocation, BakedModel> models, ResourceLocation item, @Nullable ComposedRod plain,
+    /**
+     * Puts the rod models in {@code models}, the part models {@code present} being there; how many rods it replaced. Never
+     * throws: the rods' look must not stop a resource load (which would roll the resource packs back and fail the game's start),
+     * so a rod that cannot be composed keeps its item model and the failure is logged (see {@link RodLibrary}).
+     */
+    public static int compose(Map<ResourceLocation, BakedModel> models, Set<ResourceLocation> present) {
+        int composed = 0;
+        try {
+            RodLibrary library = RodLibrary.bake(id -> present.contains(id) ? models.get(id) : null);
+            // Our rod: the bare blank until the stack says more.
+            composed += replace(models, FishingItems.ROD.getId(), new RodLibrary.Look(RodMaterial.WOODEN, null, false, false), library);
+            // The retired rods keep the full look phase 1 gave them (Tide's too, each as its material).
+            for (Map.Entry<ResourceLocation, RodMaterial> rod : RetiredRods.rods().entrySet()) {
+                composed += replace(models, rod.getKey(), new RodLibrary.Look(rod.getValue(), "wooden", true, false), library);
+            }
+        } catch (RuntimeException e) {
+            HandsOnFishing.LOGGER.error("Could not compose the rod models: the rods not composed yet keep their item models", e);
+        }
+        HandsOnFishing.LOGGER.debug("Composed {} rod models from {} part models", composed, present.size());
+        return composed;
+    }
+
+    private static int replace(Map<ResourceLocation, BakedModel> models, ResourceLocation item, RodLibrary.Look plainLook,
             RodLibrary library) {
         ModelResourceLocation key = new ModelResourceLocation(item, "inventory");
-        if (plain == null || !models.containsKey(key)) {
+        BakedModel own = models.get(key);
+        if (own == null || !library.hasBody(plainLook.material())) {
             return 0;
         }
-        models.put(key, new RodModel(library, plain));
+        ComposedRod plain = library.composedEarly(plainLook);
+        models.put(key, new RodModel(library, plainLook, plain != null ? plain : own));
         return 1;
     }
 
