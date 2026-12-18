@@ -7,8 +7,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -18,6 +20,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -45,6 +49,7 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.Tackle;
 import com.pockyl.handson_fishing.rod.TackleTable;
+import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -395,6 +400,110 @@ public final class TideTests {
         check(helper, fish > rolls / 2, "Tide's lava fish come: " + kinds);
         check(helper, !kinds.containsKey("minecraft:cod") && !kinds.containsKey("minecraft:salmon"), "no fish of the water: " + kinds);
         helper.succeed();
+    }
+
+    /**
+     * Tide's void hook in the End, fished as a player fishes it: cast from an island's edge out over the void, the float hangs in
+     * the air at the line's end, only Tide's fish of the End's void come to it, and one bites, is fought and landed.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty", timeoutTicks = 1600)
+    public static void tideVoidHookFishesTheEnd(GameTestHelper helper) {
+        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+        // A ledge of end stone in the void between the dragon's island and the outer ones: nothing under the cast.
+        BlockPos edge = new BlockPos(400, 60, 400);
+        // The test's player loads no chunks around it: the ones the cast flies over are kept ticking for the test.
+        for (int x = -1; x <= 3; x++) {
+            for (int z = -1; z <= 1; z++) {
+                end.setChunkForced((edge.getX() >> 4) + x, (edge.getZ() >> 4) + z, true);
+            }
+        }
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                end.setBlockAndUpdate(edge.offset(x, 0, z), Blocks.END_STONE.defaultBlockState());
+            }
+        }
+        ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
+        player.teleportTo(end, edge.getX() + 1.3D, edge.getY() + 1.0D, edge.getZ() + 0.5D, -90.0F, -10.0F);
+        ItemStack rod = Anglers.rod(RodMaterial.WOODEN, true, true);
+        RodTackle.slots(rod).setStackInSlot(RodTackle.HOOK, tide("void_hook"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, rod);
+        rod.use(end, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        TackleEntity tackle = AnglerLink.of(player);
+        if (tackle == null) {
+            helper.fail("The rod cast nothing in the End");
+            return;
+        }
+        Anglers.Out angler = new Anglers.Out(player, tackle);
+        Item[] hooked = {null};
+        helper.onEachTick(() -> {
+            if (hooked[0] == null) {
+                if (tackle.isRemoved() || tackle.state() == TackleState.GROUND) {
+                    helper.fail("The void hook did not hang over the void: " + tackle.state() + " at " + tackle.position());
+                    return;
+                }
+                if (!tackle.aloft() || tackle.state() != TackleState.WAIT) {
+                    return;
+                }
+                hooked[0] = voidBite(helper, angler);
+                return;
+            }
+            if (!tackle.isRemoved() && tackle.state().fighting() && tackle.state() != TackleState.LIFT
+                    && !tackle.onLine().fight().locked()) {
+                angler.reel();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hooked[0] != null && tackle.isRemoved(), "still fishing: " + tackle.state() + " at " + tackle.position()
+                    + (end.isPositionEntityTicking(tackle.blockPosition()) ? "" : ", its chunk not ticking"));
+            ItemStack landed = ItemStack.EMPTY;
+            for (ItemStack stack : player.getInventory().items) {
+                if (stack.is(hooked[0])) {
+                    landed = stack;
+                }
+            }
+            check(helper, !landed.isEmpty() && Catches.weight(landed) > 0.0D, "the void fish is landed, weighed: " + landed);
+            angler.leave(helper);
+            for (int x = -1; x <= 3; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    end.setChunkForced((edge.getX() >> 4) + x, (edge.getZ() >> 4) + z, false);
+                }
+            }
+        });
+    }
+
+    /**
+     * Rolls at the hung void hook: only Tide's void fish come there, and a fish of them that comes to a beginner bites, unseen,
+     * and is hooked. The fish hooked.
+     */
+    private static Item voidBite(GameTestHelper helper, Anglers.Out angler) {
+        TackleEntity tackle = angler.tackle();
+        Map<String, Integer> kinds = new TreeMap<>();
+        ItemStack bites = ItemStack.EMPTY;
+        int rolls = 200;
+        int fish = 0;
+        for (int i = 0; i < rolls; i++) {
+            for (ItemStack stack : CatchRoll.roll(tackle)) {
+                String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                kinds.merge(id, 1, Integer::sum);
+                if (stack.is(ItemTags.FISHES)) {
+                    fish++;
+                    check(helper, id.startsWith(Tide.MOD_ID + ":"), "a fish not of Tide's void: " + id);
+                    if (bites.isEmpty() && CatchRoll.comes(stack.getItem(), angler.player())) {
+                        bites = stack.copyWithCount(1);
+                    }
+                }
+            }
+        }
+        HandsOnFishing.LOGGER.info("Rolled over the End's void with Tide's void hook at {}: {}", tackle.position(), kinds);
+        check(helper, fish > rolls / 2, "Tide's void fish come: " + kinds);
+        check(helper, !bites.isEmpty(), "a void fish comes to a beginner: " + kinds);
+        tackle.onLine().trusting();
+        tackle.onLine().somethingComes(List.of(bites));
+        check(helper, tackle.onLine().liveFish() == null && tackle.state() == TackleState.NIBBLE,
+                "a void fish bites unseen: " + tackle.state());
+        tackle.onLine().hook(List.of(bites), angler.rod());
+        return bites.getItem();
     }
 
     private static ItemStack tide(String path) {

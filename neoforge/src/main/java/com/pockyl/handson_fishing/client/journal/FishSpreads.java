@@ -164,6 +164,7 @@ final class FishSpreads {
             case FRESH -> !sea && !biome.is(Tags.Biomes.IS_DESERT) && !biome.is(BiomeTags.IS_JUNGLE);
             case UNDERGROUND -> inCave();
             case LAVA -> minecraft().level != null && minecraft().level.dimension() == Level.NETHER;
+            case VOID -> minecraft().level != null && minecraft().level.dimension() == Level.END;
         };
     }
 
@@ -406,7 +407,8 @@ final class FishSpreads {
         int strength = FishGuide.strengthFor(kind);
         int from = FishGuide.levelFor(kind);
         int power = FishGuide.bigPower(kind);
-        String tip = power <= 2 ? "small" : power >= 4 ? "big" : "middle";
+        // A fish of the air is found only by how it is fished: over a drop, on what hangs there.
+        String tip = habitat == FishGuide.Habitat.VOID ? "void" : power <= 2 ? "small" : power >= 4 ? "big" : "middle";
         // Below the ribbon at the top right.
         float y = 15.0F;
         MutableComponent where = where(kind);
@@ -473,6 +475,7 @@ final class FishSpreads {
         return switch (tip) {
             case "small" -> new ItemStack(FishingItems.QUILL_FLOAT.get());
             case "big" -> new ItemStack(FishingItems.BRAIDED_LINE.get());
+            case "void" -> GuideSpreads.item("tide", "void_hook", GuideSpreads.item("starcatcher", "cloud_bobber", Items.ENDER_PEARL).getItem());
             default -> GuideSpreads.item("aquaculture", "worm", Items.SPIDER_EYE);
         };
     }

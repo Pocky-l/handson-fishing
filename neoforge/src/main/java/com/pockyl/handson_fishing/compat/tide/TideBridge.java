@@ -329,7 +329,7 @@ public final class TideBridge {
 
     /**
      * Tide's fish our rod can catch, for the journal: those {@link #pool} rolls (not its made-up entries, Aquaculture's or vanilla's),
-     * of water and lava (on a lava-proof hook; not its void fish, nor a fish of open water, which wants its own float). Each with its place as
+     * of water, lava (on a lava-proof hook) and the void (on its void hook; not a fish of open water, which wants its own float). Each with its place as
      * Tide's journal names it (Tide's words, in Tide's languages) mapped onto ours, and the hours, weather and moon it wants.
      */
     public static List<FishGuide.Entry> journal() {
@@ -362,11 +362,12 @@ public final class TideBridge {
         return entries;
     }
 
-    /** Whether a fish with these conditions bites on our float: in water or lava, not in the void nor only in open water. */
+    /** Whether a fish with these conditions bites on our float: in water, lava or the void, not only in open water. */
     private static boolean fishable(List<FishingCondition> conditions) {
         for (FishingCondition condition : conditions) {
             if (condition instanceof FishingMediumCondition medium && !medium.getMediumId().endsWith("water")
-                    && !medium.getMediumId().endsWith("lava") || condition instanceof OpenWaterCondition) {
+                    && !medium.getMediumId().endsWith("lava") && !medium.getMediumId().endsWith(VOID)
+                    || condition instanceof OpenWaterCondition) {
                 return false;
             }
         }

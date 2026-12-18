@@ -34,7 +34,7 @@ public final class JournalTests {
     private JournalTests() {
     }
 
-    /** The book lists the pack's fish: vanilla's four alone, more with each fishing mod, lava fish too; never a fish of the void. */
+    /** The book lists the pack's fish: vanilla's four alone, more with each fishing mod, lava fish and fish of the void too. */
     @GameTest(template = "empty")
     public static void bookListsEveryFishOfThePack(GameTestHelper helper) {
         List<Item> kinds = FishGuide.kinds();
@@ -56,14 +56,18 @@ public final class JournalTests {
             Item mackerel = Anglers.item(Tide.MOD_ID, "magma_mackerel");
             check(helper, FishGuide.listed(mackerel) && FishGuide.habitat(mackerel) == FishGuide.Habitat.LAVA,
                     "Tide's lava fish are in the book, of lava: " + FishGuide.entry(mackerel));
-            check(helper, !FishGuide.listed(Anglers.item(Tide.MOD_ID, "enderfin")), "Tide's void fish are not (no hook of ours fishes it)");
+            Item enderfin = Anglers.item(Tide.MOD_ID, "enderfin");
+            check(helper, FishGuide.listed(enderfin) && FishGuide.habitat(enderfin) == FishGuide.Habitat.VOID,
+                    "Tide's void fish are in the book, of sky and void (its void hook fishes them): " + FishGuide.entry(enderfin));
             check(helper, kinds.stream().anyMatch(kind -> FishGuide.entry(kind).when().contains("night")),
                     "some of Tide's fish come at night");
         }
         if (Starcatcher.loaded()) {
             long theirs = kinds.stream().filter(kind -> namespace(kind).equals(Starcatcher.MOD_ID)).count();
             check(helper, theirs >= 50, "Starcatcher's fish of the water are in the book: " + theirs);
-            check(helper, !FishGuide.listed(Anglers.item(Starcatcher.MOD_ID, "voidfin")), "Starcatcher's fish of the void are not");
+            Item voidfin = Anglers.item(Starcatcher.MOD_ID, "voidfin");
+            check(helper, FishGuide.listed(voidfin) && FishGuide.habitat(voidfin) == FishGuide.Habitat.VOID,
+                    "Starcatcher's fish of the air are in the book, of sky and void (its cloud bobber fishes them): " + FishGuide.entry(voidfin));
             check(helper, kinds.stream().filter(kind -> namespace(kind).equals(Starcatcher.MOD_ID))
                     .allMatch(kind -> FishGuide.habitat(kind) != FishGuide.Habitat.LAVA || Starcatcher.weights(kind) != null),
                     "its lava fish in the book are fish it weighs");
@@ -114,6 +118,8 @@ public final class JournalTests {
         check(helper, FishGuide.habitatOf("journal.info.location.jungle FRESHWATER") == FishGuide.Habitat.JUNGLE, "jungle");
         check(helper, FishGuide.habitatOf("") == FishGuide.Habitat.ANY, "nothing said: any water");
         check(helper, FishGuide.habitatOf("journal.info.location.lava LAVA") == FishGuide.Habitat.LAVA, "Tide's lava");
+        check(helper, FishGuide.habitatOf("journal.info.location.void VOID") == FishGuide.Habitat.VOID, "Tide's void");
+        check(helper, FishGuide.habitatOf(" void #minecraft:is_end") == FishGuide.Habitat.VOID, "Starcatcher's air");
         check(helper, "night".equals(FishGuide.hoursOf(between(12700, 24000))), "Starcatcher's night");
         check(helper, "day".equals(FishGuide.hoursOf(between(0, 12700))), "Starcatcher's day");
         check(helper, "midnight".equals(FishGuide.hoursOf(between(16500, 19500))), "Starcatcher's midnight");
