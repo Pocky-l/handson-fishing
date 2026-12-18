@@ -4,6 +4,13 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.7+26.2] - 2026-12-18
+### Added
+- The Angler's Journal has a new water, Sky and void: [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the air, each with how to catch it, marked "here" in the End.
+
+### Fixed
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s cloud bobber now says so when it comes down on land: it hangs in the air only when cast out over a drop of 6 blocks or more.
+
 ## [1.1.6+26.2] - 2026-12-14
 ### Added
 - With [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 5, its fish of the day bites this rod more often and can come golden.
