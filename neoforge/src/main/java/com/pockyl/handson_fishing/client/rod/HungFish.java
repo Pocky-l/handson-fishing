@@ -104,6 +104,11 @@ public final class HungFish {
         }
     }
 
+    /** Whether {@code entity} is a stand-in hung on a line: drawn as in water (FishPose), upright with its tail swimming. */
+    public static boolean hung(Entity entity) {
+        return entity.getId() < 0 && FISH.containsValue(entity);
+    }
+
     @Nullable
     private static Entity fish(int bobberId, Item catchItem, Level level) {
         Entity fish = FISH.get(bobberId);
@@ -120,7 +125,6 @@ public final class HungFish {
         fish.setId(lastStandInId);
         // A stand-in of Starcatcher's wears the caught kind: drawn as it, and found again by it next frame.
         Starcatcher.dress(fish, catchItem);
-        fish.wasTouchingWater = true;
         FISH.put(bobberId, fish);
         return fish;
     }

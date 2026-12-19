@@ -1,7 +1,6 @@
 package com.pockyl.handson_fishing.client;
 
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -26,6 +25,17 @@ import com.pockyl.handson_fishing.tackle.TackleEntity;
 
 /** Client setup: the rods' composed models, their colours, the tackle drawn the mod's way, the rod's held scene, and the tackle's stats in tooltips and beside the rod being built. */
 public final class FishingClient {
+    // 26.4.1 line: entity renderers and particle providers are client registries.
+    private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS =
+            DependentDeferredRegister.createEntityRenderers(HandsOnFishing.MOD_ID);
+    private static final DependentDeferredRegister.ParticleProviders PARTICLE_PROVIDERS =
+            DependentDeferredRegister.createParticleProviders(HandsOnFishing.MOD_ID);
+
+    static {
+        ENTITY_RENDERERS.registerRenderer(FishingEntities.TACKLE, TackleRenderer::new);
+        PARTICLE_PROVIDERS.registerSpriteRegistration(FishingParticles.RING, RingParticle.Provider::new);
+    }
+
     private FishingClient() {
     }
 
@@ -35,7 +45,7 @@ public final class FishingClient {
         RodAssets.ghosts().forEach(DiegesisClient::registerModel);
         modBus.addListener(RodModels::modifyBakingResult);
         modBus.addListener(RodModels::bakingCompleted);
-        modBus.addListener(RodModels::registerTintSources);
+        RodModels.registerTintSources(modBus);
         modBus.addListener(com.pockyl.handson_fishing.client.rod.FishingRenderTypes::registerPipelines);
         // 1.21.11 line: what a fish's drawing needs of the fish, kept in its render state as it is made.
         modBus.addListener((net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) -> {
@@ -51,9 +61,9 @@ public final class FishingClient {
         });
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));
-        modBus.addListener(FishingClient::registerRenderers);
+        ENTITY_RENDERERS.register(modBus);
         modBus.addListener(FishingClient::setup);
-        modBus.addListener(FishingClient::registerParticles);
+        PARTICLE_PROVIDERS.register(modBus);
         // Last, so a fish another mod does not draw is never left tilted.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishPose::onPre);
         NeoForge.EVENT_BUS.addListener(FishPose::onPost);
@@ -80,13 +90,5 @@ public final class FishingClient {
     private static void setup(FMLClientSetupEvent event) {
         DiegesisClient.registerBehavior(HandsOnFishing.id("rod"), view -> new RodBehavior());
         DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
-    }
-
-    private static void registerParticles(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(FishingParticles.RING.get(), RingParticle.Provider::new);
-    }
-
-    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(FishingEntities.TACKLE.get(), TackleRenderer::new);
     }
 }

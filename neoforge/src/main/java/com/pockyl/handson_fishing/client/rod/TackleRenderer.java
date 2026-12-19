@@ -35,6 +35,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
@@ -277,7 +278,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
                     // Junk lies on the bottom: the hook goes no deeper than its top, the float drawn down over it.
                     double floor = WaterSurface.floor(bobber.level(), at.add(0.0D, 0.05D, 0.0D));
                     float hookY = (float) ((floor + JUNK_HOOK_OVER * catchScale(cast) - at.y) * 16.0D);
-                    leader = Mth.clamp((hookY - bottom.y) / trail.y, RodLayout.HOOK_DROP, leader);
+                    leader = Clamp.clamp((hookY - bottom.y) / trail.y, RodLayout.HOOK_DROP, leader);
                 }
             }
             eyelet = new Vector3f(trail).mul(leader).add(bottom);
@@ -424,7 +425,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         if (phase != TackleState.FIGHT) {
             return own;
         }
-        float strain = Mth.clamp((view.tension(partialTick) - 0.45F) / 0.5F, 0.0F, 1.0F);
+        float strain = Clamp.clamp((view.tension(partialTick) - 0.45F) / 0.5F, 0.0F, 1.0F);
         if (cast.locked()) {
             strain = 1.0F;
         }

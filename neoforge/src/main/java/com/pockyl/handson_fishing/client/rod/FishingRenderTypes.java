@@ -1,8 +1,9 @@
 package com.pockyl.handson_fishing.client.rod;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -19,12 +20,12 @@ public final class FishingRenderTypes {
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP)
             .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.QUADS)
             .build();
-    static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.builder(LINE_PIPELINE).useLightmap().createRenderSetup());
+    static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.nonOitBuilder(LINE_PIPELINE).useLightmap().createRenderSetup());
 
     private FishingRenderTypes() {
     }
 
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(LINE_PIPELINE);
+        event.registerStaticPipeline(LINE_PIPELINE, RenderPassLayouts.COLOR_DEPTH);
     }
 }

@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -52,7 +53,7 @@ final class Drift {
             heading = heading(tackle);
         }
         double gone = tackle.position().subtract(from).horizontalDistance();
-        double left = Mth.clamp((REACH - gone) / SLOW_OVER, 0.0D, 1.0D);
+        double left = Clamp.clamp((REACH - gone) / SLOW_OVER, 0.0D, 1.0D);
         return heading.scale(SPEED).add(flow(tackle)).scale(left);
     }
 

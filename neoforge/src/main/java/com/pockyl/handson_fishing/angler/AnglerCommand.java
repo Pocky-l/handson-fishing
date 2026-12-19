@@ -1,12 +1,12 @@
 package com.pockyl.handson_fishing.angler;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,17 +42,17 @@ public final class AnglerCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("angler").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("angler").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("xp")
                         .then(Commands.literal("add").then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer())
+                                .then(Commands.argument("amount", IntegerArgument.integer())
                                         .executes(context -> change(context, false)))))
                         .then(Commands.literal("set").then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(context -> change(context, true))))))
                 .then(Commands.literal("level")
                         .then(Commands.literal("set").then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, AnglerProgress.MAX_LEVEL))
+                                .then(Commands.argument("level", IntegerArgument.integer(1, AnglerProgress.MAX_LEVEL))
                                         .executes(AnglerCommand::setLevel)))))
                 .then(Commands.literal("query").then(Commands.argument("target", EntityArgument.player())
                         .executes(AnglerCommand::query)))
@@ -62,7 +62,7 @@ public final class AnglerCommand {
 
     private static int change(CommandContext<CommandSourceStack> context, boolean set) throws CommandSyntaxException {
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
-        int amount = IntegerArgumentType.getInteger(context, "amount");
+        int amount = IntegerArgument.getInteger(context, "amount");
         for (ServerPlayer player : targets) {
             AnglerProgress progress = AnglerProgress.of(player);
             progress.setXp(set ? amount : progress.xp() + amount);
@@ -74,7 +74,7 @@ public final class AnglerCommand {
 
     private static int setLevel(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
-        int level = IntegerArgumentType.getInteger(context, "level");
+        int level = IntegerArgument.getInteger(context, "level");
         for (ServerPlayer player : targets) {
             AnglerProgress progress = AnglerProgress.of(player);
             progress.setXp(AnglerProgress.xpFor(level));

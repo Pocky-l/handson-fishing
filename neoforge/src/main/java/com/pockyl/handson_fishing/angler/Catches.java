@@ -1,10 +1,10 @@
 package com.pockyl.handson_fishing.angler;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.registry.FishingComponents;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -155,7 +155,7 @@ public final class Catches {
         double min = Math.min(minWeight(kind), max * 0.5D);
         double share = (weight - min) / (max - min);
         double scale = share < 0.5D ? SMALLEST + (1.0D - SMALLEST) * share * 2.0D : 1.0D + (LARGEST - 1.0D) * (share - 0.5D) * 2.0D;
-        return Mth.clamp((float) scale, SMALLEST, GIANT_SCALE_MAX);
+        return Clamp.clamp((float) scale, SMALLEST, GIANT_SCALE_MAX);
     }
 
     /** The weight a fish of this kind has when it is drawn at {@code scale}: {@link #scale} turned back. */

@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -147,8 +148,8 @@ public final class WaterSurface {
         for (int i = 0; i < REACH && level.getFluidState(pos.above()).is(liquid); i++) {
             pos.move(Direction.UP);
         }
-        double u = Mth.clamp(x - pos.getX(), 0.0D, 1.0D);
-        double v = Mth.clamp(z - pos.getZ(), 0.0D, 1.0D);
+        double u = Clamp.clamp(x - pos.getX(), 0.0D, 1.0D);
+        double v = Clamp.clamp(z - pos.getZ(), 0.0D, 1.0D);
         float own = height(level, pos, liquid);
         float north = height(level, pos.north(), liquid);
         float south = height(level, pos.south(), liquid);

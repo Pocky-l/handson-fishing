@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.resources.model.ModelManager;
@@ -14,10 +15,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Aquaculture;
@@ -83,8 +85,12 @@ public final class RodModels {
         HandsOnFishing.LOGGER.debug("Rod library of {} part models", keys.size());
     }
 
-    public static void registerTintSources(RegisterColorHandlersEvent.ItemTintSources event) {
-        event.register(HandsOnFishing.id("tackle"), TackleTint.MAP_CODEC);
+    public static void registerTintSources(IEventBus modBus) {
+        // 26.4.1 line: tint source types are a client registry.
+        DeferredRegister<MapCodec<? extends ItemTintSource>> tints =
+                DeferredRegister.create(ClientRegistries.ITEM_TINT_SOURCE_TYPE, HandsOnFishing.MOD_ID);
+        tints.register("tackle", () -> TackleTint.MAP_CODEC);
+        tints.register(modBus);
     }
 
     /**

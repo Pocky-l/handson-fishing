@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.look;
 
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 
 import java.util.HashMap;
@@ -58,7 +59,7 @@ public final class DyeRamps {
     /** The colour leather and Aquaculture's line and bobber get from one dye on an undyed item. */
     public static int dyeColor(DyeColor dye) {
         // DyedItemColor.applyDyes with one dye keeps the dye's colour as it is.
-        return dye.getTextureDiffuseColor() & 0xFFFFFF;
+        return CommonColors.TEXTURE_TINT_COLORS.pick(dye) & 0xFFFFFF;
     }
 
     /** The ramp by the rule alone, for any colour. */

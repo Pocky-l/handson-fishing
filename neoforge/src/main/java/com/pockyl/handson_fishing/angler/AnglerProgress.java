@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.port.Clamp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -154,17 +155,17 @@ public final class AnglerProgress {
 
     /** Experience at the start of {@code level}. */
     public static int xpFor(int level) {
-        return LEVELS[Mth.clamp(level, 1, MAX_LEVEL) - 1];
+        return LEVELS[Clamp.clamp(level, 1, MAX_LEVEL) - 1];
     }
 
     /** How far up its kind's range (from its smallest to its largest) a fish that comes to an angler of {@code level} may be. */
     public static double sizeShare(int level) {
-        return SIZE_SHARE[Mth.clamp(level, 1, MAX_LEVEL) - 1];
+        return SIZE_SHARE[Clamp.clamp(level, 1, MAX_LEVEL) - 1];
     }
 
     /** How far up its kind's range the smallest fish that comes to an angler of {@code level} is. */
     public static double sizeFloor(int level) {
-        return SIZE_FLOOR[Mth.clamp(level, 1, MAX_LEVEL) - 1];
+        return SIZE_FLOOR[Clamp.clamp(level, 1, MAX_LEVEL) - 1];
     }
 
     /** Whether a kind whose largest weighs {@code maxWeight} is too small to bother an angler of {@code level}. */

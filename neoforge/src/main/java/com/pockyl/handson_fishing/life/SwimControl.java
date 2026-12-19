@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,7 +34,7 @@ public final class SwimControl extends MoveControl {
         super(fish);
         this.fish = fish;
         float size = Swim.size(fish);
-        this.turn = Mth.clamp(Mth.lerp((size - 0.6F) / 1.4F, TURN_SMALL, TURN_BIG), TURN_BIG, TURN_SMALL);
+        this.turn = Clamp.clamp(Mth.lerp((size - 0.6F) / 1.4F, TURN_SMALL, TURN_BIG), TURN_BIG, TURN_SMALL);
         this.beat = BEAT + Math.round(BEAT_GROWS * size);
         this.offset = fish.getRandom().nextInt(beat);
     }

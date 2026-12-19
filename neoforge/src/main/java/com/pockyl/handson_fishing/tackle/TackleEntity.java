@@ -13,13 +13,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -334,7 +334,7 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     }
 
     void setSide(int side, float progress) {
-        entityData.set(DATA_SIDE, (byte) (side * (1 + Math.round(Mth.clamp(progress, 0.0F, 1.0F) * 100.0F))));
+        entityData.set(DATA_SIDE, (byte) (side * (1 + Math.round(Clamp.clamp(progress, 0.0F, 1.0F) * 100.0F))));
     }
 
     /**

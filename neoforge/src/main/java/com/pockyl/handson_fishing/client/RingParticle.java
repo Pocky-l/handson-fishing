@@ -12,6 +12,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.WaterSurface;
 
 /**
@@ -119,8 +120,8 @@ public final class RingParticle extends SingleQuadParticle {
     /** Flat on the water, both windings: seen from above the water and from under it. */
     @Override
     public void extract(QuadParticleRenderState state, Camera camera, float partialTick) {
-        float life = Mth.clamp((age + partialTick) / lifetime, 0.0F, 1.0F);
-        alpha = ALPHA * Mth.clamp((1.0F - life) / FADE, 0.0F, 1.0F);
+        float life = Clamp.clamp((age + partialTick) / lifetime, 0.0F, 1.0F);
+        alpha = ALPHA * Clamp.clamp((1.0F - life) / FADE, 0.0F, 1.0F);
         extractRotatedQuad(state, camera, new Quaternionf().rotationX(-Mth.HALF_PI), partialTick);
         extractRotatedQuad(state, camera, new Quaternionf().rotationX(Mth.HALF_PI), partialTick);
     }

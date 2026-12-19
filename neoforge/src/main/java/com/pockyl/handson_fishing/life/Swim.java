@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.WaterSurface;
 
 /**
@@ -62,7 +63,7 @@ final class Swim {
 
     /** How big a fish is beside a cod: its cues grow with it. */
     static float size(WaterAnimal fish) {
-        return Mth.clamp(fish.getBbWidth() / 0.5F, 0.6F, 2.5F);
+        return Clamp.clamp(fish.getBbWidth() / 0.5F, 0.6F, 2.5F);
     }
 
     /** The front of its body, halfway up. */

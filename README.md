@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Hands--On%20Fishing-F16436"></a>
-  <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing/files"><img alt="Minecraft 26.3" src="https://img.shields.io/badge/Minecraft-26.3-62B47A"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/hands-on-fishing/files"><img alt="Minecraft 26.4.1" src="https://img.shields.io/badge/Minecraft-26.4.1-62B47A"></a>
   <a href="https://neoforged.net"><img alt="NeoForge" src="https://img.shields.io/badge/Loader-NeoForge-D7742F"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/aquaculture"><img alt="Better with Aquaculture 2" src="https://img.shields.io/badge/Better%20with-Aquaculture%202-2F7FA6"></a>
   <a href="https://discord.gg/mGkPKccJEf"><img alt="Discord: Pocky's Kitchen" src="https://img.shields.io/badge/Discord-Pocky's%20Kitchen-5865F2?logo=discord&logoColor=white"></a>
@@ -84,11 +84,11 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
 
-Minecraft 26.3 with [NeoForge](https://neoforged.net) only.
+Minecraft 26.4.1 with [NeoForge](https://neoforged.net) only.
 
 ## Installation
 
-1. Minecraft 26.3 with [NeoForge](https://neoforged.net).
+1. Minecraft 26.4.1 with [NeoForge](https://neoforged.net).
 2. [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) and this mod in the `mods` folder of the server and
    the client; [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) too if you like (optional).
 3. Craft a rod blank from three sticks, or in the shape of a fishing rod. A first rod needs a wooden reel, string for its

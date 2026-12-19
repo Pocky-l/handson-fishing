@@ -81,7 +81,8 @@ final class Cues {
         RandomSource random = level.getRandom();
         for (int i = 0; i < 2; i++) {
             // Count 0: the speeds are the bubble's own way, straight up.
-            send(level, ParticleTypes.BUBBLE_COLUMN_UP, mouth.x + (random.nextDouble() - 0.5D) * 0.15D, mouth.y + 0.1D,
+            // 26.4.1 line: the bubble's options carry a pop chance; none, as before (the bursts are sent apart).
+            send(level, new net.minecraft.core.particles.BubbleColumnUpParticleOptions(0.0F), mouth.x + (random.nextDouble() - 0.5D) * 0.15D, mouth.y + 0.1D,
                     mouth.z + (random.nextDouble() - 0.5D) * 0.15D, 0, 0.0D, 0.05D + random.nextDouble() * 0.05D, 0.0D, 1.0D);
         }
     }

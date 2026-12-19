@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 /**
@@ -272,7 +273,7 @@ final class FightStates {
                 // Junk is heavy: it lies on the bottom and draws the float down to just over it, dragged along the bottom as it is
                 // reeled; by the bank it comes up under the float for the lift.
                 double want = surfaced ? -0.05D : Math.min(-0.15D, sinkDepth(tackle));
-                sunk += Mth.clamp(want - sunk, -SINK_SPEED, SINK_SPEED * 2.0D);
+                sunk += Clamp.clamp(want - sunk, -SINK_SPEED, SINK_SPEED * 2.0D);
                 offset = sunk;
             }
             tackle.water.tick(tackle, new Vec3(vx, 0.0D, vz), 1.0D, offset);
@@ -300,7 +301,7 @@ final class FightStates {
                 depth = height + 0.8D;
             }
             double targetY = Math.max(floor + 0.05D, surface - depth);
-            double vy = Mth.clamp((targetY - at.y) * 0.2D, -0.06D, 0.06D);
+            double vy = Clamp.clamp((targetY - at.y) * 0.2D, -0.06D, 0.06D);
             // It keeps its head away from the angler, pulling, and sways; reeled in, it is drawn back by the mouth, never spun about.
             boolean whips = surfaced || fight.shaking();
             float face = whips ? (float) (heading + Mth.sin(hookedTicks * 0.5F) * 0.8D) : heading;
@@ -379,7 +380,7 @@ final class FightStates {
             Vec3 step = nearest.position().subtract(swimmerWas).multiply(1.0D, 0.0D, 1.0D);
             swimmerWas = nearest.position();
             Vec3 toFish = fish.subtract(nearest.position()).multiply(1.0D, 0.0D, 1.0D);
-            double toward = toFish.lengthSqr() < 1.0e-6D ? 0.0D : Mth.clamp(step.dot(toFish.normalize()), 0.0D, 1.0D);
+            double toward = toFish.lengthSqr() < 1.0e-6D ? 0.0D : Clamp.clamp(step.dot(toFish.normalize()), 0.0D, 1.0D);
             swimmerCame = swimmerCame * SWIMMER_FADE + toward;
             return swimmerCame >= SWIMMER_CLOSES;
         }

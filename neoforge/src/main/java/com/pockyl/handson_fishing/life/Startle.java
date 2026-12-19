@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -92,7 +93,7 @@ public final class Startle extends Goal {
     public void tick() {
         FishMind mind = FishMind.of(fish);
         long now = fish.level().getGameTime();
-        float done = Mth.clamp((float) (now - from) / Math.max(1L, mind.startledUntil - from), 0.0F, 1.0F);
+        float done = Clamp.clamp((float) (now - from) / Math.max(1L, mind.startledUntil - from), 0.0F, 1.0F);
         double speed = Mth.lerp(done * done, FAST, SLOW);
         if (fish.horizontalCollision && bumps < 4) {
             // A wall ahead: it swerves along it instead of pressing into it.

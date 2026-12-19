@@ -1,10 +1,10 @@
 package com.pockyl.handson_fishing.rod;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.tackle.CatchRoll;
 
@@ -86,7 +86,7 @@ public final class TackleStats {
         for (Stat stat : Stat.values()) {
             int min = stat == Stat.STRENGTH ? 1 : 0;
             int max = stat.bonus() ? MAX_BONUS : Stat.MAX;
-            sum.put(stat, Mth.clamp(sum.get(stat), min, max));
+            sum.put(stat, Clamp.clamp(sum.get(stat), min, max));
             if (stat.reelOnly() && !reel) {
                 sum.put(stat, Stat.NEUTRAL);
             }
@@ -204,7 +204,7 @@ public final class TackleStats {
 
     /** The chance a fish that looked the bait over turns away: a plain rod's one in ten, less by a third of that a point. */
     public float wary() {
-        return Mth.clamp(0.1F - 0.035F * over(Stat.STEALTH), 0.0F, 0.35F);
+        return Clamp.clamp(0.1F - 0.035F * over(Stat.STEALTH), 0.0F, 0.35F);
     }
 
     /** How much faster the line eases while use is let go: 12% a point. */
@@ -219,7 +219,7 @@ public final class TackleStats {
 
     /** The wait for something to come against a plain rod's: 10% shorter a point. */
     public float bite() {
-        return Mth.clamp(1.0F - 0.1F * over(Stat.BITE), 0.4F, 1.6F);
+        return Clamp.clamp(1.0F - 0.1F * over(Stat.BITE), 0.4F, 1.6F);
     }
 
     /** Luck added to the loot, as Luck of the Sea's. */

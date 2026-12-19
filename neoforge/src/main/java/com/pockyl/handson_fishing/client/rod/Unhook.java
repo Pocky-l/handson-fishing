@@ -26,6 +26,7 @@ import org.joml.Vector4f;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -208,7 +209,7 @@ public final class Unhook {
         Vector3f to = new Vector3f(target).sub(shoulderRest);
         Matrix4f aim = new Matrix4f();
         if (was.lengthSquared() > 1.0E-6F && to.lengthSquared() > 1.0E-6F) {
-            float stretch = Mth.clamp(to.length() - was.length(), -0.3F, 0.5F);
+            float stretch = Clamp.clamp(to.length() - was.length(), -0.3F, 0.5F);
             Vector3f along = new Vector3f(to).normalize();
             aim.translate(new Vector3f(shoulderRest).add(along.mul(stretch)))
                     .rotate(new Quaternionf().rotationTo(new Vector3f(was).normalize(), new Vector3f(to).normalize()))
@@ -223,9 +224,9 @@ public final class Unhook {
                 .getEntityRenderDispatcher().getRenderer(player);
         Identifier skin = player.getSkin().body().texturePath();
         if (arm == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+            renderer.submitRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         } else {
-            renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+            renderer.submitLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
         }
         Vector3f fist = ViewSpace.toView(pose.last().pose(), false).transformPosition(new Vector3f(grip));
         pose.popPose();

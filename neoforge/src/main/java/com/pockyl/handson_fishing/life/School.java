@@ -1,6 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
-import net.minecraft.util.Mth;
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -193,6 +193,6 @@ public final class School {
 
     /** How fast a follower {@code distance} from its place swims to it, blocks a tick: faster the further, at most {@code most}. */
     static double catchUp(double distance, double most) {
-        return Mth.clamp(0.03D + 0.06D * distance, 0.0D, most);
+        return Clamp.clamp(0.03D + 0.06D * distance, 0.0D, most);
     }
 }

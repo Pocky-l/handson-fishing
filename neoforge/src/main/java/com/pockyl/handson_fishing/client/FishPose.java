@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 
 import com.pockyl.handson_fishing.life.FishMind;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
@@ -85,6 +86,10 @@ public final class FishPose {
         if (!(entity instanceof AbstractFish fish) || !FishMind.lively(fish) || fish.deathTime > 0
                 || fish.level().getEntity(fish.getId()) != fish || led(fish)) {
             // A stand-in drawn by hand (a fish hung on the line, a mounted one) is not in the world and keeps its own pose.
+            if (com.pockyl.handson_fishing.client.rod.HungFish.hung(entity)) {
+                // 26.4.1 line: the entity's own water flag is gone; a hung fish is drawn as in water here instead.
+                state.isInWater = true;
+            }
             return;
         }
         Pose pose = POSES.computeIfAbsent(fish, any -> fresh(fish));
@@ -149,7 +154,7 @@ public final class FishPose {
 
     /** Once a tick: the way it went this tick sets where its body goes. */
     private static void update(AbstractFish fish, Pose pose) {
-        int ticks = pose.tick == Integer.MIN_VALUE ? 1 : Mth.clamp(fish.tickCount - pose.tick, 1, 20);
+        int ticks = pose.tick == Integer.MIN_VALUE ? 1 : Clamp.clamp(fish.tickCount - pose.tick, 1, 20);
         pose.tick = fish.tickCount;
         pose.pitchO = pose.pitch;
         pose.rollO = pose.roll;
@@ -177,7 +182,7 @@ public final class FishPose {
         float ease;
         float beat;
         if (leaping) {
-            pitch = Mth.clamp(slant(way, 0.02D), -LEAP_PITCH, LEAP_PITCH);
+            pitch = Clamp.clamp(slant(way, 0.02D), -LEAP_PITCH, LEAP_PITCH);
             roll = pose.twistSide * Math.min(TWIST_MOST, pose.leapTicks * TWIST_RATE);
             ease = LEAP_EASE;
             beat = BEAT_AIR;
@@ -187,14 +192,14 @@ public final class FishPose {
                 // A slant its life holds it at on the server: a gulp, a nip, a dive.
                 pitch = held;
             } else if (speed > STILL) {
-                pitch = Mth.clamp(slant(way, 0.03D), -SWIM_PITCH, SWIM_PITCH) * (float) Math.min(1.0D, speed / FULL_SPEED);
+                pitch = Clamp.clamp(slant(way, 0.03D), -SWIM_PITCH, SWIM_PITCH) * (float) Math.min(1.0D, speed / FULL_SPEED);
             } else {
                 pitch = 0.0F;
             }
             float turned = Mth.wrapDegrees(fish.yBodyRot - fish.yBodyRotO);
-            roll = Mth.clamp(turned * BANK, -BANK_MOST, BANK_MOST);
+            roll = Clamp.clamp(turned * BANK, -BANK_MOST, BANK_MOST);
             ease = PITCH_EASE;
-            beat = Mth.clamp(BEAT_STILL + (float) speed * BEAT_SPEED, BEAT_STILL, BEAT_MOST);
+            beat = Clamp.clamp(BEAT_STILL + (float) speed * BEAT_SPEED, BEAT_STILL, BEAT_MOST);
         }
         float keep = (float) Math.pow(1.0F - ease, ticks);
         pose.pitch = Mth.lerp(1.0F - keep, pose.pitch, pitch);
@@ -203,7 +208,7 @@ public final class FishPose {
         pose.beat += beat * ticks;
 
         // Hanging still in the water it drifts softly up and down.
-        float size = Mth.clamp(fish.getBbWidth() / 0.5F, 0.6F, 2.5F);
+        float size = Clamp.clamp(fish.getBbWidth() / 0.5F, 0.6F, 2.5F);
         boolean still = wet && speed < STILL;
         float sway = still ? Mth.sin(fish.tickCount * HOVER_RATE + fish.getId()) * HOVER * size : 0.0F;
         pose.hover = Mth.lerp(0.15F, pose.hover, sway);

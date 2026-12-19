@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.port.Clamp;
 
 /**
  * A spoon under the water: no float, no wait. Left alone it flutters down a little and lies still, and nothing comes; reeled,
@@ -158,7 +159,7 @@ final class SpoonStates {
                 vz = 0.0D;
             }
             double floor = WaterSurface.floor(tackle.level(), at.add(0.0D, 0.1D, 0.0D));
-            double vy = Mth.clamp((floor + 0.4D - at.y) * 0.05D, -0.03D, 0.0D);
+            double vy = Clamp.clamp((floor + 0.4D - at.y) * 0.05D, -0.03D, 0.0D);
             fish.swimFacing(new Vec3(vx, vy, vz), Mth.cos(heading), Mth.sin(heading), 6.0F);
             tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
             if (--left <= 0) {
@@ -215,14 +216,14 @@ final class SpoonStates {
             }
             double pull = WaterStates.REEL_PULL * tackle.stats().retrieve();
             double high = Math.max(low, surface - SWIM_AT);
-            double vy = Mth.clamp(high - at.y, -FLUTTER, RISE);
+            double vy = Clamp.clamp(high - at.y, -FLUTTER, RISE);
             if (at.y < low) {
                 // The bottom comes up toward the bank: the spoon rides up over it.
                 vy = Math.min(low - at.y, FLUTTER);
             }
             step = toward.scale(Math.min(pull, distance) / distance).add(0.0D, vy, 0.0D);
         } else {
-            step = new Vec3(0.0D, Mth.clamp(low - at.y, -FLUTTER, FLUTTER), 0.0D);
+            step = new Vec3(0.0D, Clamp.clamp(low - at.y, -FLUTTER, FLUTTER), 0.0D);
         }
         Vec3 next = at.add(step);
         if (!WaterSurface.water(level, BlockPos.containing(next))) {

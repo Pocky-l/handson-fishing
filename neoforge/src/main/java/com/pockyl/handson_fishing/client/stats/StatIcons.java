@@ -25,10 +25,10 @@ public final class StatIcons {
         if (stat == Stat.TROPHY) {
             TextureAtlasSprite pufferfish = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS)
                     .getSprite(Identifier.fromNamespaceAndPath("minecraft", "item/pufferfish"));
-            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pufferfish, x, y, SIZE, SIZE, -1);
+            graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, pufferfish, x, y, SIZE, SIZE, -1);
             return;
         }
-        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Hud.getMobEffectSprite(effect(stat)),
+        graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, net.minecraft.client.gui.Hud.getMobEffectSprite(effect(stat)),
                 x, y, SIZE, SIZE);
     }
 

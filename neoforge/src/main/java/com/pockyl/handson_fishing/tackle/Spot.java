@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
@@ -58,7 +59,7 @@ public final class Spot {
     }
 
     private static double smooth(double t) {
-        double x = Mth.clamp(t, 0.0D, 1.0D);
+        double x = Clamp.clamp(t, 0.0D, 1.0D);
         return x * x * (3.0D - 2.0D * x);
     }
 }

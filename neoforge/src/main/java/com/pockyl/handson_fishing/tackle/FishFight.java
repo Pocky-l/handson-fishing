@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
@@ -221,7 +222,7 @@ public final class FishFight {
             float needed = SIDE_PULL + SIDE_PULL_PER_POWER * power;
             float step = pullNow > 0.0F ? Math.min(pullNow, SIDE_STEP) : -Math.min(-pullNow, SIDE_STEP) * SIDE_GIVE;
             float before = sideProgress;
-            sideProgress = Mth.clamp(sideProgress + step / needed, 0.0F, 1.0F);
+            sideProgress = Clamp.clamp(sideProgress + step / needed, 0.0F, 1.0F);
             if (sideProgress > before) {
                 // The rod swept over against it turns its head: it spends itself on the bend.
                 spend(SIDE_TURN_COST * (sideProgress - before));
@@ -303,7 +304,7 @@ public final class FishFight {
         if (power <= 0) {
             return 0.8D;
         }
-        return Mth.clamp((strength + 2.0D) / (power + 2.0D), 0.45D, 1.0D);
+        return Clamp.clamp((strength + 2.0D) / (power + 2.0D), 0.45D, 1.0D);
     }
 
     /**

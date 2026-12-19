@@ -347,6 +347,17 @@ public final class RodBehavior implements StationBehavior {
         }
     }
 
+    // 26.4.1 line: block sounds are data-driven sets, no longer constants of SoundEvents; the sounds themselves are the same.
+    private static final SoundEvent COPPER_PLACE = blockSound("block.copper.place");
+    private static final SoundEvent AMETHYST_CLUSTER_PLACE = blockSound("block.amethyst_cluster.place");
+    private static final SoundEvent METAL_PLACE = blockSound("block.metal.place");
+    private static final SoundEvent CHAIN_HIT = blockSound("block.chain.hit");
+    private static final SoundEvent CHAIN_PLACE = blockSound("block.chain.place");
+
+    private static SoundEvent blockSound(String path) {
+        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(path));
+    }
+
     /**
      * The part's own quiet sound as it goes on, one layer, near its natural pitch (`docs/gui-vfx-sound.md`): the reel by what it
      * is made of, the line wound onto a reel or tied to the tip, the hook's light clink, the float's click, the bait's squish.
@@ -356,13 +367,13 @@ public final class RodBehavior implements StationBehavior {
             case REEL -> {
                 String kind = RodData.reelKind(rod);
                 if (kind != null && kind.contains("copper")) {
-                    play(view, SoundEvents.COPPER_PLACE, place, 0.3F, 1.15F);
+                    play(view, COPPER_PLACE, place, 0.3F, 1.15F);
                 } else if ("prismarine".equals(kind)) {
-                    play(view, SoundEvents.AMETHYST_CLUSTER_PLACE, place, 0.3F, 1.3F);
+                    play(view, AMETHYST_CLUSTER_PLACE, place, 0.3F, 1.3F);
                 } else if ("wooden".equals(kind) || kind == null) {
                     play(view, SoundEvents.WOODEN_BUTTON_CLICK_ON, place, 0.3F, 1.0F);
                 } else {
-                    play(view, SoundEvents.METAL_PLACE, place, 0.25F, 1.2F);
+                    play(view, METAL_PLACE, place, 0.25F, 1.2F);
                 }
                 SceneMotion.flick();
             }
@@ -376,7 +387,7 @@ public final class RodBehavior implements StationBehavior {
                 }
             }
             case HOOK -> {
-                play(view, SoundEvents.CHAIN_HIT, place, 0.25F, 1.1F);
+                play(view, CHAIN_HIT, place, 0.25F, 1.1F);
                 // The knot pulls tight a moment later.
                 later.add(new Later(SoundEvents.TRIPWIRE_ATTACH, place, 0.18F, 1.9F, 0.16F));
                 SceneMotion.swing(SWING_HOOK);
@@ -388,7 +399,7 @@ public final class RodBehavior implements StationBehavior {
             }
             case LURE -> {
                 // The snap clip closes on the spoon's ring with a small metal click.
-                play(view, SoundEvents.CHAIN_PLACE, place, 0.3F, 1.5F);
+                play(view, CHAIN_PLACE, place, 0.3F, 1.5F);
                 later.add(new Later(SoundEvents.TRIPWIRE_CLICK_ON, place, 0.2F, 1.8F, 0.1F));
                 SceneMotion.swing(SWING_FLOAT);
             }

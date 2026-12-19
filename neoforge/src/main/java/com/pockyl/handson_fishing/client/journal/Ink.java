@@ -4,6 +4,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 import com.pockyl.diegesis.api.client.book.PageCanvas;
+import com.pockyl.handson_fishing.port.Clamp;
 
 /**
  * The journal's drawings in ink: dots a paper pixel square, so every line sits on the paper's own grid as a pen sketch would.
@@ -61,7 +62,7 @@ final class Ink {
      */
     static void path(PageCanvas canvas, float x0, float y0, float cx, float cy, float x1, float y1, float shown, int colour) {
         int dots = Math.max(2, (int) (length(x0, y0, cx, cy, x1, y1) / 2.5F));
-        int last = Math.round(dots * Mth.clamp(shown, 0.0F, 1.0F));
+        int last = Math.round(dots * Clamp.clamp(shown, 0.0F, 1.0F));
         for (int i = 0; i <= last; i++) {
             float t = (float) i / dots;
             dot(canvas, bezier(x0, cx, x1, t), bezier(y0, cy, y1, t), colour);
@@ -149,7 +150,7 @@ final class Ink {
     /** A bar: its groove, its fill to {@code share} over it. */
     static void bar(PageCanvas canvas, float x, float y, float wide, float share, int fill) {
         canvas.rect(x, y, wide, 3.0F, GROOVE, 0);
-        float filled = wide * Mth.clamp(share, 0.0F, 1.0F);
+        float filled = wide * Clamp.clamp(share, 0.0F, 1.0F);
         if (filled > 0.0F) {
             canvas.rect(x, y, filled, 3.0F, fill, 1);
         }
@@ -177,7 +178,7 @@ final class Ink {
 
     /** Smooth in and out over 0 to 1. */
     static float ease(float t) {
-        float clamped = Mth.clamp(t, 0.0F, 1.0F);
+        float clamped = Clamp.clamp(t, 0.0F, 1.0F);
         return clamped * clamped * (3.0F - 2.0F * clamped);
     }
 

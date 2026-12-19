@@ -5,6 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.port.Clamp;
 
 /**
  * Something at the bait: a fish swimming to it and circling it, its nibbles, its take, or the hook snagged on the bottom. Each a
@@ -182,7 +183,7 @@ final class BiteStates {
                     vx = 0.0D;
                     vz = 0.0D;
                 }
-                double vy = Mth.clamp((tackle.hookPoint().y - 0.3D - at.y) * 0.1D, -0.03D, 0.03D);
+                double vy = Clamp.clamp((tackle.hookPoint().y - 0.3D - at.y) * 0.1D, -0.03D, 0.03D);
                 fish.swimFacing(new Vec3(vx, vy, vz), Mth.cos(heading), Mth.sin(heading), 4.0F);
                 tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
             } else {

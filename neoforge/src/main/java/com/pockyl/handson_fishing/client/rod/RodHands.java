@@ -32,7 +32,7 @@ public final class RodHands implements IClientItemExtensions {
     }
 
     @Override
-    public boolean applyForgeHandTransform(PoseStack pose, net.minecraft.client.renderer.state.level.PlayerRenderState state, HumanoidArm arm,
+    public boolean applyCustomHandTransform(PoseStack pose, net.minecraft.client.renderer.state.level.PlayerRenderState state, HumanoidArm arm,
             ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
         // 26.3: the hand's transform is given the player's render state; first-person hands are always the local player's.
         LocalPlayer player = Minecraft.getInstance().player;

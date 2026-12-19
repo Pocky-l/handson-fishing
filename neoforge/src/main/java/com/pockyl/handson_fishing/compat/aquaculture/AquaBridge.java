@@ -133,7 +133,7 @@ public final class AquaBridge {
     }
 
     public static ResourceKey<CreativeModeTab> tab() {
-        return com.teammetallurgy.aquaculture.Aquaculture.GROUP.getKey();
+        return com.teammetallurgy.aquaculture.Aquaculture.GROUP.key();
     }
 
     public static int tackleColor(Item item) {

@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.station.RodBehavior;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
@@ -93,10 +94,10 @@ public final class RodStatsPanel {
         }
         float delta = Math.min(0.1F, (now - lastFrame) / 1000.0F);
         lastFrame = now;
-        int mouseX = event.getMouseX();
-        int mouseY = event.getMouseY();
+        int mouseX = event.getGuiGraphics().mouseX();
+        int mouseY = event.getGuiGraphics().mouseY();
         boolean over = mouseX >= lastX0 - 2 && mouseX < lastX1 + 2 && mouseY >= lastY0 - 2 && mouseY < lastY1 + 2;
-        open = Mth.clamp(open + (over ? delta : -delta) / OPEN, 0.0F, 1.0F);
+        open = Clamp.clamp(open + (over ? delta : -delta) / OPEN, 0.0F, 1.0F);
 
         ItemStack part = preview();
         TackleStats stats = TackleStats.of(rod);
@@ -174,7 +175,7 @@ public final class RodStatsPanel {
         graphics.pose().pushMatrix();
         card(graphics, x, top, right, bottom, e);
         graphics.enableScissor(x + 1, top + 1, right - 1, bottom - 1);
-        int textAlpha = Math.round(Mth.clamp((e - 0.35F) / 0.65F, 0.0F, 1.0F) * 255.0F);
+        int textAlpha = Math.round(Clamp.clamp((e - 0.35F) / 0.65F, 0.0F, 1.0F) * 255.0F);
         boolean words = textAlpha >= 8;
         int left = x + PAD;
 
@@ -313,7 +314,7 @@ public final class RodStatsPanel {
     }
 
     private static int alpha(int color, int alpha) {
-        int a = Mth.clamp(alpha * ((color >>> 24) & 0xFF) / 255, 0, 255);
+        int a = Clamp.clamp(alpha * ((color >>> 24) & 0xFF) / 255, 0, 255);
         return a << 24 | color & 0xFFFFFF;
     }
 

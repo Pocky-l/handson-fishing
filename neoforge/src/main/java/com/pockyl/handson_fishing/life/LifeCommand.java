@@ -32,7 +32,7 @@ public final class LifeCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("angler").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("angler").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("life")
                         .then(Commands.literal("gulp").executes(context -> ask(context, "gulp", LifeCommand::small, FishMind::wantGulp)))
                         .then(Commands.literal("feed").executes(context -> ask(context, "feed",

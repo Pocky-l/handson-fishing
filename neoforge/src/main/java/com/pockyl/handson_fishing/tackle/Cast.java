@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.rod.RodItem;
 
 /**
@@ -50,7 +51,7 @@ public final class Cast {
         float sinYaw = Mth.sin(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float cosPitch = -Mth.cos(-pitch * Mth.DEG_TO_RAD);
         float sinPitch = Mth.sin(-pitch * Mth.DEG_TO_RAD);
-        Vec3 aim = new Vec3(-sinYaw, Mth.clamp(-(sinPitch / cosPitch), -5.0F, 5.0F), -cosYaw);
+        Vec3 aim = new Vec3(-sinYaw, Clamp.clamp(-(sinPitch / cosPitch), -5.0F, 5.0F), -cosYaw);
         double length = aim.length();
         Vec3 velocity = aim.multiply(0.6D / length + random.triangle(0.5D, 0.0103365D), 0.6D / length + random.triangle(0.5D, 0.0103365D),
                 0.6D / length + random.triangle(0.5D, 0.0103365D));

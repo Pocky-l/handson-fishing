@@ -46,7 +46,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -72,6 +71,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchEffects;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.LandedCatch;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodTackle;
 
@@ -382,14 +382,14 @@ public final class StarcatcherBridge {
                         extraFish += count;
                     }
                 }
-                case "hide_catch" -> seen *= 1.0F - Mth.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
+                case "hide_catch" -> seen *= 1.0F - Clamp.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
                 // Its wait runs between a least and a most: ours is one number, their middle.
                 case "adjust_lure_time" ->
                         wait *= (number(json, "min_ticks_multiplier", 1.0F) + number(json, "max_ticks_multiplier", 1.0F)) / 2.0F;
                 // Its minigame's fish has that much to reel in: ours has that much stamina.
                 case "adjust_hp" -> stamina *= number(json, "multiplier", 1.0F);
-                case "ignore_daytime_restrictions" -> hourAsked *= 1.0F - Mth.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
-                case "ignore_weather_restrictions" -> weatherAsked *= 1.0F - Mth.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
+                case "ignore_daytime_restrictions" -> hourAsked *= 1.0F - Clamp.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
+                case "ignore_weather_restrictions" -> weatherAsked *= 1.0F - Clamp.clamp(number(json, "weight", 0.0F), 0.0F, 1.0F);
                 case "restricted_rarities" -> noRarities.addAll(strings(json, "rarities"));
                 case "allowed_rarities" -> {
                     Set<String> allowed = new HashSet<>(strings(json, "rarities"));
@@ -417,12 +417,12 @@ public final class StarcatcherBridge {
 
         CatchEffects build() {
             // The cast is a speed: twice the speed is four times as far, so the root; our line's length ends it anyway.
-            float throwing = Mth.clamp((float) Math.sqrt(Math.max(0.0F, cast)), 1.0F / FASTEST_CAST, FASTEST_CAST);
+            float throwing = Clamp.clamp((float) Math.sqrt(Math.max(0.0F, cast)), 1.0F / FASTEST_CAST, FASTEST_CAST);
             return new CatchEffects(extraFish, extraFishPerfect, List.copyOf(golden), noGolden, 1.0F - seen,
-                    Mth.clamp(wait, 1.0F / MOST, MOST), Mth.clamp(stamina, 1.0F / MOST, MOST), 1.0F - hourAsked, 1.0F - weatherAsked,
+                    Clamp.clamp(wait, 1.0F / MOST, MOST), Clamp.clamp(stamina, 1.0F / MOST, MOST), 1.0F - hourAsked, 1.0F - weatherAsked,
                     Set.copyOf(noRarities), onlyRarities == null ? Set.of() : Set.copyOf(onlyRarities), newKinds, Math.min(weighings, 8),
-                    throwing, extraExperience, Mth.clamp(reel, 1.0F / FASTEST_REEL, FASTEST_REEL), Mth.clamp(slack, 1.0F / MOST, MOST),
-                    Mth.clamp(tearing, 1.0F / MOST, MOST), neverLost);
+                    throwing, extraExperience, Clamp.clamp(reel, 1.0F / FASTEST_REEL, FASTEST_REEL), Clamp.clamp(slack, 1.0F / MOST, MOST),
+                    Clamp.clamp(tearing, 1.0F / MOST, MOST), neverLost);
         }
     }
 
@@ -730,7 +730,7 @@ public final class StarcatcherBridge {
         award(angler, fp, key, Math.max(1, ticks), percentile, perfect, golden);
         if (isFish && worn.extraExperience()) {
             // Its own: the fish's rank times how well the minigame went; ours: times the fish's stars.
-            angler.giveExperiencePoints(fp.rarity().getXp() * Mth.clamp(Catches.stars(fish), 1, Catches.MAX_STARS) + 1);
+            angler.giveExperiencePoints(fp.rarity().getXp() * Clamp.clamp(Catches.stars(fish), 1, Catches.MAX_STARS) + 1);
         }
         giveGuide(angler);
         ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
@@ -870,7 +870,7 @@ public final class StarcatcherBridge {
         if (size.weightDeviation() <= 0.0F) {
             return 50.0F;
         }
-        return Mth.clamp(50.0F * (1.0F - (grams - size.weightAverage()) / size.weightDeviation()), 0.0F, 100.0F);
+        return Clamp.clamp(50.0F * (1.0F - (grams - size.weightAverage()) / size.weightDeviation()), 0.0F, 100.0F);
     }
 
     /**

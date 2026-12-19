@@ -125,12 +125,16 @@ final class AnglerTests {
 
     /** Runs a command; what went wrong, or null. */
     private static String run(net.minecraft.server.MinecraftServer server, net.minecraft.commands.CommandSourceStack source, String command) {
+        // 26.4.1 line: a command is parsed by the server's parse box and run from its result (no dispatcher to execute on).
+        net.minecraft.commands.ParseBox.Result parsed = server.getCommands().parseBox()
+                .parse(command, net.minecraft.commands.ParseContext.of(source));
         try {
-            server.getCommands().getDispatcher().execute(command, source);
-            return null;
+            parsed.unpack();
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             return e.getMessage();
         }
+        net.minecraft.commands.Commands.performCommand(source, parsed, command);
+        return null;
     }
 
     @SuppressWarnings("removal")

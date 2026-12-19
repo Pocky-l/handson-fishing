@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
@@ -362,7 +363,7 @@ public final class CastMotion {
             angler.bendSpeed += (BEND_STIFF * (load - angler.bend) - BEND_DAMP * angler.bendSpeed) * step;
             angler.bend += angler.bendSpeed * step;
         }
-        angler.bend = Mth.clamp(angler.bend, 0.0F, BEND_MAX);
+        angler.bend = Clamp.clamp(angler.bend, 0.0F, BEND_MAX);
     }
 
     /** Whether {@code tackle} is still on its rod, the rod swinging back: the rope in the hand shows it then. */
@@ -525,7 +526,7 @@ public final class CastMotion {
         }
         Vec3 toward = bobber.getPosition(partialTick).subtract(player.getPosition(partialTick));
         float side = Mth.wrapDegrees((float) (Mth.atan2(-toward.x, toward.z) * Mth.RAD_TO_DEG) - player.getViewYRot(partialTick));
-        float yaw = Mth.clamp(side * 0.35F, -MAX_FIGHT_YAW, MAX_FIGHT_YAW) * Math.min(1.0F, tension * 2.0F) + sideYaw;
+        float yaw = Clamp.clamp(side * 0.35F, -MAX_FIGHT_YAW, MAX_FIGHT_YAW) * Math.min(1.0F, tension * 2.0F) + sideYaw;
         return new HandPose(pitch, lift, 0.0F, arm, yaw, roll);
     }
 
@@ -584,7 +585,7 @@ public final class CastMotion {
     }
 
     private static float smooth(float t) {
-        float u = Mth.clamp(t, 0.0F, 1.0F);
+        float u = Clamp.clamp(t, 0.0F, 1.0F);
         return u * u * (3.0F - 2.0F * u);
     }
 

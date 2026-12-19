@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +36,7 @@ import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodTackle;
@@ -322,7 +322,7 @@ public final class CatchRoll {
             EntityDimensions dimensions = LiveFish.typeOf(kind).map(EntityType::getDimensions).orElse(DEFAULT_BODY);
             largest = Math.min(largest, (waterDepth + 0.3D) / Math.max(0.1D, dimensions.height()));
         }
-        largest = Mth.clamp(largest, smallest, Catches.GIANT_SCALE_MAX);
+        largest = Clamp.clamp(largest, smallest, Catches.GIANT_SCALE_MAX);
         double lean = Math.max(1.0D, 2.5D - 0.25D * trophy);
         double scale = smallest + (largest - smallest) * Math.pow(random.nextDouble(), lean);
         return Catches.weightAt(kind, scale);

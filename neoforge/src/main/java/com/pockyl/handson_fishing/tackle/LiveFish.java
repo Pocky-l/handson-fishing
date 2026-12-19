@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.life.Attention;
+import com.pockyl.handson_fishing.port.Clamp;
 
 import java.util.Comparator;
 import java.util.List;
@@ -374,7 +375,7 @@ public final class LiveFish {
     public void swimFacing(Vec3 step, float x, float z, float rate) {
         float yaw = fish.getYRot();
         float want = yawOf(new Vec3(x, 0.0D, z));
-        yaw += Mth.clamp(Mth.wrapDegrees(want - yaw), -rate, rate);
+        yaw += Clamp.clamp(Mth.wrapDegrees(want - yaw), -rate, rate);
         move(step, yaw);
     }
 
@@ -457,6 +458,6 @@ public final class LiveFish {
     }
 
     private static float turn(float from, float to) {
-        return from + Mth.clamp(Mth.wrapDegrees(to - from), -TURN, TURN);
+        return from + Clamp.clamp(Mth.wrapDegrees(to - from), -TURN, TURN);
     }
 }

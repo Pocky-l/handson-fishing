@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -190,7 +191,7 @@ final class GulpGoal extends Goal {
         }
         // Held with its back at the surface: whatever it drifted, it is brought back to its place under it.
         double y = rest() + lift - fish.getY();
-        Swim.step(fish, on.add(0.0D, Mth.clamp(y, -0.05D, 0.05D), 0.0D), 0.0F);
+        Swim.step(fish, on.add(0.0D, Clamp.clamp(y, -0.05D, 0.05D), 0.0D), 0.0F);
         Swim.face(fish, yaw, WANDER);
         FishMind.tilt(fish, -(HOLD_TILT + nod));
         if (ticks >= hold) {

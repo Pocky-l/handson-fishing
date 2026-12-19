@@ -17,25 +17,12 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run three times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua) and
-        // with Starcatcher (gameTestServerStarcatcher).
+        // The game tests run alone (only Diegesis in the mods folder). No run with Aquaculture or Starcatcher on this line:
+        // Aquaculture has no 26.4 build, Starcatcher's 26.4 builds ask for Minecraft 26.4 exactly and refuse 26.4.1.
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
             gameDirectory = project.file('run/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        // The same game tests with Aquaculture 2 installed (its mods folder), and the tests that need it.
-        gameTestServerAqua {
-            type = 'gameTestServer'
-            gameDirectory = project.file('run/gametest-aqua')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        gameTestServerStarcatcher {
-            type = 'gameTestServer'
-            gameDirectory = project.file('run/gametest-starcatcher')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -55,12 +42,7 @@ neoForge {
 // Dependencies added to localRuntime are available in dev runs but are not published as dependencies.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
-    // Aquaculture 2 for the runs that have it: NeoForge mods run as they are, from a run's mods folder.
-    aquaculture {
-        canBeConsumed = false
-        transitive = false
-    }
-    // Starcatcher for the game-test run with Starcatcher (the mods it needs are nested in its jar).
+    // Starcatcher's jar, for the libraries nested in it (the mods it needs).
     starcatcher {
         canBeConsumed = false
         transitive = false
@@ -70,16 +52,14 @@ configurations {
 dependencies {
     // NeoForge mods are published in Mojang names: they run in the development environment as they are, mixins included.
     implementation "com.pockyl.diegesis:neoforge:${diegesis_version}"
-    // Aquaculture 2: optional. Compiled against (only compat/aquaculture touches it); at run time only where a run puts it in
-    // its mods folder: the dev client and gameTestServerAqua.
+    // Aquaculture 2: optional. Compiled against its 26.3 build (only compat/aquaculture touches it); no 26.4 build to run.
     compileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
-    aquaculture "maven.modrinth:aquaculture:${aquaculture_version}"
-    // Starcatcher: optional, compiled against (only compat/starcatcher touches it), with the libraries nested in its jar
-    // (starcatcherLibs); at run time only in gameTestServerStarcatcher's mods folder, where it brings its nested mods itself.
+    // Starcatcher: optional, compiled against its 26.4 build (only compat/starcatcher touches it), with the libraries nested
+    // in its jar (starcatcherLibs); not run on this line (its 26.4 builds refuse Minecraft 26.4.1).
     compileOnly "maven.modrinth:starcatcher:${starcatcher_version}"
     compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
     starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
 }
 
 // The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
@@ -93,14 +73,9 @@ tasks.register('starcatcherLibs', Sync) {
     into layout.buildDirectory.dir('starcatcher-libs')
 }
 
-var syncAquaMods = tasks.register('syncAquaMods', Sync) {
-    from(configurations.aquaculture)
-    into 'run/gametest-aqua/mods'
-}
-
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-starcatcher'].collect { project.file("run/${it}") }
+    var dirs = ['gametest'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -112,20 +87,7 @@ var prepareGameTestServer = tasks.register('prepareGameTestServer') {
         }
     }
 }
-var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
-    from(configurations.starcatcher)
-    into 'run/gametest-starcatcher/mods'
-}
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
-tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
-tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
-
-// The dev client runs in run/ with Aquaculture in its mods folder.
-var syncClientMods = tasks.register('syncClientMods', Sync) {
-    from(configurations.aquaculture)
-    into 'run/mods'
-}
-tasks.named('runClient') { dependsOn syncClientMods }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [

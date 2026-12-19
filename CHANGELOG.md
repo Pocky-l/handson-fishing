@@ -4,6 +4,14 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.7+26.4.1] - Unreleased
+### Added
+- Minecraft 26.4.1 on NeoForge, with everything of 1.1.7 for 26.3.
+
+### Known limits
+- NeoForge has only beta builds for 26.4.1 so far: this file needs NeoForge 26.4.1.3-beta or newer, and Diegesis 1.0.0-beta.28 or newer for 26.4.1.
+- [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) has no build for 26.4 yet, and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s 26.4 build does not start on 26.4.1: both are untested here.
+
 ## [1.1.7+26.3] - 2026-12-18
 ### Added
 - The Angler's Journal has a new water, Sky and void: [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the air, each with how to catch it, marked "here" in the End.

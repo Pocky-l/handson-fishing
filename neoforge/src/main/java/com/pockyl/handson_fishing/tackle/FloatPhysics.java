@@ -1,6 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
-import net.minecraft.util.Mth;
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -61,7 +61,7 @@ public final class FloatPhysics {
         double floor = WaterSurface.floor(tackle.level(), new Vec3(tackle.getX(), surface - 0.05D, tackle.getZ()));
         tackle.waterDepth = surface - floor;
         tackle.getEntityData().set(TackleEntity.DATA_DEPTH,
-                (float) Mth.clamp(surface - floor - 0.3D, TackleEntity.MIN_DEPTH, TackleEntity.MAX_DEPTH));
+                (float) Clamp.clamp(surface - floor - 0.3D, TackleEntity.MIN_DEPTH, TackleEntity.MAX_DEPTH));
     }
 
     /** Where it rests over {@code x, z}: a pixel into the water, deeper by {@code offset} (negative) under a pull. */

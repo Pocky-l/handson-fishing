@@ -1,6 +1,6 @@
 package com.pockyl.handson_fishing.life;
 
-import net.minecraft.util.Mth;
+import com.pockyl.handson_fishing.port.Clamp;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.phys.Vec3;
@@ -121,7 +121,7 @@ final class SchoolGoal extends Goal {
             best = distance;
             stuck = 0;
         } else {
-            Swim.step(fish, step, Mth.clamp((float) distance * 6.0F, 6.0F, 20.0F));
+            Swim.step(fish, step, Clamp.clamp((float) distance * 6.0F, 6.0F, 20.0F));
         }
     }
 }
