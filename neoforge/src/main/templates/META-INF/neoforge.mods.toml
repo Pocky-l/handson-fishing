@@ -19,7 +19,7 @@ enumExtensions="META-INF/enumextensions.json"
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="${neo_version_range}"
     # After NeoForge: its data pack overrides vanilla's fishing rod recipe, and ours must win over it.
     ordering="AFTER"
     side="BOTH"
