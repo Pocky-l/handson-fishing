@@ -139,6 +139,8 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
     int stateTicks;
     /** The tick the float leaves the rod; pushed on while use is held. */
     int windUp;
+    /** The catch was landed: never a second time, however the tackle ends. The server's. */
+    boolean landed;
     final FloatPhysics water = new FloatPhysics();
     /** The water under the float, surface to floor (blocks, as far as 8 down); NaN before it is measured. */
     double waterDepth = Double.NaN;
@@ -680,9 +682,17 @@ public final class TackleEntity extends Entity implements IEntityWithComplexSpaw
         super.onRemovedFromLevel();
     }
 
-    /** Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. */
+    /**
+     * Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. A catch out of the water already
+     * is the angler's: it is landed, once ({@link Landing#land}). A chunk that unloads does not come here.
+     */
     @Override
     public void remove(RemovalReason reason) {
+        Player lands = !level().isClientSide() && reason.shouldDestroy() && state() == TackleState.LIFT ? angler() : null;
+        if (lands != null && !landed) {
+            Landing.land(this, lands);
+            return;
+        }
         if (!level().isClientSide()) {
             WaterSurface.clear(level(), getId());
         }

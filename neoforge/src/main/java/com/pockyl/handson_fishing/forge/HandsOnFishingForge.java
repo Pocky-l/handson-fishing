@@ -82,6 +82,9 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener(FishByHand::onDrops);
         NeoForge.EVENT_BUS.addListener(FishByHand::onJoin);
         NeoForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        NeoForge.EVENT_BUS.addListener(AnglerLink::onTick);
+        NeoForge.EVENT_BUS.addListener(AnglerLink::onLogout);
+        NeoForge.EVENT_BUS.addListener(AnglerLink::onStopping);
         // Nothing of a stopped server or an unloaded level is kept: a world left in singleplayer would stay in memory.
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             AnglerLink.clearServer();
