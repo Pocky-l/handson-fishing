@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.rod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
@@ -103,6 +104,22 @@ public final class BlankMaterials {
     public static boolean installs(ItemStack rod, ItemStack carried) {
         RodMaterial material = installedBy(carried);
         return material != null && carried.getCount() >= COST && takes(RodData.material(rod), material);
+    }
+
+    /**
+     * The stack a new blank is paid with when a tracked hand (VR) lets {@code piece} go at the rod: the hand holds one piece, of any
+     * stack, so another stack of the same in the inventory pays when the piece's own is short. {@code piece} itself when none does.
+     */
+    public static ItemStack paidWith(Player player, ItemStack piece) {
+        if (installedBy(piece) == null || piece.getCount() >= COST) {
+            return piece;
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.getCount() >= COST && ItemStack.isSameItemSameTags(stack, piece)) {
+                return stack;
+            }
+        }
+        return piece;
     }
 
     /** Whether a blank of {@code current} takes {@code material}: another one, and not a lesser one. In the hands and the grid alike. */

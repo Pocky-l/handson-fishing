@@ -47,14 +47,25 @@ public final class RodHandling implements HandUse {
     private static final float BUTTON_PITCH = 15.0F;
     /** A hand pointing up or down more steeply than this (its level part) has no heading: the head's is taken. */
     private static final double LEVEL = 0.35D;
+    /** Ticks after a line came in or the crank was let go in which the free hand shut at the rod builds nothing: it was reeling. */
+    private static final int BUILDS_AFTER = 20;
+    /** Ticks the free hand is shut at the rod before the scene opens: when the rod's hand shuts within them, both hold it for a cast. */
+    private static final int BOTH_HANDS = 4;
     /** The server forgets the hands after five ticks without a word. */
     private static final int TELL_EVERY = 4;
 
     private final SwingCast swing = new SwingCast();
     private final LiftStrike lift = new LiftStrike();
     private final RodSweep sweep = new RodSweep();
-    /** The finger of the rod's hand has the line. */
-    private boolean finger;
+    /** The hand whose finger has the line, the rod's; null when none has. */
+    @Nullable
+    private InteractionHand finger;
+    /** Ticks left in which the free hand opens no scene ({@link #BUILDS_AFTER}). */
+    private int reeled;
+    /** The free hand shut at the rod to build it, and the ticks it has been. */
+    @Nullable
+    private InteractionHand builder;
+    private int builderFor;
     private long lastPose;
     /** A cast by a swing went out while the use button was down: letting go of it casts nothing more. */
     private boolean flew;
@@ -104,7 +115,7 @@ public final class RodHandling implements HandUse {
     @Override
     public boolean takesHand(InteractionHand hand) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && hand == AnglerLink.rodHand(player) && (finger || AnglerLink.fishing(player));
+        return player != null && hand == AnglerLink.rodHand(player) && (hand == finger || AnglerLink.fishing(player));
     }
 
     @Override
@@ -121,16 +132,16 @@ public final class RodHandling implements HandUse {
             return;
         }
         if (hand.hand() != rodHand && opens(player, rodHand, hand)) {
-            if (DiegesisClient.openHeldByGesture(rodHand)) {
-                rest();
-                RodFeel.feel(hand.hand(), HandFeel.POP, 1.0F);
-                RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
-            }
+            builder = hand.hand();
+            builderFor = 0;
+            RodFeel.feel(builder, HandFeel.TICK, 1.0F);
             return;
         }
         if (hand.hand() == rodHand) {
             if (!AnglerLink.fishing(player)) {
-                finger = true;
+                finger = rodHand;
+                // Both hands shut on the rod: a cast, not the scene.
+                builder = null;
                 RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
             }
             return;
@@ -149,14 +160,40 @@ public final class RodHandling implements HandUse {
     }
 
     @Override
+    public void hold(WorldHand hand) {
+        if (hand.hand() == builder && ++builderFor >= BOTH_HANDS) {
+            build();
+        }
+    }
+
+    @Override
     public void release(InteractionHand hand) {
+        if (hand == builder && WorldHands.hand(hand).isPresent()) {
+            // Shut and opened again at once: meant all the same.
+            build();
+        }
         if (HandCatch.isHeldBy(hand)) {
             HandCatch.open(hand);
         } else if (CrankHand.isHeldBy(hand)) {
             CrankHand.letGo();
-        } else {
-            finger = false;
         }
+        if (hand == finger) {
+            finger = null;
+        }
+    }
+
+    /** The free hand took the rod up to build it: its scene opens, if nothing came of the rod meanwhile. */
+    private void build() {
+        InteractionHand hand = builder;
+        builder = null;
+        LocalPlayer player = Minecraft.getInstance().player;
+        InteractionHand rodHand = player == null ? null : AnglerLink.rodHand(player);
+        if (rodHand == null || rodHand == hand || !idle(player) || !DiegesisClient.openHeldByGesture(rodHand)) {
+            return;
+        }
+        rest();
+        RodFeel.feel(hand, HandFeel.POP, 1.0F);
+        RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
     }
 
     /** Whether the rod in that hand is being built there: then no line leaves it and the crank wants nothing. */
@@ -166,13 +203,17 @@ public final class RodHandling implements HandUse {
 
     /**
      * Whether the free hand shut here takes the rod up to build it: at the handle, the reel or the blank near them, the line in, and
-     * no cast under way, for which the other hand may help to hold it.
+     * no cast under way, for which the other hand may help to hold it. Not right after the line came in: that hand was at the crank.
      */
     private boolean opens(Player player, InteractionHand rodHand, WorldHand hand) {
         HeldRod rod = HeldRod.in(rodHand);
-        return rod != null && !finger && !player.isUsingItem() && !AnglerLink.fishing(player)
-                && player.getItemInHand(rodHand).getItem() instanceof RodItem
+        return rod != null && reeled == 0 && idle(player) && player.getItemInHand(rodHand).getItem() instanceof RodItem
                 && RodBench.atRod(rod.pixels(hand.position()), rod.reel() != null, rod.metre());
+    }
+
+    /** Whether nothing is under way with the rod: no line out, none held for a cast. */
+    private boolean idle(Player player) {
+        return finger == null && !player.isUsingItem() && !AnglerLink.fishing(player);
     }
 
     /** Whether the crank has work now: a line out on a reel, until the catch is out of the water. */
@@ -188,6 +229,7 @@ public final class RodHandling implements HandUse {
     }
 
     private void tick(@Nullable LocalPlayer player) {
+        reeled = AnglerLink.fishing(player) || CrankHand.isHeld() ? BUILDS_AFTER : Math.max(0, reeled - 1);
         if (player == null || !player.isUsingItem()) {
             flew = false;
             letGo = 0;
@@ -225,7 +267,7 @@ public final class RodHandling implements HandUse {
                 return;
             }
             swing.ease(Config.vrCastEase());
-            SwingCast.Cast cast = swing.tick(palm, rod, eyes, head.forward(), finger || usesRod(player) && letGo == 0, seconds);
+            SwingCast.Cast cast = swing.tick(palm, rod, eyes, head.forward(), finger == rodHand || usesRod(player) && letGo == 0, seconds);
             if (cast != null) {
                 flew = usesRod(player);
                 cast(player, cast.yaw(), cast.pitch(), cast.strength());
@@ -286,7 +328,8 @@ public final class RodHandling implements HandUse {
         swing.reset();
         lift.reset();
         sweep.reset();
-        finger = false;
+        finger = null;
+        builder = null;
         told = false;
         CrankHand.letGo();
     }

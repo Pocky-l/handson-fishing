@@ -239,7 +239,7 @@ public final class RodBehavior implements StationBehavior {
     @Override
     public boolean onItemClick(StationView view, String node, ItemStack stack, int button, boolean shift) {
         // The blank's own place, or anywhere else on the rod: the rod's box is hit first where the two meet.
-        if (("blank".equals(node) || "rod".equals(node)) && installs(view.heldStack(), stack)) {
+        if (("blank".equals(node) || "rod".equals(node)) && installs(view.heldStack(), inHand == null ? stack : RodInHand.whole(stack))) {
             view.sendAction(RodStation.ACTION_INSTALL, new CompoundTag());
             // The new blank goes on with a little sway of what hangs from its tip.
             SceneMotion.swing(SWING_HOOK);

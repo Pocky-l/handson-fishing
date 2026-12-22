@@ -449,7 +449,7 @@ final class FightStates {
         /** Ticks the catch hangs at most for a tracked hand to take it. */
         private static final int HAND_WAIT = 200;
         private int ticks;
-        /** The catch was taken, by a tracked hand or by a use: it is landed once it hangs. */
+        /** The catch was taken, by a tracked hand or by a use: it is landed once it has hung {@link Catch#HANG} ticks. */
         private boolean taken;
         private boolean byHand;
         private Vec3 from = Vec3.ZERO;
@@ -490,7 +490,7 @@ final class FightStates {
             }
             tackle.setPos(now.x, now.y, now.z);
             boolean over = tackle.hands.takes() ? ticks >= swing + HAND_WAIT : ticks >= swing + tackle.hang() + Catch.UNHOOK;
-            if (over || taken && ticks >= swing) {
+            if (over || taken && ticks >= swing + Catch.HANG) {
                 Landing.land(tackle, angler, byHand);
             } else if (tackle.waits() != tackle.hands.takes()) {
                 tackle.setFlags(tackle.hands.takes() ? TackleEntity.WAITS : 0);
@@ -505,6 +505,11 @@ final class FightStates {
             taken = true;
             byHand = hand;
             return true;
+        }
+
+        /** Whether a tracked hand has closed on the catch. */
+        boolean takenByHand() {
+            return byHand;
         }
 
         /** Ticks into the lift, for the tests. */

@@ -106,6 +106,9 @@ public final class HandsOnFishingForge {
         MinecraftForge.EVENT_BUS.addListener(FishByHand::onDrops);
         MinecraftForge.EVENT_BUS.addListener(FishByHand::onJoin);
         MinecraftForge.EVENT_BUS.addListener(LeavingFish::onTick);
+        MinecraftForge.EVENT_BUS.addListener(AnglerLink::onTick);
+        MinecraftForge.EVENT_BUS.addListener(AnglerLink::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(AnglerLink::onStopping);
         // Nothing of a stopped server or an unloaded level is kept: a world left in singleplayer would stay in memory.
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             AnglerLink.clearServer();

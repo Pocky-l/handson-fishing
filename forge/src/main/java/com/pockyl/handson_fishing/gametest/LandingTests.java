@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -19,9 +20,11 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.hands.CatchReach;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.HandRules;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
@@ -117,6 +120,58 @@ public final class LandingTests {
         helper.succeed();
     }
 
+    // ---- The angler gone while it hangs ----
+
+    /** Logged out with the catch in the air: it is saved with them, and nothing lies about. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void leavingTakesTheCatchAlong(GameTestHelper helper) {
+        gone(helper, player -> helper.getLevel().getServer().getPlayerList().remove(player), player -> {
+            check(helper, count(player, Items.COD) == 1 && lying(helper, Items.COD) == 0, "one, in the inventory: " + count(player, Items.COD));
+            ServerPlayer back = new ServerPlayer(player.server, helper.getLevel(), player.getGameProfile());
+            player.server.getPlayerList().load(back);
+            check(helper, count(back, Items.COD) == 1 && AnglerProgress.of(back).catches() == 1, "and saved so: " + count(back, Items.COD));
+        });
+    }
+
+    /** Dead with the catch in the air: it lies where they died, and their journal has it. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void deathDropsTheCatch(GameTestHelper helper) {
+        gone(helper, Player::kill, player -> check(helper, !player.isAlive() && count(player, Items.COD) == 0 && lying(helper, Items.COD) == 1,
+                "one, where they died: " + lying(helper, Items.COD)));
+    }
+
+    /** Taken far off, further than any line reaches: it comes along. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void farOffTheCatchComesAlong(GameTestHelper helper) {
+        gone(helper, player -> player.teleportTo(player.getX(), player.getY() + 80.0D, player.getZ()), player -> check(helper,
+                count(player, Items.COD) == 1 && lying(helper, Items.COD) == 0, "one, in the inventory: " + count(player, Items.COD)));
+    }
+
+    /** Into another dimension: it comes along. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void otherDimensionTheCatchComesAlong(GameTestHelper helper) {
+        gone(helper, player -> player.teleportTo(player.server.getLevel(Level.END), 500.5D, 100.0D, 500.5D, 0.0F, 0.0F), player -> check(helper,
+                player.level() != helper.getLevel() && count(player, Items.COD) == 1 && lying(helper, Items.COD) == 0,
+                "one, in the inventory: " + count(player, Items.COD)));
+    }
+
+    /** A hand that closes on the catch at once has it when it has hung as long as any catch is looked at, no sooner. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void quickHandWaitsForTheCatchToHang(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        angler.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
+        angler.tackle().to(TackleState.LIFT);
+        HandRules.work(angler.player(), 0.0F, 0.0F, true);
+        check(helper, HandRules.take(angler.player()), "taken while it swings in");
+        helper.runAfterDelay(Catch.REEL_LIFT + Catch.HANG - 2, () -> check(helper, !angler.tackle().isRemoved()
+                && count(angler.player(), Items.COD) == 0, "not landed yet"));
+        helper.runAfterDelay(Catch.REEL_LIFT + Catch.HANG + 2, () -> {
+            check(helper, angler.tackle().isRemoved() && count(angler.player(), Items.COD) == 1, "landed, with no word more from the hand");
+            angler.leave(helper);
+            helper.succeed();
+        });
+    }
+
     /** Everybody's client is told while the catch waits for the hand, and that it does no more. */
     @GameTest(template = "pool", timeoutTicks = 200)
     public static void waitingIsTold(GameTestHelper helper) {
@@ -192,6 +247,29 @@ public final class LandingTests {
 
     // ---- Helpers ----
 
+    /** A cod in the lift, a hand announced for it, and {@code goes} happens to its angler: it is landed once, and {@code after} looks where. */
+    private static void gone(GameTestHelper helper, Consumer<ServerPlayer> goes, Consumer<ServerPlayer> after) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        ServerPlayer player = (ServerPlayer) angler.player();
+        angler.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
+        angler.tackle().to(TackleState.LIFT);
+        HandRules.work(player, 0.0F, 0.0F, true);
+        helper.runAfterDelay(5, () -> {
+            check(helper, !angler.tackle().isRemoved() && count(player, Items.COD) == 0, "it still swings in");
+            goes.accept(player);
+        });
+        helper.runAfterDelay(10, () -> {
+            check(helper, angler.tackle().isRemoved(), "the line is gone");
+            check(helper, AnglerProgress.of(player).catches() == 1, "caught once: " + AnglerProgress.of(player).catches());
+            after.accept(player);
+            items(helper, Items.COD).forEach(ItemEntity::discard);
+            if (!player.hasDisconnected()) {
+                angler.leave(helper);
+            }
+            helper.succeed();
+        });
+    }
+
     /**
      * {@code kind} lifted and landed, by the hand or ({@code byHand} false) by the hand once and then another by a use; the inventory
      * {@code full} or not. Then {@code after}.
@@ -219,7 +297,7 @@ public final class LandingTests {
         } else {
             helper.runAfterDelay(8, () -> player.getItemInHand(InteractionHand.MAIN_HAND).use(player.level(), player, InteractionHand.MAIN_HAND));
         }
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(30, () -> {
             check(helper, angler.tackle().isRemoved(), "it was landed");
             after.accept(player);
             items(helper, kind).forEach(ItemEntity::discard);

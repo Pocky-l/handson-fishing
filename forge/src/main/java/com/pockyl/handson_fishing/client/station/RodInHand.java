@@ -149,7 +149,7 @@ final class RodInHand {
         HeldRod held = HeldRod.in(rodHand);
         WorldHand hand = WorldHands.hand(free).orElse(null);
         LocalPlayer player = Minecraft.getInstance().player;
-        fist = whole(player, inFist);
+        fist = whole(inFist);
         at = -1;
         within = false;
         palm = null;
@@ -174,17 +174,10 @@ final class RodInHand {
         }
     }
 
-    /** The stack in the inventory a thing in the fist is of: a blank takes three of a material at once, the fist shows one. */
-    private static ItemStack whole(@Nullable LocalPlayer player, ItemStack inFist) {
-        ItemStack most = inFist;
-        if (player != null && !inFist.isEmpty() && BlankMaterials.installedBy(inFist) != null) {
-            for (ItemStack stack : player.getInventory().items) {
-                if (ItemStack.isSameItemSameTags(stack, inFist) && stack.getCount() > most.getCount()) {
-                    most = stack;
-                }
-            }
-        }
-        return most;
+    /** What a thing in the fist is worth at the rod: a blank takes three of a material at once, and the fist shows one of them. */
+    static ItemStack whole(ItemStack inFist) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? inFist : BlankMaterials.paidWith(player, inFist);
     }
 
     /** What the free hand holds in its hotbar slot: only the main hand has one. */

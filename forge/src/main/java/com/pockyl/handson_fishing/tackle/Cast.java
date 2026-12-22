@@ -27,6 +27,8 @@ public final class Cast {
     public static final double SPOON_CAST = 4.0D / 3.0D;
     /** Use held past the swing back keeps the rod drawn back: full after this many ticks more, when the float leaves this much faster. */
     public static final int CHARGE_FULL = 16;
+    /** Ticks from a use begun to a full charge, the swing back in them, on any rod. */
+    static final int FULL = Math.max(POLE_WIND_UP, REEL_WIND_UP) + CHARGE_FULL;
     public static final float CHARGE_BONUS = 0.35F;
     /** A pole's line in the world, blocks from its tip; the tip is this far ahead of the eyes, at their height. */
     public static final double POLE_LINE = 3.5D;

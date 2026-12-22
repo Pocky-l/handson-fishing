@@ -121,6 +121,32 @@ public final class HandRulesTests {
         });
     }
 
+    /** Right after a line came in no swing is stronger than a click could be; as time goes by it may be, up to a full charge. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void handCastIsNoSoonerCharged(GameTestHelper helper) {
+        Player player = aloft(helper, true);
+        double full = flies(helper, player);
+        double again = flies(helper, player);
+        check(helper, Math.abs(full / again / SwingCast.MOST_STRENGTH - 1.0D) < 0.08D, "at once as a click casts: " + again + " after " + full);
+        helper.runAfterDelay(Cast.REEL_WIND_UP + Cast.CHARGE_FULL / 2, () -> {
+            double half = flies(helper, player);
+            check(helper, half > again && half < full, "half charged: " + half);
+        });
+        helper.runAfterDelay(2 * (Cast.REEL_WIND_UP + Cast.CHARGE_FULL), () -> {
+            check(helper, Math.abs(flies(helper, player) / full - 1.0D) < 0.08D, "a full swing again");
+            helper.succeed();
+        });
+    }
+
+    /** How fast the hardest swing's line leaves; it is taken back at once. */
+    private static double flies(GameTestHelper helper, Player player) {
+        check(helper, HandRules.cast(player, player.getYRot(), 0.0F, 99.0F, AT_THE_EYES), "a swing casts");
+        TackleEntity tackle = AnglerLink.of(player);
+        double speed = tackle.flight().launch().velocity().length();
+        tackle.discard();
+        return speed;
+    }
+
     /** A tip beyond reach, behind a wall or nowhere: the line leaves from the eyes, as a use's does. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void tipOutOfReachCastsFromTheEyes(GameTestHelper helper) {
@@ -470,7 +496,7 @@ public final class HandRulesTests {
     public static void handLetsTheFishGo(GameTestHelper helper) {
         Anglers.Out angler = taken(helper, Items.COD);
         ServerPlayer player = (ServerPlayer) angler.player();
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(30, () -> {
             check(helper, angler.tackle().isRemoved() && count(player, Items.COD) == 1, "it was landed: " + count(player, Items.COD));
             Vec3 water = helper.absoluteVec(new Vec3(5.5D, 1.9D, 2.5D)).subtract(player.getEyePosition());
             check(helper, Release.letGo(player, water), "over the water the hand lets it go");
@@ -487,7 +513,7 @@ public final class HandRulesTests {
     public static void nothingToLetGo(GameTestHelper helper) {
         Anglers.Out angler = taken(helper, Items.COD);
         ServerPlayer player = (ServerPlayer) angler.player();
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(30, () -> {
             check(helper, count(player, Items.COD) == 1, "it was landed");
             Vec3 water = helper.absoluteVec(new Vec3(5.5D, 1.9D, 2.5D)).subtract(player.getEyePosition());
             ItemStack rod = angler.rod().copy();

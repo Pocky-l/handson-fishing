@@ -146,6 +146,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     private int lastUse = -REEL_HOLD;
     /** What the angler's tracked hands do at the line. */
     final HandLine hands = new HandLine();
+    /** The catch was landed: never a second time, however the tackle ends. The server's. */
+    boolean landed;
     /** The tick the float leaves the rod; pushed on while use is held. */
     int windUp;
     final FloatPhysics water = new FloatPhysics();
@@ -732,9 +734,17 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         super.onRemovedFromWorld();
     }
 
-    /** Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. */
+    /**
+     * Whatever ends the cast (a retrieve, the angler gone) lets the fish on the way or on the hook go. A catch out of the water already
+     * is the angler's: it is landed, once ({@link Landing#land}). A chunk that unloads does not come here.
+     */
     @Override
     public void remove(RemovalReason reason) {
+        Player lands = !level().isClientSide && reason.shouldDestroy() && state == TackleState.LIFT ? angler() : null;
+        if (lands != null && !landed) {
+            Landing.land(this, lands, ((FightStates.Lift) behaviour(TackleState.LIFT)).takenByHand());
+            return;
+        }
         if (!level().isClientSide) {
             WaterSurface.clear(level(), getId());
         }

@@ -48,8 +48,10 @@ public final class HandRules {
         }
         tackle.hands.cast();
         Vec3 from = start(player, start);
+        // As hard as a use held ever since the last line came in could have made it, and no harder.
+        float charged = Cast.held(tackle.pole(), AnglerLink.sinceLine(player));
         Cast.launch(tackle, player, new Cast.Throw(Mth.wrapDegrees(yaw), Mth.clamp(pitch, -MOST_PITCH, MOST_PITCH),
-                Mth.clamp(strength, SwingCast.LEAST_STRENGTH, SwingCast.MOST_STRENGTH), from));
+                Mth.clamp(strength, SwingCast.LEAST_STRENGTH, Math.min(SwingCast.MOST_STRENGTH, charged)), from));
         return true;
     }
 
@@ -81,7 +83,7 @@ public final class HandRules {
         return true;
     }
 
-    /** The hand closed on the catch: it is landed once it hangs. */
+    /** The hand closed on the catch: it is landed once it has hung as long as any catch is looked at. */
     public static boolean take(Player player) {
         TackleEntity tackle = AnglerLink.of(player);
         return tackle != null && able(player) && tackle.take(true);
