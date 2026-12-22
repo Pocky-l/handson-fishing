@@ -202,7 +202,7 @@ public final class AnglerJournal implements BookSource {
     static void contentsLink(PageCanvas canvas) {
         float size = 8.0F;
         canvas.item(new ItemStack(FishingItems.JOURNAL.get()), 3.0F, 3.0F, size);
-        canvas.tooltip(3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "contents")));
+        Slip.tip(canvas, 3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "contents")));
         canvas.link(3.0F, 3.0F, size, size, CONTENTS);
     }
 
@@ -258,7 +258,7 @@ public final class AnglerJournal implements BookSource {
             about.add(Component.translatable(JOURNAL + "needs", level + 1).withStyle(ChatFormatting.YELLOW));
             needs.forEach(need -> about.add(LevelGates.text(need).copy().withStyle(ChatFormatting.GRAY)));
         }
-        canvas.tooltip(x, y - 2.0F, wide, 7.0F, about);
+        Slip.tip(canvas, x, y - 2.0F, wide, 7.0F, about);
         canvas.wrapped(under, x, y + 5.0F, wide, 0.45F, 1);
         // What bites now, in one line: the most the level keeps away.
         canvas.wrapped(Component.translatable(JOURNAL + bites(level)), x, y + 11.0F, wide, 0.45F, 2);

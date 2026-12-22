@@ -94,6 +94,9 @@ public final class RodHandling implements HandUse {
             // The line out, the finger has nothing to hold, but a hand closing on its rod is not to hit with it.
             return AnglerLink.fishing(player) || RodData.missing(player.getItemInHand(rodHand)) == null;
         }
+        if (HandCatch.reaches(player, hand)) {
+            return true;
+        }
         HeldRod rod = HeldRod.of(player);
         return rod != null && cranks(AnglerLink.of(player)) && CrankHand.reaches(rod, hand);
     }
@@ -107,7 +110,7 @@ public final class RodHandling implements HandUse {
     @Override
     public boolean stillsSwing(InteractionHand hand) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && (player.getItemInHand(hand).getItem() instanceof RodItem || CrankHand.isHeldBy(hand));
+        return player != null && (player.getItemInHand(hand).getItem() instanceof RodItem || CrankHand.isHeldBy(hand) || HandCatch.isHeldBy(hand));
     }
 
     @Override
@@ -132,6 +135,12 @@ public final class RodHandling implements HandUse {
             }
             return;
         }
+        if (HandCatch.reaches(player, hand)) {
+            // Said first that a hand takes it: the lift may be a tick old, and the server gives it to none it has not heard of.
+            HandsLink.send(new HandsNetwork.HandWork(toldHeading, 0.0F, true));
+            HandCatch.take(player, hand.hand());
+            return;
+        }
         HeldRod rod = HeldRod.of(player);
         WorldHand holding = WorldHands.hand(rodHand).orElse(null);
         if (rod != null && holding != null && cranks(AnglerLink.of(player))) {
@@ -141,7 +150,9 @@ public final class RodHandling implements HandUse {
 
     @Override
     public void release(InteractionHand hand) {
-        if (CrankHand.isHeldBy(hand)) {
+        if (HandCatch.isHeldBy(hand)) {
+            HandCatch.open(hand);
+        } else if (CrankHand.isHeldBy(hand)) {
             CrankHand.letGo();
         } else {
             finger = false;
@@ -169,14 +180,10 @@ public final class RodHandling implements HandUse {
         return tackle != null && !tackle.pole() && !tackle.winding() && tackle.state() != TackleState.LIFT;
     }
 
-    /** Whether the player's free hand is to take this catch off the hook, so that it hangs until then: the next step's to say. */
-    private static boolean takesCatch(TackleEntity tackle) {
-        return false;
-    }
-
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END && !Minecraft.getInstance().isPaused()) {
             INSTANCE.tick(Minecraft.getInstance().player);
+            HandCatch.tick(Minecraft.getInstance().player);
         }
     }
 
@@ -250,7 +257,7 @@ public final class RodHandling implements HandUse {
             share = RodGrip.polePull(rod);
         }
         float heading = sweep.tick(rod, look);
-        tell(share, heading, fight || tackle.state() == TackleState.LIFT, takesCatch(tackle));
+        tell(share, heading, fight || tackle.state() == TackleState.LIFT, HandCatch.waitsFor(player, tackle));
     }
 
     /**

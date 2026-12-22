@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +28,7 @@ import com.pockyl.diegesis.api.scene.Visual;
 import com.pockyl.handson_fishing.client.rod.HandRig;
 import com.pockyl.handson_fishing.client.rod.RodExtras;
 import com.pockyl.handson_fishing.client.stats.StatsCard;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.client.vr.RodFeel;
 import com.pockyl.handson_fishing.hands.RodBench;
@@ -67,9 +69,7 @@ final class RodInHand {
     static final int READY = 215;
     /** The light a rod is built by at least, as if the angler held a lamp to it. */
     private static final float LAMP = 9.0F;
-    /** What flies home goes to the belly: metres under the head and before it; how big it is on the way. */
-    private static final double BELLY_DOWN = 0.55D;
-    private static final double BELLY_AHEAD = 0.2D;
+    /** How big what flies home to the belly is on the way. */
     private static final float HOME_SIZE = 0.42F;
     /** The see-through parts; those of the rod itself lie where their models have them. */
     private static final String[] GHOSTS = {"reel_ghost", "reel_ghost_crank", "coil_ghost", "knot_ghost", "float_ghost", "hook_ghost", "lure_ghost"};
@@ -315,13 +315,9 @@ final class RodInHand {
         }
         Matrix4f toScene = RodBench.rodInScene(held.left());
         Vector3f from = toScene.transformPosition(middle(held, view.heldStack(), place));
-        Vec3 belly = WorldHands.head().map(head -> {
-            Vec3 ahead = head.forward().multiply(1.0D, 0.0D, 1.0D);
-            double scale = WorldHands.scale();
-            return head.position().add(0.0D, -BELLY_DOWN * scale, 0.0D)
-                    .add(ahead.lengthSqr() < 1.0E-4D ? Vec3.ZERO : ahead.normalize().scale(BELLY_AHEAD * scale));
-        }).orElse(held.palm());
-        Vector3f to = toScene.transformPosition(held.pixels(belly));
+        Player player = Minecraft.getInstance().player;
+        Vector3f to = toScene.transformPosition(held.pixels(player == null ? held.palm()
+                : HandCatch.belly(player, Minecraft.getInstance().getFrameTime())));
         Vector3fc base = node.definition().transform().pos();
         node.setVisual(Visual.ofItem(item).asEmissive());
         node.moveTo(from.x - base.x(), from.y - base.y(), from.z - base.z(), 0.0F);

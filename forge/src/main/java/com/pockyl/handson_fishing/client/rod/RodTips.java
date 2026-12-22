@@ -128,7 +128,7 @@ public final class RodTips {
      * Whether the world is being drawn for the player's own camera: a mod's camera, mirror or monitor draws it again from another
      * one, and points kept from that pass are not where the player sees them.
      */
-    static boolean cameraPass() {
+    public static boolean cameraPass() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.getEntityRenderDispatcher().camera == minecraft.gameRenderer.getMainCamera();
     }

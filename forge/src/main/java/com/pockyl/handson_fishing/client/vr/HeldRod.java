@@ -186,7 +186,8 @@ public final class HeldRod implements HandRig.Rod {
         });
     }
 
-    private static boolean left(InteractionHand hand) {
+    /** Whether that hand is the left one, as far as is known: a rod in the left hand is mirrored, a fish in it looks the other way. */
+    static boolean isLeft(InteractionHand hand) {
         return mainLeft > 0.0D == (hand == InteractionHand.MAIN_HAND);
     }
 
@@ -198,7 +199,7 @@ public final class HeldRod implements HandRig.Rod {
     private void update(LocalPlayer player, WorldHand at, double dt, float partialTick) {
         palm = at.position();
         worked = WorldHands.hand(hand).map(WorldHand::position).orElse(palm);
-        left = left(hand);
+        left = isLeft(hand);
         size = Config.vrRodSize();
         scale = WorldHands.scale();
         lie(at.rotation(), toWorld).invert(toModel);
@@ -270,7 +271,7 @@ public final class HeldRod implements HandRig.Rod {
     /** The line's load bends the rod toward the float, or down under a catch that hangs from it. */
     private void load(LocalPlayer player, Vec3 straightTip, double dt, float partialTick) {
         TackleEntity tackle = AnglerLink.rodHand(player) == hand ? AnglerLink.of(player) : null;
-        float amount = tackle == null ? 0.0F : CastMotion.bend(player, partialTick);
+        float amount = tackle == null || HandCatch.isTaken(tackle) ? 0.0F : CastMotion.bend(player, partialTick);
         Vector3f want = new Vector3f();
         if (amount > 0.0F) {
             Vec3 to = tackle.state() == TackleState.LIFT ? new Vec3(0.0D, -1.0D, 0.0D)

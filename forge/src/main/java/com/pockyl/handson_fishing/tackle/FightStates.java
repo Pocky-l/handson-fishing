@@ -492,6 +492,8 @@ final class FightStates {
             boolean over = tackle.hands.takes() ? ticks >= swing + HAND_WAIT : ticks >= swing + tackle.hang() + Catch.UNHOOK;
             if (over || taken && ticks >= swing) {
                 Landing.land(tackle, angler, byHand);
+            } else if (tackle.waits() != tackle.hands.takes()) {
+                tackle.setFlags(tackle.hands.takes() ? TackleEntity.WAITS : 0);
             }
         }
 

@@ -496,13 +496,13 @@ public final class HandRulesTests {
             check(helper, !Release.letGo(player, water) && cods(helper) == 0, "dropped meanwhile, it cannot swim off as well");
             for (Vec3 at : List.of(new Vec3(0.0D, 3.0D, 0.0D), water.scale(20.0D), new Vec3(Double.NaN, 0.0D, 0.0D), Vec3.ZERO)) {
                 ItemStack fish = new ItemStack(Items.COD);
-                Release.inHand(player, fish);
+                Release.inHand(player, fish, null);
                 player.getInventory().add(fish);
                 check(helper, !Release.letGo(player, at) && count(player, Items.COD) == 1 && cods(helper) == 0, "no water at " + at);
                 player.getInventory().clearOrCountMatchingItems(stack -> stack.is(Items.COD), -1, player.inventoryMenu.getCraftSlots());
             }
             ItemStack boot = new ItemStack(Items.LEATHER_BOOTS);
-            Release.inHand(player, boot);
+            Release.inHand(player, boot, null);
             player.getInventory().add(boot);
             check(helper, !Release.letGo(player, water) && count(player, Items.LEATHER_BOOTS) == 1, "a boot does not swim");
             angler.leave(helper);

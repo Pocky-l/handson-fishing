@@ -72,9 +72,12 @@ public final class Unhook {
     private Unhook() {
     }
 
-    /** How far the unhooking of {@code bobber} has come, 0 to 1; below 0 while the catch still just hangs. */
+    /**
+     * How far the unhooking of {@code bobber} has come, 0 to 1; below 0 while the catch still just hangs, as it does all the time it
+     * waits for a tracked hand (VR).
+     */
     public static float progress(TackleEntity bobber, float partialTick) {
-        if (bobber.state() != TackleState.LIFT) {
+        if (bobber.state() != TackleState.LIFT || bobber.waits()) {
             return -1.0F;
         }
         float age = TackleView.of(bobber).liftAge() + partialTick - Catch.liftTicks(bobber.pole()) - bobber.hang();

@@ -108,7 +108,7 @@ final class GuideSpreads {
         Ink.arrow(canvas, 50.0F, y + 26.0F, 50.0F, blankY + 4.0F, blankX + 18.0F, blankY + 6.0F, Ink.SOFT);
         ItemStack blank = new ItemStack(FishingItems.ROD.get());
         canvas.item(blank, blankX, blankY - 2.0F, 16.0F);
-        canvas.tooltip(blankX, blankY - 2.0F, 16.0F, 16.0F, blank);
+        Slip.tip(canvas, blankX, blankY - 2.0F, 16.0F, 16.0F, blank);
         canvas.centred(blank.getHoverName(), blankY + 16.0F, STEP_TEXT);
     }
 
@@ -133,7 +133,7 @@ final class GuideSpreads {
     private static float part(PageCanvas canvas, ItemStack made, float y) {
         float x = canvas.left() + 3.0F;
         canvas.item(made, x + 29.0F, y + 4.0F, 10.0F);
-        canvas.tooltip(x + 29.0F, y + 4.0F, 10.0F, 10.0F, made);
+        Slip.tip(canvas, x + 29.0F, y + 4.0F, 10.0F, 10.0F, made);
         canvas.wrapped(made.getHoverName(), x + 41.0F, y + 5.0F, canvas.width() - x - 43.0F, 0.45F, 2);
         return y + 22.0F;
     }
@@ -199,7 +199,7 @@ final class GuideSpreads {
                 canvas.rect(fromX - 1.0F, rowY - 1.0F, 10.0F, 10.0F, Ink.WELL, 0);
             }
         }
-        canvas.tooltip(rodX, rodY, rodSize, rodSize, rod);
+        Slip.tip(canvas, rodX, rodY, rodSize, rodSize, rod);
     }
 
     static void buildRight(PageCanvas canvas) {
@@ -285,7 +285,7 @@ final class GuideSpreads {
             float cx = x + i % width * pitch + 0.5F;
             float cy = y + i / width * pitch + 0.5F;
             canvas.item(shown, cx, cy, cell - 1.0F);
-            canvas.tooltip(cx, cy, cell - 1.0F, cell - 1.0F, shown);
+            Slip.tip(canvas, cx, cy, cell - 1.0F, cell - 1.0F, shown);
         }
     }
 }

@@ -91,6 +91,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     static final byte SURFACED = 32;
     /** The hook is near tearing out: the line sings. */
     static final byte TEARING = 64;
+    /** The catch hangs out of the water until the angler's tracked hand (VR) takes it, or its time is up. */
+    static final byte WAITS = -128;
 
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
     static final EntityDataAccessor<CompoundTag> DATA_LAUNCH = SynchedEntityData.defineId(TackleEntity.class,
@@ -432,6 +434,11 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     /** Whether the fish has the hook in its mouth: the leader runs from the float to it. */
     public boolean holds() {
         return flag(HOLDS);
+    }
+
+    /** Whether the catch hangs for the angler's tracked hand (VR) to take it: no hand of the game's comes for it meanwhile. */
+    public boolean waits() {
+        return state() == TackleState.LIFT && flag(WAITS);
     }
 
     /** The catch on the hook, shown at the surface and on the way out; empty before. */

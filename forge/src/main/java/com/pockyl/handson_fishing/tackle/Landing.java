@@ -10,10 +10,12 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Catches;
@@ -112,10 +114,11 @@ final class Landing {
                     caught.add(new ItemStack(first.getItem()));
                 }
             }
+            Release.notInHand(angler);
+            ItemEntity lying = give(angler, caught, counted, random);
             if (byHand && angler instanceof ServerPlayer player && caught.contains(first)) {
-                Release.inHand(player, first);
+                Release.inHand(player, first, lying);
             }
-            give(angler, caught, counted, random);
             if (bucketed) {
                 useBucket(angler, rod);
             }
@@ -146,22 +149,28 @@ final class Landing {
 
     /**
      * Into the inventory (at the feet when it is full), each with vanilla's experience and the fish-caught statistic (but for those
-     * in {@code counted}, which have it already).
+     * in {@code counted}, which have it already). The first of them where it lies, when the inventory had no room for it; else null.
      */
-    private static void give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
+    @Nullable
+    private static ItemEntity give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
         Level level = angler.level();
+        ItemEntity lying = null;
         for (ItemStack stack : caught) {
             ItemStack item = stack.copy();
             if (item.is(ItemTags.FISHES) && counted.stream().noneMatch(done -> done == stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
             if (!angler.getInventory().add(item)) {
-                angler.drop(item, false);
+                ItemEntity dropped = angler.drop(item, false);
+                if (stack == caught.get(0)) {
+                    lying = dropped;
+                }
             }
             level.addFreshEntity(new ExperienceOrb(level, angler.getX(), angler.getY() + 0.5D, angler.getZ() + 0.5D, random.nextInt(6) + 1));
         }
         level.playSound(null, angler.getX(), angler.getY(), angler.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
                 (random.nextFloat() - random.nextFloat()) * 1.4F + 2.0F);
+        return lying;
     }
 
     /**

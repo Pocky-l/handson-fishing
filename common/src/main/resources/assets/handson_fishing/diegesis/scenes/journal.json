@@ -13,6 +13,7 @@
     "fov": 50,
     "backdrop": {}
   },
+  "on_hand": {"at": [8, 6.92, 3.16], "rotation": [50, 180, 0], "size": 1.5, "ease": 0.1},
   "player": {
     "$comment": "The journal is in the hand: the model holds it up before the chest in both hands and looks down into it; a click on a page is a press of the free hand there. The library's own reading (a book taken from the belt) is not for a book that is already in the hand.",
     "idle": "study",
@@ -46,6 +47,23 @@
           3.9
         ]
       }
+    },
+    {
+      "$comment": "The slip with a tooltip's words, for a hand (VR): on the book's top edge, in its plane.",
+      "id": "slip",
+      "pos": [
+        8,
+        10.24,
+        3.39
+      ],
+      "rotation": [
+        -75,
+        0,
+        0
+      ],
+      "scale": 0.5,
+      "pickable": false,
+      "hidden": true
     }
   ]
 }

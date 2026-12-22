@@ -10,6 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
 
 import java.util.Arrays;
@@ -52,6 +53,7 @@ public final class LateLines {
             RodTips.levelPass(event.getPoseStack(), event.getCamera());
             if (WorldHands.isFirstEye() && RodTips.cameraPass() && !Hanging.shadowPass()) {
                 HeldRod.beforeLevel(event.getPartialTick());
+                HandCatch.beforeLevel(event.getPartialTick());
             }
             if (count > 0) {
                 // Recorded last frame and never drawn: this setup has no late stage.

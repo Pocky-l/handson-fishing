@@ -375,9 +375,10 @@ public final class WaterCues {
             sound(at, fishy ? FishingSounds.THRASH.get() : SoundEvents.GENERIC_SPLASH, fishy ? 1.0F : 0.15F, 0.9F + random.nextFloat() * 0.2F);
         }
         if (state == TackleState.LIFT && (view.liftAge() <= Catch.liftTicks(tackle.pole()) || tackle.tickCount % 4 == 0)) {
-            // Water runs off the catch as it comes out, then drips while it hangs.
-            particle(level, ParticleTypes.FALLING_WATER, tackle.getX() + random.triangle(0.0D, 0.15D), tackle.getY() - 0.2D,
-                    tackle.getZ() + random.triangle(0.0D, 0.15D), 0.0D, 0.0D, 0.0D);
+            // Water runs off the catch as it comes out, then drips while it hangs: one that waits for a tracked hand from where it is drawn.
+            Vec3 from = tackle.waits() ? view.hungAt : tackle.position();
+            particle(level, ParticleTypes.FALLING_WATER, from.x + random.triangle(0.0D, 0.15D), from.y - 0.2D,
+                    from.z + random.triangle(0.0D, 0.15D), 0.0D, 0.0D, 0.0D);
         }
         float tension = view.tension(1.0F);
         if (tension > 0.45F) {
