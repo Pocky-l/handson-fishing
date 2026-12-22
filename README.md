@@ -23,6 +23,9 @@
 <p align="center"><em>Fish swim in schools, rise to gulp air at the surface and now and then leap out of the water. A predator's dash scatters a school.<br>Throw bread on the water and the fish come up under it. The fish you see are the ones that take your bait.</em></p>
 <p align="center"><img src="docs/showcase/life.gif" width="720" alt="A school of fish rising to gulp air in a lake, then fish crowding under bread thrown on the water"></p>
 
+<h2 align="center">By hand in VR</h2>
+<p align="center"><em>With <a href="https://www.curseforge.com/minecraft/mc-mods/vivecraft">Vivecraft</a> on Minecraft 1.20.1, playing standing, the rod is in your hand. Swing it to cast, lift it to strike, turn the crank with your other hand and keep an eye on how the rod bends.<br>Take the fish off the hook, look at it, and let it go over the water or keep it. Parts, dyes and bait go onto the rod by hand too, and the journal's pages turn like a book's.</em></p>
+
 <hr>
 
 <h3 align="center">Getting started</h3>
@@ -34,6 +37,7 @@
 <p align="center"><a href="https://www.curseforge.com/minecraft/mc-mods/starcatcher"><img src="docs/compat/starcatcher.png" width="48" height="48" alt="Starcatcher" title="Starcatcher - its fish bite by its own chances"></a><br>✅ <strong><a href="https://www.curseforge.com/minecraft/mc-mods/starcatcher">Starcatcher</a></strong> (optional, on every line but 1.21.11) - its fish bite by its own chances, live in the water like the rest and fill its fishing guide, which comes with your first catch. Its hooks, bobbers and baits go on your rod, and its rods are retired for rod blanks.</p>
 <p align="center"><a href="https://www.curseforge.com/minecraft/mc-mods/lavafishing"><img src="docs/compat/lava-fishing.png" width="48" height="48" alt="Lava Fishing" title="Lava Fishing - its hooks fish lava on your rod"></a><br>✅ <strong><a href="https://www.curseforge.com/minecraft/mc-mods/lavafishing">Lava Fishing</a></strong> (optional, on 1.20.1, 1.21.1 and 26.1.2) - its lava-proof hooks go on your rod and fish lava for its fish, junk and treasure, in the Nether too, and its own rods are no longer crafted. Tide 2's lavaproof hook and Starcatcher's amethyst hook fish lava as well.</p>
 <p align="center"><a href="https://modrinth.com/mod/hybrid-aquatic"><img src="docs/compat/hybrid-aquatic.png" width="48" height="48" alt="Hybrid Aquatic" title="Hybrid Aquatic - its hooks go on your rod"></a><br>✅ <strong><a href="https://modrinth.com/mod/hybrid-aquatic">Hybrid Aquatic</a></strong> (optional, on 1.20.1) - its five hooks go on your rod: the barbed one gets bites sooner by day, the glowing one at night, the magnetic one brings luck, and the CreeperMagnet and ominous hooks bring up a creeper or Karkinos instead of the catch, used up when they do.</p>
+<p align="center"><a href="https://www.curseforge.com/minecraft/mc-mods/vivecraft"><img src="docs/compat/vivecraft.png" width="48" height="48" alt="Vivecraft" title="Vivecraft - fish with your own hands in VR"></a><br>✅ <strong><a href="https://www.curseforge.com/minecraft/mc-mods/vivecraft">Vivecraft</a></strong> (optional, by hand on 1.20.1) - cast, reel and build the rod with your own hands in VR</p>
 
 <p align="center"><a href="https://discord.gg/mGkPKccJEf"><img src="https://raw.githubusercontent.com/Pocky-l/handson-delight/main/docs/badges/discord.png" width="242" height="28" alt="Discord: Pocky's Kitchen"></a><br>Bug reports, questions and ideas are welcome in <a href="https://discord.gg/mGkPKccJEf">Pocky's Kitchen</a>, our Discord server.</p>
 

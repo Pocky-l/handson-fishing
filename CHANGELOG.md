@@ -4,6 +4,19 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - Unreleased
+### Added
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike and turn the crank with the other hand.
+- In VR the bend of the rod and the pull in your hands tell how hard the fish fights, and swinging the rod against its run turns it round.
+- In VR you take the catch off the hook by hand, look at it, and keep it or let it swim off.
+- In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand, with the rod's statistics on a card beside it.
+- In VR the Angler's Journal lies on your hand and its pages turn like a book's.
+
+### Changed
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
+
+### Fixed
+- A catch already lifted out of the water is no longer lost when you die, leave the world or are teleported at that moment.
 
 ## [1.1.6] - 2026-12-18
 ### Added
