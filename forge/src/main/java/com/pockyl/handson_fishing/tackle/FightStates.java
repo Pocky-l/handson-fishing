@@ -74,6 +74,8 @@ final class FightStates {
         private float heading;
         private int hookedTicks;
         private int surfaceTicks;
+        /** The angler lifted the rod over the catch at the surface (VR): out it comes. */
+        private boolean hoisted;
         private boolean surfaced;
         private Vec3 fishSpeed = Vec3.ZERO;
         /** Blocks of line out to the fish (level, from the angler): it gets no further unless the drag slips. */
@@ -101,6 +103,7 @@ final class FightStates {
             hookedTicks = 0;
             surfaceTicks = 0;
             surfaced = false;
+            hoisted = false;
             fishSpeed = Vec3.ZERO;
             sunk = 0.0D;
             lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, tackle.onLine.catchAt().subtract(angler.position()).horizontalDistance() + 0.5D);
@@ -161,10 +164,16 @@ final class FightStates {
             if (!surfaced && fight.tired() && hookedTicks >= MIN_HOOKED && nearAngler(tackle, angler)) {
                 surfaced = true;
                 surfaceTicks = 0;
-            } else if (surfaced && ++surfaceTicks >= MIN_SURFACE && reeling) {
+            } else if (surfaced && ++surfaceTicks >= MIN_SURFACE && (reeling || hoisted)) {
                 tackle.setSide(0, 0.0F);
                 tackle.to(TackleState.LIFT);
             }
+        }
+
+        /** Lifts the catch out by the rod, if it lies tired at the surface. */
+        boolean hoist() {
+            hoisted |= surfaced;
+            return surfaced;
         }
 
         /**

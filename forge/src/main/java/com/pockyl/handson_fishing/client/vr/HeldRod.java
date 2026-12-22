@@ -193,7 +193,7 @@ public final class HeldRod implements HandRig.Rod {
 
     /** The rod's pixels to the world's axes, from the palm of a hand turned by {@code turn}. */
     private Matrix4f lie(Quaternionfc turn, Matrix4f into) {
-        return into.rotation(turn).scale(scale).mul(RodGrip.matrix(left, Config.vrRodAngle(), size));
+        return into.rotation(turn).scale(scale).mul(RodGrip.matrix(left, Config.vrRodAngle(), size, Config.vrRodHold()));
     }
 
     private void update(LocalPlayer player, WorldHand at, double dt, float partialTick) {

@@ -23,7 +23,7 @@ import static com.pockyl.handson_fishing.gametest.Poses.key;
 @GameTestHolder(HandsOnFishing.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GripTests {
-    private static final float ANGLE = 20.0F;
+    private static final float ANGLE = 30.0F;
     private static final float SIZE = 0.62F;
     /** Half the width of the arm a VR mod draws, blocks. */
     private static final float ARM = 0.05F;
@@ -41,9 +41,9 @@ public final class GripTests {
             String hand = left ? "left" : "right";
             Matrix4f grip = RodGrip.matrix(left, ANGLE, SIZE);
             Vector3f held = at(grip, RodGrip.AXIS, RodGrip.GRIP_Y, RodGrip.AXIS);
-            check(helper, held.distance(0.0F, 0.0F, RodGrip.IN_FIST) < 1.0E-5F, "the " + hand + " fist is round the handle, not at " + held);
+            check(helper, held.distance(0.0F, -RodGrip.HOLD.y(), RodGrip.HOLD.z()) < 1.0E-5F, "the " + hand + " fist is round the handle, not at " + held);
             Vector3f tip = at(grip, RodLayout.TIP[0], RodLayout.TIP[1], RodLayout.TIP[2]);
-            check(helper, tip.z < -0.7F && tip.y > 0.2F && tip.y < 0.4F, "the tip is ahead of the " + hand + " hand and over it, not at " + tip);
+            check(helper, tip.z < -0.6F && tip.y > 0.3F && tip.y < 0.5F, "the tip is ahead of the " + hand + " hand and over it, not at " + tip);
             // Where the rod leaves the fist's front it is still inside the arm's outline.
             Vector3f front = new Vector3f(held).lerp(tip, held.z / (held.z - tip.z));
             check(helper, Math.abs(front.y) < ARM && Math.abs(front.x) < ARM, "the rod comes out of the " + hand + " fist, not beside it: " + front);
@@ -53,6 +53,8 @@ public final class GripTests {
             Vector3f knob = at(grip, KNOB.x, KNOB.y, KNOB.z);
             check(helper, left ? knob.x > 0.1F : knob.x < -0.1F, "the crank is on the free hand's side of the " + hand + " hand: " + knob);
             check(helper, grip.determinant() < 0.0F == left, "only a rod in the left hand is mirrored");
+            Vector3f aside = at(RodGrip.matrix(left, ANGLE, SIZE, new Vector3f(0.02F, 0.0F, 0.0F)), RodGrip.AXIS, RodGrip.GRIP_Y, RodGrip.AXIS);
+            check(helper, aside.distance(left ? 0.02F : -0.02F, 0.0F, 0.0F) < 1.0E-5F, "aside is to the free hand of the " + hand + " hand: " + aside);
             Quaternionf turned = new Quaternionf().rotationYXZ(0.8F, -0.5F, 0.3F);
             Vector3f butt = at(grip, RodGrip.AXIS, BUTT, RodGrip.AXIS);
             Vector3f top = at(grip, RodGrip.AXIS, 20.0F, RodGrip.AXIS);
@@ -62,16 +64,13 @@ public final class GripTests {
         helper.succeed();
     }
 
-    /** The knob goes round with the hand: at its rest nothing is turned, and at any angle of the hand the knob is there. */
+    /** The knob stands at the hand's angle: at its rest nothing is turned, a quarter of the hand's way is a quarter of the crank's. */
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void knobFollowsTheHand(GameTestHelper helper) {
+    public static void crankStandsAtTheHand(GameTestHelper helper) {
         for (Vector3f knob : new Vector3f[] {KNOB, new Vector3f(5.0F, 12.0F, 4.0F), new Vector3f(4.5F, 10.0F, 1.5F)}) {
-            check(helper, RodGrip.knobAt(knob, 0.0D).distance(knob) < 1.0E-4F, "an unturned crank has its knob at " + knob);
-            for (double angle = -3.0D; angle <= 3.0D; angle += 0.5D) {
-                Vector3f at = RodGrip.knobAt(knob, RodGrip.crankDegrees(angle, knob));
-                double seen = Math.atan2(at.z - RodGrip.AXLE_Z, at.y - RodGrip.AXLE_Y);
-                check(helper, Math.abs(seen - angle) < 1.0E-3D && at.x == knob.x, "the hand at " + angle + ", the knob at " + seen);
-            }
+            double rest = Math.atan2(knob.z - RodGrip.AXLE_Z, knob.y - RodGrip.AXLE_Y);
+            check(helper, Math.abs(RodGrip.crankDegrees(rest, knob)) < 1.0E-3D, "an unturned crank has its knob at " + knob);
+            check(helper, Math.abs(RodGrip.crankDegrees(rest + Math.PI / 2.0D, knob) - 90.0D) < 1.0E-3D, "a quarter turn of the hand is one");
         }
         helper.succeed();
     }
@@ -79,7 +78,7 @@ public final class GripTests {
     /** A pole pulls by being raised: not level, not a little up, in full from half way up and beyond. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void raisedPolePulls(GameTestHelper helper) {
-        double[][] pulls = {{-90.0D, 0.0D}, {-20.0D, 0.0D}, {0.0D, 0.0D}, {15.0D, 0.0D}, {30.0D, 0.5D}, {45.0D, 1.0D}, {90.0D, 1.0D}};
+        double[][] pulls = {{-90.0D, 0.0D}, {-20.0D, 0.0D}, {0.0D, 0.0D}, {25.0D, 0.0D}, {40.0D, 0.5D}, {55.0D, 1.0D}, {90.0D, 1.0D}};
         for (double[] pull : pulls) {
             double raised = pull[0] * Mth.DEG_TO_RAD;
             float share = RodGrip.polePull(new Vec3(0.3D * Math.cos(raised), 0.3D * Math.sin(raised), 0.0D));
@@ -105,9 +104,10 @@ public final class GripTests {
         SwingCast swing = new SwingCast();
         swing.ease(ease);
         SwingCast.Cast told = null;
+        double opens = 1.35D;
         for (Poses.Pose pose : Poses.play(0.0D, 1, key(0.0D, 0.25D, 1.1D, 0.4D, 30.0D, 0.0D), key(0.6D, 0.25D, 1.5D, 0.0D, 130.0D, 0.0D),
                 key(2.0D, 0.22D, 1.35D, 0.45D, 25.0D, 0.0D))) {
-            SwingCast.Cast cast = swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), true, Poses.TICK);
+            SwingCast.Cast cast = swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), pose.time() < opens, Poses.TICK);
             told = cast != null ? cast : told;
         }
         return told;

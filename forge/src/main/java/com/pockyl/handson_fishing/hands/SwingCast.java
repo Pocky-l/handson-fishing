@@ -9,9 +9,10 @@ import java.util.Deque;
 
 /**
  * Tells a cast from the way the hand moves the rod: the line held (a finger on it, or the use button), the rod drawn back, up or
- * down, then swung forward. The line flies the way the rod's point went at its fastest, as hard as it went then, whenever the
- * hand opens: a little before that moment, a while after it, or never (the line then goes by itself as the swing slows). Opened
- * without a swing, nothing flies. An overhead swing, a sideways one, a gentle one from below and a flick of the wrist all cast.
+ * down, then swung forward, and the hand opened in time. The line flies the way the rod's point went at its fastest, as hard as it
+ * went then, and in full only when the hand opens near that moment ({@link #timing}): the further off, early or late, the
+ * shorter. Opened without a swing, or long before or after one, nothing flies; not opened, the line stays for the next
+ * swing. An overhead swing, a sideways one, a gentle one from below and a flick of the wrist all cast.
  *
  * <p>Fed once a tick while no line is out, with the pose of that tick in real metres (world lengths divided by the VR world
  * scale) relative to the player's feet, world axes: subtract the player's own position <em>of the same moment</em>, or walking
@@ -29,11 +30,19 @@ public final class SwingCast {
     /** What a cast can be: a mouse player's least worth and most (the full charge). */
     public static final float LEAST_STRENGTH = 0.45F;
     public static final float MOST_STRENGTH = 1.35F;
-    /** Seconds before the fastest moment, and after it, the hand may open for the same cast. */
-    public static final double EARLY = 0.2D;
-    public static final double LATE = 0.35D;
-    /** Slowed to this share of its fastest, a swing is over: a line still held flies by itself. */
+    /** Seconds before the fastest moment, and after it, the hand may open for a cast in full: a hand opens rather late than early. */
+    public static final double BEST_EARLY = 0.1D;
+    public static final double BEST_LATE = 0.15D;
+    /** Seconds before it, and after it, beyond which an opening hand casts nothing. */
+    public static final double EARLY = 0.3D;
+    public static final double LATE = 0.5D;
+    /** What is left of a swing when the hand opens at the very end of those. */
+    public static final float WORST = 0.55F;
+    /** Slowed to this share of its fastest, a swing is over; so it is after so many seconds, whatever it does. */
     public static final double SLOWED = 0.6D;
+    private static final double SETTLED = 0.35D;
+    /** Metres the point goes back from the end of a swing by which the rod is drawn again: that swing casts no more. */
+    private static final double DRAWS_AGAIN = 0.25D;
     /** The hand open, this share of the fastest is enough to know that it is past. */
     private static final double PAST = 0.92D;
     /** Seconds back the rod must have been drawn, and metres it must have come forward since. */
@@ -59,8 +68,8 @@ public final class SwingCast {
     /** Seconds either side of the fastest moment the way is taken over. */
     private static final double AIM = 0.075D;
 
-    /** A cast: where to (degrees, as a look), and how hard against a click's. */
-    public record Cast(float yaw, float pitch, float strength) {
+    /** A cast: where to (degrees, as a look), how hard against a click's, and how well the hand opened in time (1: just then). */
+    public record Cast(float yaw, float pitch, float strength, float timing) {
     }
 
     private record Pose(double time, Vec3 at, Vec3 rod, double lookYaw, double bearing, Vec3 velocity, double speed) {
@@ -79,10 +88,14 @@ public final class SwingCast {
     /** The fastest moment of the swing going on. */
     @Nullable
     private Pose peak;
-    /** This swing has been judged: nothing more comes of it until it is over. */
+    /** The level way the line flies by that swing, once it is known for one that casts. */
+    @Nullable
+    private Vec3 way;
+    /** How far the point got that way, and whether the swing has slowed since its fastest. */
+    private double reached;
+    private boolean slowed;
+    /** This swing was none that casts: nothing more comes of it until it is over. */
     private boolean judged;
-    /** The line flew under a hand still shut: it has to open before it holds a line again. */
-    private boolean spent;
 
     /**
      * The pose of this tick.
@@ -108,7 +121,6 @@ public final class SwingCast {
             openedAt = time;
         }
         wasHeld = held;
-        spent &= held;
         if (!step) {
             return null;
         }
@@ -121,20 +133,56 @@ public final class SwingCast {
             judged = pace >= START_SPEED * SLOWED;
             return null;
         }
-        boolean armed = !spent && (held || time - openedAt <= EARLY);
-        if ((armed || peak != null) && forward(now) && now.speed >= startSpeed(now) && (peak == null || now.speed > peak.speed)) {
+        boolean open = !held && time - openedAt <= EARLY + LATE;
+        if ((held || open) && forward(now) && now.speed >= startSpeed(now) && (peak == null || slowed || now.speed > peak.speed)) {
             peak = now;
+            way = null;
+            slowed = false;
             return null;
         }
         if (peak == null) {
             return null;
         }
-        return judge(now, pace, held);
+        slowed |= pace <= SLOWED * peak.speed;
+        if (way == null) {
+            judge(now, pace, open);
+        }
+        if (way == null) {
+            return null;
+        }
+        double along = now.at.dot(way);
+        reached = Math.max(reached, along);
+        if (now.time - peak.time > LATE || along < reached - point.eased(DRAWS_AGAIN)) {
+            // Held on to for too long, or drawn back already for the next swing.
+            peak = null;
+            return null;
+        }
+        if (!open) {
+            return null;
+        }
+        if (openedAt < peak.time - EARLY) {
+            // Let go before this swing had well begun.
+            drop();
+            return null;
+        }
+        return cast();
     }
 
-    /** Whether a swing is under way that may still cast: a hand opening now lets the line fly. */
-    public boolean swinging() {
-        return peak != null;
+    private Cast cast() {
+        float timing = timing(openedAt - peak.time);
+        Cast cast = new Cast((float) Mth.wrapDegrees(Turns.yaw(way)), 0.0F, Math.max(LEAST_STRENGTH, strength(peak.speed) * timing), timing);
+        drop();
+        openedAt = Double.NEGATIVE_INFINITY;
+        return cast;
+    }
+
+    /**
+     * What a swing is worth when the hand opens {@code after} seconds after its fastest moment (before it: below 0): all of it
+     * round that moment, less and less to either side, {@link #WORST} at the ends.
+     */
+    public static float timing(double after) {
+        double off = after < 0.0D ? (-after - BEST_EARLY) / (EARLY - BEST_EARLY) : (after - BEST_LATE) / (LATE - BEST_LATE);
+        return (float) Mth.clampedLerp(1.0D, WORST, off);
     }
 
     /** How many times harder than it is every swing counts: above 1 for tired arms and small rooms. */
@@ -142,16 +190,18 @@ public final class SwingCast {
         point.ease(factor);
     }
 
-    /** The line is out, or the rod put away: whatever was swung is forgotten, and a hand still shut holds no line. */
+    /** The line is out, or the rod put away: whatever was swung is forgotten. */
     public void reset() {
         point.reset();
         forget();
-        spent = wasHeld;
+        wasHeld = false;
+        openedAt = Double.NEGATIVE_INFINITY;
     }
 
     private void forget() {
         poses.clear();
         peak = null;
+        way = null;
         judged = false;
     }
 
@@ -173,6 +223,9 @@ public final class SwingCast {
         bearing += degrees;
         if (peak != null) {
             peak = peak.turned(degrees);
+        }
+        if (way != null) {
+            way = Turns.turn(way, degrees);
         }
     }
 
@@ -206,49 +259,38 @@ public final class SwingCast {
         return forward(now) ? now.speed : Mth.clamp(now.velocity.dot(point.look()), 0.0D, now.speed);
     }
 
-    /** The swing is past its fastest: the line flies, waits for the swing to end, or it was no cast. */
-    @Nullable
-    private Cast judge(Pose now, double pace, boolean held) {
+    /** The swing is past its fastest: it is one that casts ({@link #way}), it may still become one, or it was none. */
+    private void judge(Pose now, double pace, boolean open) {
         double since = now.time - peak.time;
         boolean low = peak.at.y < -LOW;
-        boolean rising = peak.velocity.y > RISING * peak.velocity.length();
         double ahead = now.rod.dot(point.look());
-        boolean late = since >= LATE;
-        boolean over;
-        if (held && rising) {
-            if (ahead < GOES_BACK) {
+        boolean late = since >= SETTLED;
+        if (peak.velocity.y > RISING * peak.velocity.length()) {
+            if (ahead < GOES_BACK || late && ahead < ENDS_AHEAD) {
                 // Not swung from below but raised, on its way back over the shoulder.
-                return drop();
+                drop();
+                return;
             }
-            if (late && ahead < ENDS_AHEAD) {
-                return drop();
+            if (!late && (now.speed > SLOWED * peak.speed || ahead < ENDS_AHEAD)) {
+                return;
             }
-            over = late || now.speed <= SLOWED * peak.speed && ahead >= ENDS_AHEAD;
-        } else {
-            over = held ? pace <= SLOWED * peak.speed || late : pace <= PAST * peak.speed || late;
+        } else if (!late && pace > (open ? PAST : SLOWED) * peak.speed) {
+            return;
         }
-        if (!over) {
-            return null;
+        // An arm swinging along by the hip never brings the rod up; a cast from below does, a moment later.
+        Vec3 flies = low && now.rod.y < LOW_ROD ? null : flies();
+        if (flies != null && flies.dot(point.look()) >= AHEAD && drawn(now, flies)) {
+            way = flies;
+            reached = now.at.dot(flies);
+        } else if (late) {
+            drop();
         }
-        if (low && now.rod.y < LOW_ROD) {
-            // An arm swinging along by the hip never brings the rod up; a cast from below does, a moment later.
-            return late ? drop() : null;
-        }
-        Vec3 way = way();
-        if (way == null || way.dot(point.look()) < AHEAD || !drawn(now, way)) {
-            return late ? drop() : null;
-        }
-        Cast cast = new Cast((float) Mth.wrapDegrees(Turns.yaw(way)), 0.0F, strength(peak.speed));
-        drop();
-        spent = held;
-        return cast;
     }
 
-    @Nullable
-    private Cast drop() {
+    private void drop() {
         peak = null;
+        way = null;
         judged = true;
-        return null;
     }
 
     /**
@@ -257,7 +299,7 @@ public final class SwingCast {
      * rod comes to point.
      */
     @Nullable
-    private Vec3 way() {
+    private Vec3 flies() {
         Vec3 sum = Vec3.ZERO;
         for (Pose pose : poses) {
             if (Math.abs(pose.time - peak.time) <= AIM && pose.speed >= SLOWED * peak.speed) {
@@ -269,19 +311,20 @@ public final class SwingCast {
         }
         // Upright for a level swing, level for an overhead one.
         Vec3 axle = peak.rod.cross(peak.velocity).normalize();
-        Vec3 way = sum.normalize().add(Turns.level(peak.rod).scale(axle.y * axle.y));
-        return way.lengthSqr() < 1.0E-6D ? null : way.normalize();
+        Vec3 flies = sum.normalize().add(Turns.level(peak.rod).scale(axle.y * axle.y));
+        return flies.lengthSqr() < 1.0E-6D ? null : flies.normalize();
     }
 
     /** Whether the rod was drawn within the last second and came forward from there by the arm, not by turning round. */
-    private boolean drawn(Pose now, Vec3 way) {
+    private boolean drawn(Pose now, Vec3 flies) {
         Pose back = null;
         for (Pose pose : poses) {
-            if (peak.time - pose.time <= MEMORY && pose.time <= peak.time && (back == null || pose.at.dot(way) < back.at.dot(way))) {
+            if (peak.time - pose.time <= MEMORY && pose.time <= peak.time
+                    && (back == null || pose.at.dot(flies) < back.at.dot(flies))) {
                 back = pose;
             }
         }
-        if (back == null || now.at.subtract(back.at).dot(way) < point.eased(LEAST_WAY) || back.rod.dot(point.look()) > DRAWN) {
+        if (back == null || now.at.subtract(back.at).dot(flies) < point.eased(LEAST_WAY) || back.rod.dot(point.look()) > DRAWN) {
             return false;
         }
         double lookFrom = back.lookYaw;

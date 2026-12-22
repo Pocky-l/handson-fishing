@@ -6,7 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] - Unreleased
 ### Added
-- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike and turn the crank with the other hand.
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: hold the line, swing the rod and let go in time to cast, lift it to strike, go round the reel with the other hand to turn its crank.
+- In VR a cast flies further the harder you swing and the closer to the fastest moment you let go.
 - In VR the bend of the rod and the pull in your hands tell how hard the fish fights, and swinging the rod against its run turns it round.
 - In VR you take the catch off the hook by hand, look at it, and keep it or let it swim off.
 - In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand, with the rod's statistics on a card beside it.

@@ -84,7 +84,12 @@ public final class RodBench {
 
     /** How the scene lies on the hand so that its rod is where {@link RodGrip#matrix} has the one the hand held. */
     public static OnHand onHand(float angle, float size) {
-        Matrix4f scene = RodGrip.matrix(false, angle, size).mul(rodInScene(false).invert());
+        return onHand(angle, size, RodGrip.HOLD);
+    }
+
+    /** The same with the fist at {@code hold}, as {@link RodGrip#HOLD}. */
+    public static OnHand onHand(float angle, float size, Vector3fc hold) {
+        Matrix4f scene = RodGrip.matrix(false, angle, size, hold).mul(rodInScene(false).invert());
         Quaternionf turn = scene.getUnnormalizedRotation(new Quaternionf());
         return new OnHand(scene.invert().transformPosition(new Vector3f()), turn, size, 0.0F);
     }

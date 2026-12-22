@@ -50,6 +50,7 @@ public final class FishingClient {
             MinecraftForge.EVENT_BUS.addListener(CameraHook::onTick);
         }
         MinecraftForge.EVENT_BUS.addListener(RodHandling::onTick);
+        MinecraftForge.EVENT_BUS.addListener(RodHandling::onUse);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onTick);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onKey);

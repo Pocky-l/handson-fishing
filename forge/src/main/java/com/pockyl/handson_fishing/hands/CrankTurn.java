@@ -13,7 +13,10 @@ import java.util.Arrays;
  * turns exactly about the axle, and nobody has to), and from it how much of a held use button the turning is worth. A hand resting
  * on the knob, trembling or moved to and fro turns nothing; a circle drawn aslant counts as a level one.
  *
- * <p>Fed once a tick while the free hand holds the crank, with the palm in the rod's own frame ({@link #inRod}): moving or
+ * <p>The hand need not hold anything: one that is only near ({@link #hover()}) turns the crank once it has gone round far enough to
+ * mean it.
+ *
+ * <p>Fed once a tick while the free hand is at the crank, with the palm in the rod's own frame ({@link #inRod}): moving or
  * turning the rod, walking and turning round then turn no crank. Let go: {@link #reset()}.
  */
 public final class CrankTurn {
@@ -26,7 +29,7 @@ public final class CrankTurn {
     public static final float LEAST_SHARE = 0.15F;
     /** Metres from the centre the hand goes round at: less is trembling, more is a hand that has left the crank. */
     public static final double LEAST_RADIUS = 0.014D;
-    public static final double MOST_RADIUS = 0.3D;
+    public static final double MOST_RADIUS = 0.4D;
     /** How far from the hand the centre is taken to be when it takes hold: a crank's length, toward the axle. */
     private static final double CRANK = 0.07D;
     /** Seconds the centre is learnt over, and the speed (metres a second) under which a hand teaches it less. */
@@ -52,6 +55,9 @@ public final class CrankTurn {
     private static final double SETS_OFF = 0.6D;
     private static final double SETS_OFF_WAY = 0.012D;
     private static final double SETS_OFF_IN = 1.0D;
+    /** The same radians for a hand that is only near, and their seconds: over half a turn, more than a hand passing by goes round. */
+    private static final double MEANS_IT = 3.4D;
+    private static final double MEANS_IT_IN = 2.5D;
     /** Radians in one step that say nothing about the way: the hand went through the centre. */
     private static final double THROUGH = 2.2D;
     private static final double SHORTEST = 0.01D;
@@ -76,6 +82,8 @@ public final class CrankTurn {
     private int steps;
     private double rate;
     private boolean turning;
+    /** The hand is only near the crank, and has not turned it yet. */
+    private boolean hovers;
     private double gone;
     private double stood;
     private double waited;
@@ -96,7 +104,9 @@ public final class CrankTurn {
      */
     public double tick(Vec3 palm, double seconds) {
         if (!Turns.finite(palm) || !(seconds >= 0.0D) || seconds > LONGEST) {
+            boolean near = hovers;
             reset();
+            hovers = near;
             return 0.0D;
         }
         waited += seconds;
@@ -146,9 +156,25 @@ public final class CrankTurn {
         return middle - apart < FLAT * (middle + apart);
     }
 
-    /** The hand let go of the crank. */
+    /** The hand is near the crank without holding it: it has to go round well over half a turn before that counts. */
+    public void hover() {
+        hovers = true;
+    }
+
+    /** The hand took hold of the crank: the least turn counts. */
+    public void hold() {
+        hovers = false;
+    }
+
+    /** Whether the hand is only near the crank so far. */
+    public boolean hovers() {
+        return hovers;
+    }
+
+    /** The hand left the crank. */
     public void reset() {
         known = false;
+        hovers = false;
         waited = 0.0D;
         rest();
     }
@@ -212,9 +238,10 @@ public final class CrankTurn {
         lastTurns[steps++ % READ_OVER] = turned;
         double now = Arrays.stream(lastTurns).sum() / Arrays.stream(lastTimes).sum();
         if (!turning) {
-            gone += turned - gone * Turns.share(dt, SETS_OFF_IN);
-            if (Math.abs(gone) >= SETS_OFF && Math.abs(gone) * radius >= SETS_OFF_WAY) {
+            gone += turned - gone * Turns.share(dt, hovers ? MEANS_IT_IN : SETS_OFF_IN);
+            if (Math.abs(gone) >= (hovers ? MEANS_IT : SETS_OFF) && Math.abs(gone) * radius >= SETS_OFF_WAY) {
                 turning = true;
+                hovers = false;
                 stood = 0.0D;
                 rate = now;
             }

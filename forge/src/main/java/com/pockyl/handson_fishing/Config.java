@@ -3,6 +3,9 @@ package com.pockyl.handson_fishing;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
+import org.joml.Vector3f;
+
+import com.pockyl.handson_fishing.hands.RodGrip;
 
 /** The world's own settings for the fishing (a server config: every world keeps its own), and each player's look (client). */
 public final class Config {
@@ -14,6 +17,9 @@ public final class Config {
     private static final ForgeConfigSpec CLIENT_SPEC;
     private static final ForgeConfigSpec.BooleanValue ROD_BACKDROP;
     private static final ForgeConfigSpec.DoubleValue VR_ROD_ANGLE;
+    private static final ForgeConfigSpec.DoubleValue VR_ROD_BACK;
+    private static final ForgeConfigSpec.DoubleValue VR_ROD_DOWN;
+    private static final ForgeConfigSpec.DoubleValue VR_ROD_ASIDE;
     private static final ForgeConfigSpec.DoubleValue VR_ROD_SIZE;
     private static final ForgeConfigSpec.DoubleValue VR_CAST_EASE;
     private static final ForgeConfigSpec.DoubleValue VR_STRIKE_EASE;
@@ -42,8 +48,17 @@ public final class Config {
                 .define("rod_backdrop", true);
         client.comment("Fishing with tracked hands (VR, standing). Read while playing: a change in this file shows in the hand at once.").push("vr");
         VR_ROD_ANGLE = client.comment("Degrees the rod is raised over the way the hand points.")
-                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_angle")
-                .defineInRange("rod_angle", 20.0D, -45.0D, 90.0D);
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_tilt")
+                .defineInRange("rod_tilt", 30.0D, -45.0D, 90.0D);
+        VR_ROD_BACK = client.comment("Centimetres the rod's handle sits back from the controller's pointing tip: where your fist is.")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_back")
+                .defineInRange("rod_back", (double) Math.round(RodGrip.HOLD.z() * 1000.0F) / 10.0D, -20.0D, 30.0D);
+        VR_ROD_DOWN = client.comment("Centimetres the rod's handle sits under it.")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_down")
+                .defineInRange("rod_down", (double) Math.round(RodGrip.HOLD.y() * 1000.0F) / 10.0D, -20.0D, 20.0D);
+        VR_ROD_ASIDE = client.comment("Centimetres the rod's handle sits to the side of your other hand (below 0: away from it).")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_aside")
+                .defineInRange("rod_aside", 0.0D, -20.0D, 20.0D);
         VR_ROD_SIZE = client.comment("The rod's size in the hand; 1 is a model pixel of a sixteenth of a block.")
                 .translation(HandsOnFishing.MOD_ID + ".configuration.vr.rod_size")
                 .defineInRange("rod_size", 0.62D, 0.3D, 1.2D);
@@ -96,6 +111,11 @@ public final class Config {
     /** Degrees a rod in a tracked hand (VR) is raised over the way the hand points (client). */
     public static float vrRodAngle() {
         return (float) client(VR_ROD_ANGLE);
+    }
+
+    /** Where the fist of a tracked hand is that the rod's handle runs through, as {@link RodGrip#HOLD} (client). */
+    public static Vector3f vrRodHold() {
+        return new Vector3f((float) client(VR_ROD_ASIDE), (float) client(VR_ROD_DOWN), (float) client(VR_ROD_BACK)).mul(0.01F);
     }
 
     /** The size of a rod in a tracked hand, 1 for the model's own (client). */

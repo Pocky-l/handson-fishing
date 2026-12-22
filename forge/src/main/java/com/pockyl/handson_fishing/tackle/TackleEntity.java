@@ -523,6 +523,11 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         return state == TackleState.LIFT && ((FightStates.Lift) behaviour(TackleState.LIFT)).take(this, byHand);
     }
 
+    /** The rod was lifted over a tired catch at the surface: it comes out, as when it is reeled there. Server only. */
+    boolean hoist() {
+        return state == TackleState.FIGHT && ((FightStates.Fight) behaviour(TackleState.FIGHT)).hoist();
+    }
+
     /**
      * Whether the crank, turned by hand a while, brings in a line that nothing holds: a float on land, a bare hook. Then the cast is
      * over.

@@ -23,22 +23,23 @@ import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
 /**
- * The free hand on the reel's crank (VR). What it is worth is {@link CrankTurn}'s, once a tick; here is what is seen and felt of it, once
- * a frame: the drawn crank stands where the hand is on its way round, however wide or narrow the hand goes, and the drawn hand
- * sits on the knob. A line at its top holds the crank still and knocks at the hand; a fish that takes line draws it back; let go,
- * it runs on a moment and stops. Then the crank is {@link CastMotion}'s again.
+ * The free hand at the reel's crank (VR). It needs to grip nothing: going round near the reel turns the crank, a grip there only makes
+ * the first bit of a turn count. What that is worth is {@link CrankTurn}'s, once a tick; here is what is seen and felt of it, once
+ * a frame: the drawn crank goes round with the hand, however wide or narrow its circle, and the drawn hand stays where the
+ * controller is, for one drawn on the knob is harder to turn. A line at its top holds the crank still and knocks at the
+ * hand; a fish that takes line draws it back; left, it runs on a moment and stops. Then the crank is {@link CastMotion}'s again.
  */
 public final class CrankHand {
-    /** Metres from the crank's axle within which a hand takes hold of it. */
-    private static final double REACH = 0.25D;
-    /** Seconds the drawn hand takes to the knob, and the crank to come round to the hand (it held it elsewhere, it stood still). */
-    private static final double CATCH = 0.12D;
+    /** Metres from the crank's axle within which a hand comes to it, and beyond which it has left it. */
+    private static final double REACH = 0.3D;
+    private static final double LEAVES = 0.55D;
+    /** Seconds the crank takes to come round to the hand (it began elsewhere, it stood still). */
     private static final double COMES_ROUND = 0.08D;
     /** Degrees a frame the hand may go round and the crank follow at once; more is a hand through the middle. */
     private static final double FOLLOWS = 40.0D;
     /** Degrees a second a fish draws the crank back while the hand only holds it. */
     private static final double CREEPS = 220.0D;
-    /** Seconds the let go crank slows over, and the pace (degrees a second) it stops at. */
+    /** Seconds the crank left alone slows over, and the pace (degrees a second) it stops at. */
     private static final double RUNS_OUT = 0.3D;
     private static final double STOPS = 40.0D;
     /** Seconds the crank's own pace is read over. */
@@ -50,9 +51,10 @@ public final class CrankHand {
     private static final double KNOCK = 45.0D;
 
     private static final CrankTurn TURN = new CrankTurn();
+    /** The free hand while it is at the crank, whether it turns it yet or not. */
     @Nullable
     private static InteractionHand hand;
-    /** Whether the drawn crank goes by the hand: held, or running out after it. */
+    /** Whether the drawn crank goes by the hand: turned, or running out after it. */
     private static boolean ours;
     private static Vector3fc knob = new Vector3f();
     /** Degrees: the drawn crank, the hand on its way round (counted on past a turn), and where it was last. */
@@ -64,7 +66,6 @@ public final class CrankHand {
     private static int ticks;
     private static double pushed;
     private static boolean wasLocked;
-    private static double heldFor;
 
     private CrankHand() {
     }
@@ -72,12 +73,6 @@ public final class CrankHand {
     /** Whether {@code at} is near enough to the reel of {@code rod} to take its crank. */
     static boolean reaches(HeldRod rod, WorldHand at) {
         return within(rod, rod.fromAxle(at.position()), REACH);
-    }
-
-    /** Whether the hand on the crank is still within {@code metres} of it, the rod held by {@code rodHand}. */
-    static boolean near(HeldRod rod, WorldHand rodHand, double metres) {
-        WorldHand at = hand == null ? null : WorldHands.hand(hand).orElse(null);
-        return at != null && within(rod, rod.fromAxle(rodHand, at.position()), metres);
     }
 
     private static boolean within(HeldRod rod, Vec3 from, double metres) {
@@ -90,8 +85,26 @@ public final class CrankHand {
         return from.subtract(Mth.clamp(from.x, Math.min(across, 0.0D), Math.max(across, 0.0D)), 0.0D, 0.0D).length() <= metres;
     }
 
-    /** The hand shut at the crank. */
-    static void take(HeldRod rod, WorldHand rodHand, WorldHand at) {
+    /** The hand shut at the crank: it means it from the first bit of a turn on. */
+    static void grip(HeldRod rod, WorldHand rodHand, WorldHand at) {
+        if (hand != at.hand()) {
+            comes(rod, rodHand, at);
+        }
+        if (TURN.hovers()) {
+            TURN.hold();
+            begins(rod);
+        }
+    }
+
+    private static void comes(HeldRod rod, WorldHand rodHand, WorldHand at) {
+        hand = at.hand();
+        TURN.reset();
+        TURN.hover();
+        TURN.tick(rod.fromAxle(rodHand, at.position()), 0.0D);
+    }
+
+    /** The hand turns the crank from here on. */
+    private static void begins(HeldRod rod) {
         LocalPlayer player = Minecraft.getInstance().player;
         String reel = rod.reel();
         if (player == null || reel == null) {
@@ -103,18 +116,14 @@ public final class CrankHand {
             ticked = drawn;
         }
         knob = RodAssets.knob(reel);
-        hand = at.hand();
         ours = true;
-        TURN.reset();
-        TURN.tick(rod.fromAxle(rodHand, at.position()), 0.0D);
         last = RodGrip.crankDegrees(TURN.angle(), knob);
         way = last;
         pushed = 0.0D;
-        heldFor = 0.0D;
         RodFeel.feel(hand, HandFeel.TICK, 1.0F);
     }
 
-    /** The hand opened, or left the rod: the crank runs out. */
+    /** The hand left the crank, or it has no work any more: it runs out. */
     static void letGo() {
         hand = null;
         TURN.reset();
@@ -126,22 +135,27 @@ public final class CrankHand {
         ours = false;
     }
 
-    static boolean isHeld() {
-        return hand != null;
-    }
-
     static boolean isHeldBy(InteractionHand which) {
         return hand == which;
     }
 
-    /** One tick of the hand's turning; what it is worth against a held button. */
-    static float tick(HeldRod rod, WorldHand rodHand, double seconds) {
-        WorldHand at = hand == null ? null : WorldHands.hand(hand).orElse(null);
-        if (at == null) {
+    /** One tick of the free hand {@code at}, wherever it is; what its turning is worth against a held button. */
+    static float tick(HeldRod rod, WorldHand rodHand, @Nullable WorldHand at, double seconds) {
+        Vec3 from = at == null ? null : rod.fromAxle(rodHand, at.position());
+        if (from == null || !within(rod, from, hand == null ? REACH : LEAVES)) {
+            letGo();
             return 0.0F;
         }
+        if (hand != at.hand()) {
+            comes(rod, rodHand, at);
+            return 0.0F;
+        }
+        boolean hovered = TURN.hovers();
         TURN.ease(Config.vrCrankEase());
-        TURN.tick(rod.fromAxle(rodHand, at.position()), seconds);
+        TURN.tick(from, seconds);
+        if (hovered && !TURN.hovers()) {
+            begins(rod);
+        }
         return TURN.share();
     }
 
@@ -154,21 +168,16 @@ public final class CrankHand {
         TackleEntity tackle = AnglerLink.of(player);
         boolean locked = tackle != null && tackle.locked();
         double before = drawn;
-        WorldHand at = hand == null ? null : WorldHands.hand(hand).orElse(null);
+        boolean turns = hand != null && !TURN.hovers();
+        WorldHand at = turns ? WorldHands.hand(hand).orElse(null) : null;
         if (rod != null && at != null) {
-            heldFor += dt;
             turn(tackle, rod.fromAxle(at.position()), locked, dt);
-            Vec3 on = rod.world(RodGrip.knobAt(knob, drawn));
-            // The fist round the knob, not its front end at it.
-            Vec3 fist = on.add(new Vec3(at.direction()).scale(RodGrip.IN_FIST * WorldHands.scale()));
-            double caught = Math.min(1.0D, heldFor / CATCH);
-            WorldHands.placeHand(hand, at.position().lerp(fist, caught * caught * (3.0D - 2.0D * caught)));
         } else {
             pace = locked ? 0.0D : pace * Math.exp(-dt / RUNS_OUT);
             drawn += pace * dt;
-            ours = hand != null || Math.abs(pace) >= STOPS;
+            ours = turns || Math.abs(pace) >= STOPS;
         }
-        if (hand != null && dt > 0.0D) {
+        if (turns && dt > 0.0D) {
             pace += ((drawn - before) / dt - pace) * (1.0D - Math.exp(-dt / PACE_EVEN));
         }
         wasLocked = locked;
@@ -205,7 +214,7 @@ public final class CrankHand {
             return;
         }
         ticked = drawn;
-        if (hand != null) {
+        if (hand != null && !TURN.hovers()) {
             RodFeel.feel(hand, HandFeel.TICK, 0.7F);
         }
         if (++ticks % CLICK == 0) {

@@ -268,6 +268,39 @@ public final class HandRulesTests {
         });
     }
 
+    /** A tired fish at the surface waits there while the crank rests, and a lift of the rod hoists it out. */
+    @GameTest(template = "pool", timeoutTicks = 1600)
+    public static void liftHoistsTheTiredFish(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        TackleEntity tackle = angler.tackle();
+        helper.runAfterDelay(5, tackle.onLine()::arrive);
+        int[] rests = {0};
+        boolean[] hoisted = {false};
+        helper.onEachTick(() -> {
+            TackleState state = tackle.state();
+            if (hoisted[0] || tackle.isRemoved()) {
+                return;
+            }
+            if (state == TackleState.TAKE || state == TackleState.NIBBLE) {
+                HandRules.lift(angler.player());
+            } else if (state == TackleState.FIGHT && tackle.surfaced()) {
+                if (++rests[0] == 60) {
+                    check(helper, HandRules.lift(angler.player()), "the lift is heard");
+                }
+            } else if (state == TackleState.FIGHT && !tackle.onLine().fight().locked()) {
+                HandRules.work(angler.player(), 0.0F, 1.0F, false);
+            }
+            if (state == TackleState.LIFT) {
+                check(helper, rests[0] >= 60, "it stays in the water while nothing is done: " + rests[0]);
+                hoisted[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hoisted[0], "not out yet: " + tackle.state());
+            angler.leave(helper);
+        });
+    }
+
     /** A spoon cranked by hand is hunted as one reeled by the button, and a lift hooks the fish that grabs it. */
     @GameTest(template = "pool", timeoutTicks = 200)
     public static void liftHooksTheSpoonsFish(GameTestHelper helper) {

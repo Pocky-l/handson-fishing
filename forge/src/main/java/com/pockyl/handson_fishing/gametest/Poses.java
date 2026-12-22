@@ -97,6 +97,18 @@ final class Poses {
         return told;
     }
 
+    /** The casts told when the hand opens at the best moment there is in {@code poses}; none when no moment makes one. */
+    static List<Told> best(List<Pose> poses) {
+        List<Told> best = List.of();
+        for (Pose pose : poses) {
+            List<Told> told = casts(poses, -1.0D, pose.time);
+            if (!told.isEmpty() && (best.isEmpty() || told.get(0).cast.strength() > best.get(0).cast.strength())) {
+                best = told;
+            }
+        }
+        return best;
+    }
+
     /** The strikes told from {@code poses}: when. */
     static List<Double> strikes(List<Pose> poses) {
         LiftStrike lift = new LiftStrike();
