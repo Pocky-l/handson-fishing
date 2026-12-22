@@ -5,6 +5,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -111,13 +114,50 @@ public final class AnglerLink {
      * catch is theirs even with another item in hand.
      */
     static boolean keeps(TackleEntity tackle, @Nullable Player angler) {
-        boolean keeps = angler != null && !angler.isRemoved() && angler.isAlive() && angler.level() == tackle.level()
-                && tackle.distanceToSqr(angler) <= MAX_DISTANCE * MAX_DISTANCE
-                && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
+        boolean keeps = reaches(tackle, angler) && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
         if (!keeps && !tackle.isRemoved()) {
             tackle.discard();
         }
         return keeps;
+    }
+
+    /** Whether {@code angler} is there, alive, and near enough for a line. */
+    private static boolean reaches(TackleEntity tackle, @Nullable Player angler) {
+        return angler != null && !angler.isRemoved() && angler.isAlive() && angler.level() == tackle.level()
+                && tackle.distanceToSqr(angler) <= MAX_DISTANCE * MAX_DISTANCE;
+    }
+
+    // ---- A catch out of the water is its angler's, whatever becomes of them ----
+
+    /**
+     * A catch in the lift whose angler died, went to another dimension or was taken far off is landed for them. Looked at here and
+     * not left to the tackle's own tick: where no player is left, nothing ticks, and its chunk unloads with it.
+     */
+    public static void onTick(ServerTickEvent.Post event) {
+        if (!SERVER.isEmpty()) {
+            for (TackleEntity tackle : List.copyOf(SERVER.values())) {
+                if (!reaches(tackle, tackle.angler())) {
+                    landLifted(tackle);
+                }
+            }
+        }
+    }
+
+    /** The angler logs out: the event comes before they are saved, so what hangs on their hook is saved with them. */
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        landLifted(SERVER.get(event.getEntity().getUUID()));
+    }
+
+    /** The server stops and saves its players right after this, not always once more as each leaves. */
+    public static void onStopping(ServerStoppingEvent event) {
+        List.copyOf(SERVER.values()).forEach(AnglerLink::landLifted);
+    }
+
+    /** The tackle's end lands what is in the lift ({@link TackleEntity#remove}). */
+    private static void landLifted(@Nullable TackleEntity tackle) {
+        if (tackle != null && !tackle.isRemoved() && tackle.state() == TackleState.LIFT) {
+            tackle.discard();
+        }
     }
 
     /**
