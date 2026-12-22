@@ -35,6 +35,33 @@ final class Ink {
             "#.......#",
             ".#.....#.",
             "..#####.."};
+    /** A hand held open and one shut, 12 x 12: what a tracked hand (VR) does in place of a button. */
+    private static final String[] HAND = {
+            "......#.#...",
+            "....##.#.#..",
+            "...#.#.#.##.",
+            "...#.#.#.#.#",
+            "...#.#.#.#.#",
+            ".#.#.#.#.#.#",
+            "#.##.......#",
+            "#..........#",
+            ".#.........#",
+            "..#.......#.",
+            "...#.....#..",
+            "...#.....#.."};
+    private static final String[] FIST = {
+            "............",
+            "............",
+            "............",
+            "....#.#.#.#.",
+            "...#f#f#f#f#",
+            "...#f#f#f#f#",
+            "..#########.",
+            ".#ffffff#ff#",
+            ".#ffffff#ff#",
+            "..######fff#",
+            "...#fffff##.",
+            "...#fffff#.."};
     /** The ring a step's number stands in. */
     private static final String[] RING = {
             "..#####..",
@@ -99,6 +126,12 @@ final class Ink {
         int lit = pressed ? WATER : 0;
         pattern(canvas, MOUSE, x, y, '#', PEN);
         pattern(canvas, MOUSE, x, y, right ? 'r' : 'l', lit);
+    }
+
+    /** A hand, 12 x 12, open or shut and coloured. */
+    static void hand(PageCanvas canvas, float x, float y, boolean shut) {
+        pattern(canvas, shut ? FIST : HAND, x, y, '#', PEN);
+        pattern(canvas, shut ? FIST : HAND, x, y, 'f', WATER);
     }
 
     /** A key cap with its name, 8 high: returns its width. */

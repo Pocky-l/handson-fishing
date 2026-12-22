@@ -21,6 +21,7 @@ import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
 import com.pockyl.handson_fishing.client.vr.HandCatch;
+import com.pockyl.handson_fishing.client.vr.HandWords;
 import com.pockyl.handson_fishing.client.vr.RodHandling;
 import com.pockyl.handson_fishing.client.vr.RodLook;
 import com.pockyl.handson_fishing.compat.CameraHook;
@@ -59,6 +60,7 @@ public final class FishingClient {
         MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onGather);
         MinecraftForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
+        MinecraftForge.EVENT_BUS.addListener(HandWords::onMessage);
         // Last, as FishPose: a renderer cancelled after the push would never pop it (Post is not fired then).
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishLook::onPre);
         MinecraftForge.EVENT_BUS.addListener(FishLook::onPost);

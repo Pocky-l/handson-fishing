@@ -12,10 +12,12 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.diegesis.api.client.book.PageCanvas;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.client.vr.HandWords;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -148,14 +150,18 @@ final class GuideSpreads {
 
     static void buildLeft(PageCanvas canvas) {
         head(canvas, Chapter.BUILD);
-        // Shift + right click, over the rod.
+        // Shift + right click, over the rod; in tracked hands (VR) the free one shuts on it.
         float y = 13.0F;
         float x = 13.0F;
-        x += Ink.key(canvas, Component.literal("Shift"), x, y) + 3.0F;
-        Ink.plus(canvas, x, y + 1.5F);
-        x += 8.0F;
         boolean pressed = canvas.time() % BUILD_LOOP < BUILD_START + 0.3F;
-        Ink.mouse(canvas, x, y - 1.5F, true, pressed);
+        if (WorldHands.isTracking()) {
+            Ink.hand(canvas, 22.0F, y - 1.5F, pressed);
+        } else {
+            x += Ink.key(canvas, Component.literal("Shift"), x, y) + 3.0F;
+            Ink.plus(canvas, x, y + 1.5F);
+            x += 8.0F;
+            Ink.mouse(canvas, x, y - 1.5F, true, pressed);
+        }
         // The rod, gaining a part each time one lands on it.
         float t = canvas.time() % BUILD_LOOP;
         ItemStack[] parts = {new ItemStack(FishingItems.WOODEN_REEL.get()), new ItemStack(Items.STRING),
@@ -208,14 +214,18 @@ final class GuideSpreads {
         float x = canvas.left() + 13.0F;
         // 1: sneak + right click with the blank in hand.
         canvas.item(new ItemStack(FishingItems.ROD.get()), x, y, 10.0F);
-        y = step(canvas, 1, y, 12.0F, Component.translatable(JOURNAL + "build.open", HandsOnFishing.sneakKey()));
-        // 2: a part dragged onto its faint place.
+        y = step(canvas, 1, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.open", HandsOnFishing.sneakKey())));
+        // 2: a part dragged onto its faint place, or let go there by a tracked hand.
         canvas.item(new ItemStack(FishingItems.WOODEN_REEL.get()), x, y + 3.0F, 8.0F);
         Ink.arrow(canvas, x + 7.0F, y + 2.0F, x + 9.0F, y - 2.0F, x + 12.0F, y + 1.0F, Ink.WATER);
-        y = step(canvas, 2, y, 12.0F, Component.translatable(JOURNAL + "build.place"));
-        // 3: the rod turned by dragging, sized by the wheel.
-        Ink.mouse(canvas, x + 1.0F, y, false, true);
-        y = step(canvas, 3, y, 12.0F, Component.translatable(JOURNAL + "build.turn"));
+        y = step(canvas, 2, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.place")));
+        // 3: the rod turned by dragging, sized by the wheel; in the hand it turns by itself, and a hand shut on it ends the building.
+        if (WorldHands.isTracking()) {
+            Ink.hand(canvas, x - 2.0F, y - 2.0F, true);
+        } else {
+            Ink.mouse(canvas, x + 1.0F, y, false, true);
+        }
+        y = step(canvas, 3, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.turn")));
         // 4: reel, line and float on: ready.
         canvas.item(rigged(), x, y, 10.0F);
         step(canvas, 4, y, 12.0F, Component.translatable(JOURNAL + "build.ready"));

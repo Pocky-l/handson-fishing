@@ -12,6 +12,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
@@ -63,7 +64,8 @@ public final class CameraHook {
             return;
         }
         LocalPlayer player = minecraft.player;
-        if (player == null) {
+        // In VR (seated too) the head is the camera: a camera mod that saw a hook would pull or zoom the view, so it sees none.
+        if (player == null || WorldHands.isVr()) {
             standIn = null;
             sinceBite = CATCH_MEMORY;
             return;

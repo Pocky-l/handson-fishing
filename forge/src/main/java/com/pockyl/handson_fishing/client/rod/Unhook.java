@@ -85,13 +85,13 @@ public final class Unhook {
     }
 
     /**
-     * Whether the angler's own hand is drawn taking the catch on this screen: their own rod, first person, hands shown. Never beside
-     * tracked hands (VR): those are the angler's.
+     * Whether the angler's own hand is drawn taking the catch on this screen: their own rod, first person, hands shown. Never in
+     * VR, seated too: the game's own arm is not drawn there.
      */
     static boolean ownHand(Player angler) {
         Minecraft minecraft = Minecraft.getInstance();
         return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui
-                && !WorldHands.isTracking();
+                && !WorldHands.isVr();
     }
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */
