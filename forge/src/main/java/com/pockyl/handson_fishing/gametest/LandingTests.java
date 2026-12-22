@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -153,6 +154,14 @@ public final class LandingTests {
         gone(helper, player -> player.teleportTo(player.server.getLevel(Level.END), 500.5D, 100.0D, 500.5D, 0.0F, 0.0F), player -> check(helper,
                 player.level() != helper.getLevel() && count(player, Items.COD) == 1 && lying(helper, Items.COD) == 0,
                 "one, in the inventory: " + count(player, Items.COD)));
+    }
+
+    /** Out of the End by its portal the old player is removed, alive, and the inventory copied to the new one: it is in there. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void endPortalTheCatchComesAlong(GameTestHelper helper) {
+        gone(helper, player -> player.serverLevel().removePlayerImmediately(player, Entity.RemovalReason.CHANGED_DIMENSION), player ->
+                check(helper, count(player, Items.COD) == 1 && lying(helper, Items.COD) == 0,
+                        "one, in the inventory: " + count(player, Items.COD)));
     }
 
     /** A hand that closes on the catch at once has it when it has hung as long as any catch is looked at, no sooner. */

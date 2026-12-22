@@ -175,7 +175,8 @@ final class Landing {
             if (item.is(ItemTags.FISHES) && counted.stream().noneMatch(done -> done == stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
-            if (!angler.isAlive() || !angler.getInventory().add(item)) {
+            // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.
+            if (angler.isDeadOrDying() || !angler.getInventory().add(item)) {
                 ItemEntity dropped = angler.drop(item, false);
                 if (stack == caught.get(0)) {
                     lying = dropped;
