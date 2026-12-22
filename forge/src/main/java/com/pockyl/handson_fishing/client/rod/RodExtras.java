@@ -1,11 +1,18 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -13,8 +20,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.look.DyeRamps;
+import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.rod.RodParts;
+import com.pockyl.handson_fishing.tackle.AnglerLink;
+
+import java.util.List;
 
 /**
  * What code adds over a composed rod wherever it is drawn: the line along the rod from the reel (none without a reel: the line is
@@ -39,6 +50,106 @@ public final class RodExtras {
     @Nullable
     static LivingEntity holder() {
         return holder;
+    }
+
+    /** Whether {@code stack}, in {@code holder}'s hands, is drawn by the mod: one of its rods, or a retired one it remodels. */
+    public static boolean draws(ItemStack stack, LivingEntity holder) {
+        return stack.getItem() instanceof FishingRodItem && composed(stack, holder) != null;
+    }
+
+    @Nullable
+    private static ComposedRod composed(ItemStack stack, LivingEntity holder) {
+        return RodParts.of(stack) != null
+                && Minecraft.getInstance().getItemRenderer().getModel(stack, holder.level(), holder, 0) instanceof ComposedRod rod ? rod : null;
+    }
+
+    /**
+     * The rod in a tracked hand of {@code angler} (VR), drawn whole where the hand has it, with all that is on it: the hand is its
+     * pose, so neither the owner's placement for a flat screen nor the cast's motion counts. Called once for each eye.
+     *
+     * @param hand   the hand it is in: each hand's line hangs by itself
+     * @param pose   in the rod's model pixels
+     * @param mirror whether that pose mirrors the rod (the left hand's)
+     * @param viewer what hangs from the tip turns its face to this point (the rod's pixels), the same one for both eyes
+     */
+    public static void inHand(ItemStack stack, Player angler, InteractionHand hand, PoseStack pose, boolean mirror, MultiBufferSource buffers,
+            int light, @Nullable RodBend bend, Vector3f viewer) {
+        ComposedRod rod = composed(stack, angler);
+        RodParts parts = RodParts.of(stack);
+        if (rod == null || parts == null) {
+            return;
+        }
+        holder = angler;
+        try {
+            inHand(rod, parts, stack, angler, hand, pose, mirror, buffers, light, bend, viewer);
+        } finally {
+            holder = null;
+        }
+    }
+
+    private static void inHand(ComposedRod rod, RodParts parts, ItemStack stack, Player angler, InteractionHand hand, PoseStack pose,
+            boolean mirror, MultiBufferSource buffers, int light, @Nullable RodBend bend, Vector3f viewer) {
+        int overlay = OverlayTexture.NO_OVERLAY;
+        MultiBufferSource faces = mirror ? type -> new MirroredQuads(buffers.getBuffer(type)) : buffers;
+        VertexConsumer body = ItemRenderer.getFoilBufferDirect(buffers, Sheets.translucentCullBlockSheet(), true, stack.hasFoil());
+        if (mirror) {
+            body = new MirroredQuads(body);
+        }
+        if (bend != null) {
+            bend.draw(pose, body, rod.drawn(), stack, light, overlay);
+        } else {
+            straight(pose, body, rod.drawn(), stack, light, overlay);
+        }
+        float partialTick = Minecraft.getInstance().getFrameTime();
+        if (parts.line()) {
+            Matrix4f toView = new Matrix4f(pose.last().pose());
+            Matrix4f toModel = new Matrix4f(toView).invert();
+            Vector3f tip = new Vector3f(RodLayout.TIP);
+            if (bend != null) {
+                bend.apply(tip);
+            }
+            Ramp tones = TackleRenderer.strained(DyeRamps.of(parts.lineColor()), rod.cast ? AnglerLink.of(angler) : null, partialTick);
+            LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(),
+                    toModel.transformPosition(new Vector3f()), light, tones, parts.lineStyle(), RodLayout.LINE_WIDTH);
+            if (parts.reel() != null) {
+                line.path(along(parts.reel(), bend));
+            }
+            if (!rod.cast || CastMotion.holding(angler)) {
+                ItemDisplayContext context = hand == InteractionHand.MAIN_HAND ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                        : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+                Hanging.dangle(pose, faces, line, parts, angler, context, stack, toView, toModel, tip, viewer, light, overlay);
+            }
+        }
+        if (rod.crankApart()) {
+            Hanging.crank(pose, faces.getBuffer(Sheets.cutoutBlockSheet()), rod.crank, CastMotion.crank(angler, partialTick), light, overlay);
+        }
+    }
+
+    /** The rod's own quads as they are, with the item's colours; the pose in model pixels. */
+    private static void straight(PoseStack pose, VertexConsumer out, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
+        pose.pushPose();
+        pose.scale(16.0F, 16.0F, 16.0F);
+        for (BakedQuad quad : quads) {
+            int colour = quad.isTinted() ? Minecraft.getInstance().getItemColors().getColor(stack, quad.getTintIndex()) : -1;
+            out.putBulkData(pose.last(), quad, (colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F, (colour & 255) / 255.0F, light,
+                    overlay);
+        }
+        pose.popPose();
+    }
+
+    /** The line from where it leaves this reel along the guides to the tip. */
+    private static Vector3f[] along(String reel, @Nullable RodBend bend) {
+        Vector3f[] path = new Vector3f[RodLayout.LINE_PATH.length];
+        path[0] = new Vector3f(RodAssets.reelExit(reel));
+        for (int i = 1; i < path.length; i++) {
+            path[i] = new Vector3f(RodLayout.LINE_PATH[i]);
+        }
+        if (bend != null) {
+            for (Vector3f point : path) {
+                bend.apply(point);
+            }
+        }
+        return path;
     }
 
     /** Called by the item renderer after it drew an item's model, with the pose still in the model's space. */
@@ -89,18 +200,8 @@ public final class RodExtras {
         LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(), eye, light,
                 DyeRamps.of(parts.lineColor()), parts.lineStyle(), RodLayout.LINE_WIDTH);
         if (parts.reel() != null) {
-            // From where it leaves this reel along the guides to the tip; without a reel the line is tied to the tip and starts there.
-            Vector3f[] path = new Vector3f[RodLayout.LINE_PATH.length];
-            path[0] = new Vector3f(RodAssets.reelExit(parts.reel()));
-            for (int i = 1; i < path.length; i++) {
-                path[i] = new Vector3f(RodLayout.LINE_PATH[i]);
-            }
-            if (bend != null) {
-                for (Vector3f point : path) {
-                    bend.apply(point);
-                }
-            }
-            line.path(path);
+            // Without a reel the line is tied to the tip and starts there.
+            line.path(along(parts.reel(), bend));
         }
         if (rod.cast && !gui) {
             RodTips.record(holder, context, toView, tip);

@@ -102,6 +102,11 @@ public final class Cast {
         return 1.0F + CHARGE_BONUS * Math.min(1.0F, charge / (float) CHARGE_FULL);
     }
 
+    /** The strength of a cast by the button held {@code ticks} in all, the rod's swing back first. */
+    public static float held(boolean pole, int ticks) {
+        return charged(Math.max(0, ticks - (pole ? POLE_WIND_UP : REEL_WIND_UP)));
+    }
+
     /** Where a flight that met {@code hit} comes to rest: on the water, on top of a block, or just off a wall. */
     static Vec3 landing(CastFlight.Hit hit, Vec3 velocity) {
         if (hit.water() || hit.top()) {

@@ -137,6 +137,11 @@ public final class SwingCast {
         return peak != null;
     }
 
+    /** How many times harder than it is every swing counts: above 1 for tired arms and small rooms. */
+    public void ease(double factor) {
+        point.ease(factor);
+    }
+
     /** The line is out, or the rod put away: whatever was swung is forgotten, and a hand still shut holds no line. */
     public void reset() {
         point.reset();
@@ -276,7 +281,7 @@ public final class SwingCast {
                 back = pose;
             }
         }
-        if (back == null || now.at.subtract(back.at).dot(way) < LEAST_WAY || back.rod.dot(point.look()) > DRAWN) {
+        if (back == null || now.at.subtract(back.at).dot(way) < point.eased(LEAST_WAY) || back.rod.dot(point.look()) > DRAWN) {
             return false;
         }
         double lookFrom = back.lookYaw;

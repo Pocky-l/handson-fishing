@@ -23,6 +23,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.tackle.Catch;
@@ -80,10 +81,14 @@ public final class Unhook {
         return Math.min(1.0F, age / Catch.UNHOOK);
     }
 
-    /** Whether the angler's own hand takes the catch on this screen: their own rod, first person, hands shown. */
+    /**
+     * Whether the angler's own hand is drawn taking the catch on this screen: their own rod, first person, hands shown. Never beside
+     * tracked hands (VR): those are the angler's.
+     */
     static boolean ownHand(Player angler) {
         Minecraft minecraft = Minecraft.getInstance();
-        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui;
+        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui
+                && !WorldHands.isTracking();
     }
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */

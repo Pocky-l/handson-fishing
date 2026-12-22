@@ -2,6 +2,8 @@ package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.world.phys.Vec3;
 
+import com.pockyl.diegesis.api.client.WorldHands;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -57,6 +59,10 @@ final class CatchSwing {
     }
 
     private Vec3 step(Vec3 tip) {
+        if (!WorldHands.isFirstEye()) {
+            // VR draws the frame once more for the other eye: the same swing.
+            return at;
+        }
         long now = System.nanoTime();
         double dt = Math.min(MAX_STEP, (now - last) / 1.0E9D);
         last = now;

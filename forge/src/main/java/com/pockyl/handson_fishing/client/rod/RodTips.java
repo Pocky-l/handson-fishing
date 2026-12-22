@@ -18,7 +18,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.pockyl.handson_fishing.compat.Vivecraft;
+import com.pockyl.diegesis.api.client.WorldHands;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,8 @@ import java.util.Map;
  * rod in first person is always kept on the screen, whether the game's hand draws it or a mod's (first-person animations
  * that draw the arms and the item themselves, in another display context, or the whole body in the world). A mod that draws
  * the angler from outside (a camera, a mirror, a preview) must not replace that tip.
+ *
+ * <p>A rod in a tracked hand (VR) needs none of this: where it lies is known before anything is drawn ({@link HeldRod}).
  */
 public final class RodTips {
     /** Older than this, a tip is not trusted: its rod was not drawn lately (out of view, another mod's renderer). */
@@ -54,7 +57,7 @@ public final class RodTips {
 
     /** A level pass begins: {@code pose} is turned to its view. Kept only in VR. */
     static void levelPass(PoseStack pose, Camera camera) {
-        if (!Vivecraft.vrActive()) {
+        if (!WorldHands.isVr()) {
             passEye = null;
             return;
         }
@@ -65,7 +68,13 @@ public final class RodTips {
     /** The VR eye of the pass being drawn, null without VR. */
     @Nullable
     private static Vec3 vrEye() {
-        return passEye != null && Vivecraft.vrActive() ? passEye : null;
+        return passEye != null && WorldHands.isVr() ? passEye : null;
+    }
+
+    /** In VR the turn from the world's axes to the view of the eye being drawn, the head's roll in it; null without VR. */
+    @Nullable
+    static Quaternionf eyeTurn() {
+        return vrEye() == null ? null : new Quaternionf().setFromNormalized(PASS_TURN);
     }
 
     private record Tip(long time, float screenX, float screenY, float distance, Vec3 offset) {
@@ -131,6 +140,10 @@ public final class RodTips {
 
     /** Where the line of the rod {@code angler} fishes with leaves its tip, in the world. */
     public static Vec3 tip(Player angler, float partialTick) {
+        HeldRod held = HeldRod.of(angler);
+        if (held != null) {
+            return held.tip();
+        }
         if (Hanging.shadowPass()) {
             // The shadow pass's projection is the sun's: its line leaves where the camera's pass last found the tip.
             Vec3 seen = SEEN.get(angler.getId());

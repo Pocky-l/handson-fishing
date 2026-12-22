@@ -61,9 +61,9 @@ public final class LiftStrike {
             mean = Turns.turn(mean, point.snapped());
             meanLook += point.snapped();
         }
-        // Moving with the turning head is lying still.
+        // Moving with the turning head is lying still. Rest is judged by the true speed, whatever the ease.
         double own = point.velocity().length() < 1.0E-6D ? 0.0D : point.speed() / point.velocity().length();
-        drift = drift.lerp(point.velocity().scale(own), Turns.share(dt, EVENED));
+        drift = drift.lerp(point.velocity().scale(point.eased(own)), Turns.share(dt, EVENED));
         rested = drift.length() < REST_SPEED ? rested + dt : 0.0D;
         if (!armed && rested >= REST) {
             armed = true;
@@ -81,6 +81,11 @@ public final class LiftStrike {
         return strikes;
     }
 
+    /** How many times harder than it is every lift counts: above 1 for tired arms. */
+    public void ease(double factor) {
+        point.ease(factor);
+    }
+
     public void reset() {
         point.reset();
         known = false;
@@ -93,13 +98,14 @@ public final class LiftStrike {
     }
 
     private boolean lifted() {
-        return point.rise() >= LIFT_SPEED && point.at().y - mean.y >= LIFT && point.height() - meanHeight >= LIFT;
+        return point.rise() >= LIFT_SPEED && point.at().y - mean.y >= point.eased(LIFT)
+                && point.height() - meanHeight >= point.eased(LIFT);
     }
 
     private boolean swept() {
         Vec3 way = Turns.level(point.velocity());
         return Math.abs(point.lookYaw() - meanLook) < TURNS_ROUND && point.speed() >= SWEEP_SPEED
-                && Turns.level(point.at().subtract(mean)).length() >= SWEEP
+                && Turns.level(point.at().subtract(mean)).length() >= point.eased(SWEEP)
                 && way.dot(point.look()) <= SWEEP_AHEAD * way.length()
                 && point.velocity().y >= -SWEEP_FALL * point.velocity().length();
     }

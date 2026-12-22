@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -19,6 +20,8 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.pockyl.diegesis.api.client.WorldHands;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodLayout;
@@ -75,8 +78,12 @@ final class Hanging {
         return worldToView(camera).transform(new Vector3f(0.0F, -1.0F, 0.0F));
     }
 
-    /** The rotation from the world's axes to the view's, as the game turns the world for the camera. */
+    /** The rotation from the world's axes to the view's, as the game turns the world for the camera; in VR that of the eye being drawn. */
     static Quaternionf worldToView(Camera camera) {
+        Quaternionf eye = RodTips.eyeTurn();
+        if (eye != null) {
+            return eye;
+        }
         return new Quaternionf().rotationX((float) Math.toRadians(camera.getXRot()))
                 .rotateY((float) Math.toRadians(camera.getYRot() + 180.0F));
     }
@@ -84,7 +91,7 @@ final class Hanging {
     /**
      * The float under the tip, the hook under the float, the bait on the hook, and the line between them, all in the rod's model
      * pixels of {@code toView}. Without a float the hook hangs at the line's end; without either the line's end hangs free. A spoon
-     * hangs at the line's end in place of all three.
+     * hangs at the line's end in place of all three. {@code eye}: what the models turn their faces to.
      */
     static void dangle(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, @Nullable LivingEntity holder,
             ItemDisplayContext context, ItemStack stack, Matrix4f toView, Matrix4f toModel, Vector3f tip, Vector3f eye, int light,
@@ -130,13 +137,16 @@ final class Hanging {
             rope.lengths(drop * pixel, floatBottom * pixel, RodLayout.HOOK_DROP * pixel);
             long now = System.nanoTime();
             CastMotion.ReelIn reelIn = holder == null ? null : CastMotion.reelIn(holder);
-            // The shadow pass's tip is seen from the sun: the rope keeps what the camera's pass made of it.
-            boolean shadow = ShadowPass.active();
+            // The shadow pass's tip is seen from the sun: the rope keeps what the camera's pass made of it. In VR the second eye sees
+            // what the first one did.
+            boolean shadow = ShadowPass.active() || !WorldHands.isFirstEye();
             if (shadow) {
                 // Drawn as it is.
             } else if (reelIn != null && held.reelIn != reelIn.tick()) {
                 held.reelIn = reelIn.tick();
-                rope.reelFrom(tipWorld, reelIn.from(), reelIn.speed(), now);
+                // A tip in a real hand is before the face: the float comes in softly there, not thrown over the rod.
+                boolean inHand = holder instanceof Player player && HeldRod.of(player) != null;
+                rope.reelFrom(tipWorld, reelIn.from(), reelIn.speed(), inHand, now);
             } else {
                 rope.follow(tipWorld, now);
             }

@@ -33,6 +33,7 @@ final class RodPoint {
     private double rise;
     private double snapped;
     private boolean lost;
+    private double ease = 1.0D;
 
     /**
      * One pose more; true when it makes a step to judge. False for the first pose, one too soon after the last, and one the
@@ -89,7 +90,20 @@ final class RodPoint {
             lost = true;
             return false;
         }
+        velocity = velocity.scale(ease);
+        speed *= ease;
+        rise *= ease;
         return true;
+    }
+
+    /** How many times faster than it is the motion counts: more for tired arms, 1 as it is. */
+    void ease(double factor) {
+        ease = factor;
+    }
+
+    /** {@code metres} the point has to go, for the ease set. */
+    double eased(double metres) {
+        return metres / ease;
     }
 
     void reset() {

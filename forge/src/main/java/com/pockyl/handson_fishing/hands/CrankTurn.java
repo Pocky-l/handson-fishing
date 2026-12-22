@@ -79,6 +79,7 @@ public final class CrankTurn {
     private double gone;
     private double stood;
     private double waited;
+    private double ease = 1.0D;
 
     /** {@code palm} from the crank's axle, both in the world in metres, as the rod turned by {@code rod} has it. */
     public static Vec3 inRod(Vec3 palm, Vec3 axle, Quaternionfc rod) {
@@ -162,9 +163,22 @@ public final class CrankTurn {
         return rate;
     }
 
+    /**
+     * The angle a palm at {@code palm} has about the centre learnt so far, as {@link #angle()}: between two ticks, for the drawing.
+     * The next tick moves the centre along the line to the hand, so the drawn angle runs on across it.
+     */
+    public double angleOf(Vec3 palm) {
+        return Math.atan2(palm.z - centreZ, palm.y - centreY);
+    }
+
+    /** How many times faster than it is the turning counts: above 1 for tired arms. */
+    public void ease(double factor) {
+        ease = factor;
+    }
+
     /** What the turning is worth now, 0 to 1 (a held use button). */
     public float share() {
-        return share(rate);
+        return share(rate * ease);
     }
 
     public static float share(double rate) {

@@ -40,6 +40,9 @@ final class LineRope {
     /** Longer than this since the last step, or a tip that jumped further, and the rope starts again at rest. */
     private static final long STALE_NANOS = 500_000_000L;
     private static final double JUMP = 3.0D;
+    /** A line eased in: blocks a second at the tip, and more by each block still out. */
+    private static final double EASED_IN = 1.2D;
+    private static final double EASE = 3.0D;
 
     private final int segments;
     private final double inverseEnd;
@@ -47,6 +50,8 @@ final class LineRope {
     private double length;
     private double hang;
     private double reelSpeed;
+    /** Whether the reeled-in line slows before the tip ({@link #EASE}); else it comes in at one speed and the float swings over. */
+    private boolean easing;
     private final double[] x;
     private final double[] y;
     private final double[] z;
@@ -133,8 +138,11 @@ final class LineRope {
         tipZ = tip.z;
     }
 
-    /** Lays the line out from the tip to {@code end} and reels it in from there to its hanging length at {@code speed}. */
-    void reelFrom(Vec3 tip, Vec3 end, double speed, long nanos) {
+    /**
+     * Lays the line out from the tip to {@code end} and reels it in from there to its hanging length at {@code speed}; {@code easing}:
+     * slower as it nears the tip.
+     */
+    void reelFrom(Vec3 tip, Vec3 end, double speed, boolean easing, long nanos) {
         rest(tip);
         double far = Math.max(hang, end.distanceTo(tip));
         for (int i = 0; i <= segments; i++) {
@@ -144,6 +152,7 @@ final class LineRope {
         hookAt(end.x, end.y - floatBottom - hookLine, end.z);
         length = far;
         reelSpeed = speed;
+        this.easing = easing;
         lastNanos = nanos;
     }
 
@@ -200,7 +209,8 @@ final class LineRope {
     private void step(double toX, double toY, double toZ) {
         boolean reelingIn = length > hang;
         if (reelingIn) {
-            length = Math.max(hang, length - reelSpeed * STEP);
+            double speed = easing ? Math.min(reelSpeed, EASED_IN + EASE * (length - hang)) : reelSpeed;
+            length = Math.max(hang, length - speed * STEP);
         }
         double tipVX = toX - x[0];
         double tipVY = toY - y[0];

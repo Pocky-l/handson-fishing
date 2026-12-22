@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.client.vr.CrankHand;
 import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
@@ -284,6 +285,12 @@ public final class CastMotion {
                         0.12F, 1.8F + level.random.nextFloat() * 0.1F, false);
             }
         }
+        if (byHand(player)) {
+            // The hand on the crank turns it, clicks and all; it goes on from there when the hand is off.
+            angler.crank = CrankHand.degrees();
+            angler.crankOld = angler.crank;
+            turn = 0.0F;
+        }
         angler.crank += turn;
         if (turn == 0.0F) {
             angler.lastClick = angler.crank;
@@ -416,25 +423,33 @@ public final class CastMotion {
         return state.ropeEnd.subtract(tackle.getPosition(partialTick)).scale(share);
     }
 
-    /** The crank's turn now, in degrees about its axle. */
     /** How far {@code holder}'s rod is bent now ({@link RodBend}): 0 straight, 1 at full load. */
-    static float bend(@Nullable LivingEntity holder, float partialTick) {
+    public static float bend(@Nullable LivingEntity holder, float partialTick) {
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
         return angler == null ? 0.0F : Mth.lerp(partialTick, angler.bendOld, angler.bend);
     }
 
-    static float crank(@Nullable LivingEntity holder, float partialTick) {
+    /** The crank's turn now, in degrees about its axle. */
+    public static float crank(@Nullable LivingEntity holder, float partialTick) {
         float scene = SceneMotion.crankFor(holder);
         if (!Float.isNaN(scene)) {
             return scene;
+        }
+        if (byHand(holder)) {
+            return CrankHand.degrees();
         }
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
         return angler == null ? 0.0F : Mth.lerp(partialTick, angler.crankOld, angler.crank);
     }
 
+    /** Whether the local player's own hand turns the crank (VR): then it stands where that hand has it. */
+    private static boolean byHand(@Nullable LivingEntity holder) {
+        return CrankHand.turns() && holder == Minecraft.getInstance().player;
+    }
+
     /** Whether the crank of {@code holder}'s reel is turning: then it is drawn apart from the rest of the rod. */
     static boolean crankTurning(@Nullable LivingEntity holder) {
-        if (!Float.isNaN(SceneMotion.crankFor(holder))) {
+        if (!Float.isNaN(SceneMotion.crankFor(holder)) || byHand(holder)) {
             return true;
         }
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
