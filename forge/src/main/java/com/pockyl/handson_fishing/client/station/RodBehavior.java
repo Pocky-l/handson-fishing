@@ -27,6 +27,7 @@ import com.pockyl.diegesis.api.state.StationState;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.hands.RodBench;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
@@ -142,7 +143,13 @@ public final class RodBehavior implements StationBehavior {
         if (inHand == null) {
             inHand = new RodInHand(view.heldHand().orElse(InteractionHand.MAIN_HAND));
         }
-        return Optional.of(RodBench.onHand(Config.vrRodAngle(), Config.vrRodSize()));
+        Vector3f hold = Config.vrRodHold();
+        HeldRod rod = HeldRod.in(view.heldHand().orElse(InteractionHand.MAIN_HAND));
+        if (rod != null && rod.left()) {
+            // The scene itself is not mirrored, only the rod in it.
+            hold.x = -hold.x;
+        }
+        return Optional.of(RodBench.onHand(Config.vrRodAngle(), Config.vrRodSize(), hold));
     }
 
     @Override

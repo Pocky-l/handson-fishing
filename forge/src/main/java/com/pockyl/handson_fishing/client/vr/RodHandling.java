@@ -58,9 +58,9 @@ public final class RodHandling implements HandUse {
     @Nullable
     private InteractionHand finger;
     private long lastPose;
-    /** The use button holds the line, and whether it was down a tick ago: only a fresh press takes hold. */
+    /** The use button holds the line; or it went down while there was no line to hold, and has to be let go first. */
     private boolean button;
-    private boolean buttonWas;
+    private boolean spent;
     /** Ticks left for a line let go to fly; whether it was held a tick ago; how often its angler was told how to cast. */
     private int mayFly;
     private boolean held;
@@ -174,8 +174,9 @@ public final class RodHandling implements HandUse {
     }
 
     private void tick(@Nullable LocalPlayer player) {
-        buttonWas = Minecraft.getInstance().options.keyUse.isDown();
-        button &= buttonWas;
+        boolean down = Minecraft.getInstance().options.keyUse.isDown();
+        button &= down;
+        spent &= down;
         InteractionHand rodHand = player == null || !WorldHands.isTracking() ? null : AnglerLink.rodHand(player);
         WorldHand hand = rodHand == null ? null : WorldHands.hand(rodHand).orElse(null);
         WorldHead head = hand == null ? null : WorldHands.head().orElse(null);
@@ -195,6 +196,9 @@ public final class RodHandling implements HandUse {
         if (tackle == null && building(player, rodHand)) {
             rest();
             return;
+        }
+        if (tackle != null) {
+            spent |= down && !button;
         }
         if (tackle == null || tackle.winding()) {
             lift.reset();
@@ -285,6 +289,7 @@ public final class RodHandling implements HandUse {
         sweep.reset();
         finger = null;
         button = false;
+        spent = Minecraft.getInstance().options.keyUse.isDown();
         told = false;
         CrankHand.letGo();
     }
@@ -317,7 +322,7 @@ public final class RodHandling implements HandUse {
                 || AnglerLink.fishing(player) || building(player, hand) || RodData.missing(player.getItemInHand(hand)) != null) {
             return false;
         }
-        if (!button && !buttonWas) {
+        if (!button && !spent) {
             button = true;
             RodFeel.feel(hand, HandFeel.TICK, 1.0F);
         }
