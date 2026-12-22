@@ -40,11 +40,19 @@ final class Landing {
     private Landing() {
     }
 
+    /**
+     * Lands the catch, once a tackle: a second call does nothing. The angler may be dead or far off by now ({@link AnglerLink#onTick});
+     * everything lands where they are, in their level.
+     */
     static void land(TackleEntity tackle, Player angler) {
-        Level level = tackle.level();
+        if (tackle.landed) {
+            return;
+        }
+        tackle.landed = true;
+        Level level = angler.level();
         RandomSource random = tackle.randomSource();
         CastGuard.block(angler);
-        level.broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
+        tackle.level().broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
         ItemStack rod = AnglerLink.rodInHand(angler);
         if (rod.isEmpty()) {
             // Put away while the catch hung: it is theirs all the same.
@@ -96,7 +104,7 @@ final class Landing {
         return hooked == null || hooked.isEmpty() ? 0 : CatchRoll.power(hooked.get(0).getItem(), tackle.onLine.weight);
     }
 
-    /** Into the inventory (at the feet when it is full), each with vanilla's experience and the fish-caught statistic. */
+    /** Into the inventory (at the feet when it is full or the angler dead), each with vanilla's experience and the fish-caught statistic. */
     private static void give(Player angler, List<ItemStack> caught, RandomSource random) {
         Level level = angler.level();
         for (ItemStack stack : caught) {
@@ -104,7 +112,8 @@ final class Landing {
             if (item.is(ItemTags.FISHES)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
-            if (!angler.getInventory().add(item)) {
+            // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.
+            if (angler.isDeadOrDying() || !angler.getInventory().add(item)) {
                 angler.drop(item, false);
             }
             level.addFreshEntity(new ExperienceOrb(level, angler.getX(), angler.getY() + 0.5D, angler.getZ() + 0.5D, random.nextInt(6) + 1));
