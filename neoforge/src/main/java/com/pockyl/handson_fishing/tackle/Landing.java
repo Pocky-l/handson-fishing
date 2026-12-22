@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import com.pockyl.handson_fishing.Config;
@@ -48,11 +49,21 @@ final class Landing {
     private Landing() {
     }
 
+    /**
+     * Lands the catch, once a tackle: a second call does nothing. The angler may be dead or far off by now ({@link AnglerLink#onTick});
+     * everything lands where they are, in their level.
+     */
     static void land(TackleEntity tackle, Player angler) {
-        Level level = tackle.level();
+        if (tackle.landed) {
+            return;
+        }
+        tackle.landed = true;
+        Level level = angler.level();
+        // What comes out of the water with it comes out there, or at an angler who is in another dimension by now.
+        Vec3 at = level == tackle.level() ? tackle.position() : angler.position();
         RandomSource random = tackle.randomSource();
         CastGuard.block(angler);
-        level.broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
+        tackle.level().broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
         ItemStack rod = AnglerLink.rodInHand(angler);
         if (rod.isEmpty()) {
             // Put away while the catch hung: it is theirs all the same.
@@ -90,7 +101,7 @@ final class Landing {
                 for (int i = 0; i < caught.size(); i++) {
                     ItemStack fish = caught.get(i);
                     Tide.landed(player, fish);
-                    LandedCatch landed = Starcatcher.landed(player, rod, fish, tackle.position(), tackle.onLine.fightTicks(),
+                    LandedCatch landed = Starcatcher.landed(player, rod, fish, at, tackle.onLine.fightTicks(),
                             perfect && fish == first, fish == first);
                     if (landed.counted()) {
                         counted.add(fish);
@@ -119,7 +130,9 @@ final class Landing {
             // With Crabber's Delight: the tackle box's lure and line wear, its bait is used.
             CrabbersDelight.landed(angler);
             // With Lili's Lucky Lures: a fish pool, books or debris where the fish was hooked give their own loot.
-            LilisLuckyLures.landed(tackle.onLine.hookedFrom, angler);
+            if (level == tackle.level()) {
+                LilisLuckyLures.landed(tackle.onLine.hookedFrom, angler);
+            }
         }
         int power = power(tackle);
         if (power > 0) {
@@ -143,7 +156,7 @@ final class Landing {
     }
 
     /**
-     * Into the inventory (at the feet when it is full), each with vanilla's experience and the fish-caught statistic (but for those
+     * Into the inventory (at the feet when it is full or the angler dead), each with vanilla's experience and the fish-caught statistic (but for those
      * in {@code counted}, which have it already).
      */
     private static void give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
@@ -153,7 +166,8 @@ final class Landing {
             if (item.is(ItemTags.FISHES) && counted.stream().noneMatch(done -> done == stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
-            if (!angler.getInventory().add(item)) {
+            // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.
+            if (angler.isDeadOrDying() || !angler.getInventory().add(item)) {
                 angler.drop(item, false);
             }
             level.addFreshEntity(new ExperienceOrb(level, angler.getX(), angler.getY() + 0.5D, angler.getZ() + 0.5D, random.nextInt(6) + 1));
