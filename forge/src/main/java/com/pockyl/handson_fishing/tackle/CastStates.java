@@ -153,6 +153,9 @@ final class CastStates {
                 tackle.to(tackle.floats() ? TackleState.SETTLE : tackle.spoon() ? TackleState.SPOON : TackleState.SINK);
                 return;
             }
+            if (tackle.crankedIn()) {
+                return;
+            }
             Vec3 motion = tackle.getDeltaMovement();
             if (!tackle.onGround()) {
                 motion = motion.add(0.0D, -0.03D, 0.0D);
@@ -171,6 +174,9 @@ final class CastStates {
     static final class Sink implements TackleState.Behaviour {
         @Override
         public void tick(TackleEntity tackle) {
+            if (tackle.crankedIn()) {
+                return;
+            }
             Vec3 motion = tackle.getDeltaMovement();
             tackle.setDeltaMovement(motion.x * DRIFT, Mth.lerp(SINK_EASE, motion.y, -SINK_SPEED), motion.z * DRIFT);
             tackle.move(MoverType.SELF, tackle.getDeltaMovement());
@@ -184,7 +190,7 @@ final class CastStates {
         if (!tackle.pole() || angler == null) {
             return;
         }
-        Vec3 tip = Cast.poleTip(angler);
+        Vec3 tip = tackle.poleTip(angler);
         Vec3 out = tackle.position().subtract(tip);
         double distance = out.length();
         if (distance <= Cast.POLE_LINE) {

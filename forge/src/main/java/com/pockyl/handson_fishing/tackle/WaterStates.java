@@ -169,13 +169,13 @@ final class WaterStates {
      * The reel's pull on an empty float this tick, blocks level; null when it has come in close enough to leave the water.
      */
     static Vec3 reelStep(TackleEntity tackle, Player angler) {
-        Vec3 anchor = tackle.pole() ? Cast.poleTip(angler) : angler.position();
+        Vec3 anchor = tackle.pole() ? tackle.poleTip(angler) : angler.position();
         Vec3 toward = new Vec3(anchor.x - tackle.getX(), 0.0D, anchor.z - tackle.getZ());
         double distance = toward.horizontalDistance();
         if (distance <= (tackle.pole() ? POLE_IN : REEL_IN)) {
             return null;
         }
-        double pull = tackle.pole() ? POLE_PULL : REEL_PULL * tackle.stats().retrieve();
+        double pull = (tackle.pole() ? POLE_PULL : REEL_PULL * tackle.stats().retrieve()) * tackle.reelShare();
         return toward.scale(Math.min(pull, distance) / distance);
     }
 
@@ -191,7 +191,7 @@ final class WaterStates {
         }
         boolean free = tackle.water.tick(tackle, pull, grip, 0.0D);
         Player angler = tackle.angler();
-        if (tackle.pole() && angler != null && !tackle.water.holdOnLine(tackle, Cast.poleTip(angler), Cast.POLE_LINE)) {
+        if (tackle.pole() && angler != null && !tackle.water.holdOnLine(tackle, tackle.poleTip(angler), Cast.POLE_LINE)) {
             // Walked away with the pole, or the tip too high: the line lifts the float out of the water.
             tackle.lineOut();
             return false;

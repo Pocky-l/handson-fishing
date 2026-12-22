@@ -140,6 +140,10 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     private final Map<TackleState, TackleState.Behaviour> behaviours = TackleState.behaviours();
     private TackleState state = TackleState.WIND_UP;
     int stateTicks;
+    /** The tick of the last use of the rod: one long after it is a fresh press of the button. */
+    private int lastUse = -REEL_HOLD;
+    /** What the angler's tracked hands do at the line. */
+    final HandLine hands = new HandLine();
     /** The tick the float leaves the rod; pushed on while use is held. */
     int windUp;
     final FloatPhysics water = new FloatPhysics();
@@ -327,7 +331,18 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
 
     /** Whether the angler is reeling in (on their own client at once). */
     public boolean reeling() {
-        return reelTicks > 0 || flag(REELING);
+        return level().isClientSide ? reelTicks > 0 || flag(REELING) : reelShare() > 0.0F;
+    }
+
+    /**
+     * How much of the reel's pull comes in this tick: all of it while use is held, the turning's share while the crank is turned by
+     * hand; both at once are worth the greater. The server's.
+     */
+    public float reelShare() {
+        if (reelTicks > 0) {
+            return 1.0F;
+        }
+        return state.empty() || state == TackleState.FIGHT ? hands.share() : 0.0F;
     }
 
     boolean flag(byte flag) {
@@ -463,6 +478,12 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
      */
     public boolean use(Player player) {
         TackleState now = state();
+        boolean fresh = tickCount - lastUse > REEL_HOLD;
+        lastUse = tickCount;
+        if (now == TackleState.LIFT && !level().isClientSide && fresh) {
+            // The catch hanging for a hand to take it is taken by a press as well, not by the button still held from reeling.
+            take(false);
+        }
         if (now == TackleState.HIT) {
             // A held button never hooks a spoon's fish: only a fresh click does, sent on its own ({@link #strikeSpoon}).
             return true;
@@ -483,6 +504,26 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         if (state == TackleState.HIT) {
             onLine.strike(player);
         }
+    }
+
+    /**
+     * The catch hanging out of the water is taken off the hook: {@code byHand} by the hand closed on it, which may then let it go,
+     * else by a use. False when none hangs for a hand to take. Server only.
+     */
+    boolean take(boolean byHand) {
+        return state == TackleState.LIFT && ((FightStates.Lift) behaviour(TackleState.LIFT)).take(this, byHand);
+    }
+
+    /**
+     * Whether the crank, turned by hand a while, brings in a line that nothing holds: a float on land, a bare hook. Then the cast is
+     * over.
+     */
+    boolean crankedIn() {
+        if (Math.min(hands.turned(), stateTicks) < HandRules.BRINGS_IN) {
+            return false;
+        }
+        lineOut();
+        return true;
     }
 
     /** The rod takes the tackle back: the line comes in at once. Server only. */
@@ -528,8 +569,9 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
             if (reelTicks > 0) {
                 reelTicks--;
             }
+            hands.tick();
             byte flags = entityData.get(DATA_FLAGS);
-            byte reeling = (byte) (reelTicks > 0 ? REELING : 0);
+            byte reeling = (byte) (reeling() ? REELING : 0);
             if ((flags & REELING) != reeling) {
                 setFlags((byte) (flags & ~REELING | reeling));
             }
@@ -559,7 +601,19 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     @Nullable
     Vec3 lineAnchor() {
         Player holder = angler();
-        return holder == null ? null : pole ? Cast.poleTip(holder) : holder.position();
+        return holder == null ? null : pole ? poleTip(holder) : holder.position();
+    }
+
+    /**
+     * Where a pole's tip is taken to be for {@code holder}: ahead of where they look. In a tracked hand the pole does not turn with
+     * the head: there it is held out toward the float, as an angler with a mouse looks at theirs.
+     */
+    Vec3 poleTip(Player holder) {
+        Vec3 out = position().subtract(holder.position());
+        if (!hands.worked() || out.horizontalDistanceSqr() < 1.0E-4D) {
+            return Cast.poleTip(holder);
+        }
+        return Cast.poleTip(holder, (float) (Mth.atan2(-out.x, out.z) * Mth.RAD_TO_DEG));
     }
 
     // ---- For the tests ----

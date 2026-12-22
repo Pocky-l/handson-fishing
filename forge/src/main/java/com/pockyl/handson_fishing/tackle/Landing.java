@@ -18,6 +18,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.LilisLuckyLures;
@@ -47,7 +48,8 @@ final class Landing {
     private Landing() {
     }
 
-    static void land(TackleEntity tackle, Player angler) {
+    /** {@code byHand}: taken off by a tracked hand, which holds it now and may let it go again ({@link Release#letGo}). */
+    static void land(TackleEntity tackle, Player angler, boolean byHand) {
         Level level = tackle.level();
         RandomSource random = tackle.randomSource();
         CastGuard.block(angler);
@@ -109,6 +111,9 @@ final class Landing {
                 for (int more = Starcatcher.effects(angler, rod).extraFish(perfect); more > 0; more--) {
                     caught.add(new ItemStack(first.getItem()));
                 }
+            }
+            if (byHand && angler instanceof ServerPlayer player && caught.contains(first)) {
+                Release.inHand(player, first);
             }
             give(angler, caught, counted, random);
             if (bucketed) {

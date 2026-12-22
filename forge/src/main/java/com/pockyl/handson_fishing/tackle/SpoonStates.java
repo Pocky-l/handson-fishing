@@ -70,7 +70,7 @@ final class SpoonStates {
             if (tackle.stateTicks % SOUND_EVERY == 0) {
                 FloatPhysics.measure(tackle);
             }
-            if (tackle.reeling() && tackle.randomSource().nextFloat() < biteChance(tackle)) {
+            if (tackle.reeling() && tackle.randomSource().nextFloat() < biteChance(tackle) * tackle.reelShare()) {
                 tackle.onLine.spoonBite();
             }
         }
@@ -213,7 +213,7 @@ final class SpoonStates {
                 tackle.lineOut();
                 return false;
             }
-            double pull = WaterStates.REEL_PULL * tackle.stats().retrieve();
+            double pull = WaterStates.REEL_PULL * tackle.stats().retrieve() * tackle.reelShare();
             double high = Math.max(low, surface - SWIM_AT);
             double vy = Mth.clamp(high - at.y, -FLUTTER, RISE);
             if (at.y < low) {

@@ -7,6 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.rod.RodItem;
@@ -35,17 +36,24 @@ public final class Cast {
      */
     public static final double REEL_LINE = 24.0D;
     public static final double ROD_REACH = 1.2D;
+    /** Blocks ahead of the eyes, level, vanilla's cast starts. */
+    private static final double START_AHEAD = 0.3D;
+
+    /**
+     * How a float is thrown: the way (degrees, as a look), how many times as fast as by a click, and where it leaves from (null:
+     * from the eyes, as vanilla's).
+     */
+    record Throw(float yaw, float pitch, float strength, @Nullable Vec3 start) {
+    }
 
     private Cast() {
     }
 
     /**
-     * Vanilla's cast from where {@code player} looks now, by {@code scale} (the rod's cast, a pole's or a reel's, the charge):
-     * blocks a tick.
+     * Vanilla's cast from a look along {@code yaw} and {@code pitch}, by {@code scale} (the rod's cast, a pole's or a reel's, the
+     * charge): blocks a tick.
      */
-    static Vec3 velocity(Player player, RandomSource random, double scale) {
-        float pitch = player.getXRot();
-        float yaw = player.getYRot();
+    static Vec3 velocity(float yaw, float pitch, RandomSource random, double scale) {
         float cosYaw = Mth.cos(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float sinYaw = Mth.sin(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float cosPitch = -Mth.cos(-pitch * Mth.DEG_TO_RAD);
@@ -57,17 +65,25 @@ public final class Cast {
         return velocity.scale(scale);
     }
 
-    /**
-     * The float leaves the rod: vanilla's cast from where the angler looks now, by the rod's cast and the charge; its curve is
-     * synced once, and both sides fly it.
-     */
+    /** The float leaves the rod the way the angler looks now, by how long the cast was held back. */
     static void launch(TackleEntity tackle, Player player) {
+        launch(tackle, player, new Throw(player.getYRot(), player.getXRot(), charged(tackle.charge()), null));
+    }
+
+    /** The float leaves the rod: vanilla's cast, by the rod's cast and the throw; its curve is synced once, and both sides fly it. */
+    static void launch(TackleEntity tackle, Player player, Throw thrown) {
         // With Starcatcher: a hat that throws the bobber far speeds our cast too.
         double worn = Starcatcher.effects(player, ItemStack.EMPTY).cast();
-        Vec3 velocity = velocity(player, tackle.randomSource(), tackle.castScale() * charged(tackle.charge()) * tackle.stats().cast() * worn);
-        Vec3 start = start(player);
+        Vec3 velocity = velocity(thrown.yaw(), thrown.pitch(), tackle.randomSource(),
+                tackle.castScale() * thrown.strength() * tackle.stats().cast() * worn);
         boolean pole = tackle.pole();
-        CastFlight.Launch launch = new CastFlight.Launch(start, velocity, pole ? poleTip(player) : null, pole ? POLE_LINE : REEL_LINE);
+        Vec3 tether = pole ? poleTip(player, thrown.yaw()) : null;
+        Vec3 start = thrown.start();
+        if (start == null || tether != null && start.distanceTo(tether) > POLE_LINE) {
+            // From the eyes, also for a pole held so far back that its line would jerk the float along.
+            start = start(player);
+        }
+        CastFlight.Launch launch = new CastFlight.Launch(start, velocity, tether, pole ? POLE_LINE : lineFrom(player, start));
         tackle.flight = new CastFlight(launch);
         tackle.setPos(start.x, start.y, start.z);
         tackle.getEntityData().set(TackleEntity.DATA_LAUNCH, launch.write());
@@ -95,9 +111,19 @@ public final class Cast {
         return back.lengthSqr() < 1.0E-6D ? hit.at() : hit.at().subtract(back.normalize().scale(0.13D));
     }
 
+    /** The line a reel lets out from {@code start}: a tip held far out takes the float no further from the angler than the eyes do. */
+    private static double lineFrom(Player player, Vec3 start) {
+        return REEL_LINE - Math.max(0.0D, start.subtract(player.position()).horizontalDistance() - START_AHEAD);
+    }
+
     /** Where a pole's tip is taken to be: ahead of the eyes, at their height. */
     public static Vec3 poleTip(Player player) {
-        float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+        return poleTip(player, player.getYRot());
+    }
+
+    /** The same with the pole held out along {@code heading}, degrees. */
+    static Vec3 poleTip(Player player, float heading) {
+        float yaw = heading * Mth.DEG_TO_RAD;
         return new Vec3(player.getX() - Mth.sin(yaw) * ROD_REACH, player.getEyeY(), player.getZ() + Mth.cos(yaw) * ROD_REACH);
     }
 
@@ -106,7 +132,7 @@ public final class Cast {
         float yaw = player.getYRot();
         float cosYaw = Mth.cos(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float sinYaw = Mth.sin(-yaw * Mth.DEG_TO_RAD - Mth.PI);
-        return new Vec3(player.getX() - sinYaw * 0.3D, player.getEyeY(), player.getZ() - cosYaw * 0.3D);
+        return new Vec3(player.getX() - sinYaw * START_AHEAD, player.getEyeY(), player.getZ() - cosYaw * START_AHEAD);
     }
 
     /** Whether {@code player} still holds use from the cast: the rod stays drawn back. */
