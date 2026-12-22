@@ -14,10 +14,13 @@ import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
+import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.client.WorldHand;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.client.rod.CastMotion;
+import com.pockyl.handson_fishing.client.rod.HandRig;
 import com.pockyl.handson_fishing.client.rod.RodBend;
 import com.pockyl.handson_fishing.client.rod.RodExtras;
 import com.pockyl.handson_fishing.hands.RodGrip;
@@ -33,7 +36,7 @@ import com.pockyl.handson_fishing.tackle.TackleState;
  * the fish on it are at one place for them. The hand is the rod's whole pose; what moves by itself is the bend: toward the fish by
  * the line's load ({@link CastMotion#bend}), and a little against the hand's own swing, as a springy rod lags behind it.
  */
-public final class HeldRod {
+public final class HeldRod implements HandRig.Rod {
     private static final HeldRod[] RODS = new HeldRod[InteractionHand.values().length];
     /** A frame older than this says nothing of now: the rod was not drawn lately. */
     private static final long FRESH_NANOS = 150_000_000L;
@@ -91,6 +94,9 @@ public final class HeldRod {
     private Vec3 lagging = Vec3.ZERO;
     private Vec3 speed = Vec3.ZERO;
     private boolean started;
+    /** What hangs from its line, and whether the rod is being built in the hand: then that hangs near the reel. */
+    private final HandRig rig = new HandRig();
+    private boolean building;
 
     private HeldRod(InteractionHand hand) {
         this.hand = hand;
@@ -98,7 +104,7 @@ public final class HeldRod {
 
     /** The rod in {@code hand} as last worked out, or null when it holds none that the mod draws there. */
     @Nullable
-    static HeldRod in(InteractionHand hand) {
+    public static HeldRod in(InteractionHand hand) {
         return WorldHands.isTracking() && System.nanoTime() - frameNanos < FRESH_NANOS ? RODS[hand.ordinal()] : null;
     }
 
@@ -121,7 +127,8 @@ public final class HeldRod {
         }
     }
 
-    static void drawn() {
+    /** The rod was drawn as this frame has it. */
+    public static void drawn() {
         drawn = true;
     }
 
@@ -213,6 +220,11 @@ public final class HeldRod {
             Vec3 eased = facing.lerp(back.normalize(), 1.0D - Math.exp(-dt / FACING_EVEN));
             facing = eased.lengthSqr() < 1.0E-4D ? back.normalize() : eased.normalize();
         }
+        building = DiegesisClient.heldStation(stack).map(StationView::isOnHand).orElse(false);
+        RodParts parts = RodParts.of(stack);
+        if (parts != null) {
+            rig.frame(this, parts, player, hand, tip, building, dt);
+        }
         started = true;
     }
 
@@ -275,8 +287,20 @@ public final class HeldRod {
     }
 
     /** A point of the rod (its pixels, the bend not in it) in the world. */
-    Vec3 world(Vector3f pixels) {
+    @Override
+    public Vec3 world(Vector3f pixels) {
         return palm.add(new Vec3(toWorld.transformPosition(new Vector3f(pixels))));
+    }
+
+    /** A point of the world in the rod's pixels. */
+    @Override
+    public Vector3f pixels(Vec3 world) {
+        return toModel.transformPosition(world.subtract(palm).toVector3f());
+    }
+
+    /** How many of the rod's pixels a metre of the player is. */
+    public float metre() {
+        return 16.0F / size;
     }
 
     /** A point of the world from the crank's axle in the rod's own frame, in metres of the player, the axle along X. */
@@ -304,7 +328,24 @@ public final class HeldRod {
         return at.add(facing.scale(2.0D));
     }
 
+    /** The same for the rig of this rod wherever it hangs now, in the rod's pixels: what is at the hand turns to the head. */
+    public Vector3f viewer() {
+        Vector3f back = pixels(viewer(tip));
+        return WorldHands.head().map(head -> back.lerp(pixels(head.position()), rig.share())).orElse(back);
+    }
+
+    /** What hangs from its line. */
+    public HandRig rig() {
+        return rig;
+    }
+
+    /** Whether it is being built in the hand it is in. */
+    public boolean building() {
+        return building;
+    }
+
     /** A pixel of the held rod in pixels of the world. */
+    @Override
     public float pixel() {
         return size * scale;
     }
@@ -320,16 +361,18 @@ public final class HeldRod {
         return hand;
     }
 
-    Vec3 palm() {
+    public Vec3 palm() {
         return palm;
     }
 
-    boolean left() {
+    /** Whether that hand is the left one: the rod in it is mirrored. */
+    public boolean left() {
         return left;
     }
 
+    @Override
     @Nullable
-    RodBend bend() {
+    public RodBend bend() {
         return bend;
     }
 
@@ -337,7 +380,8 @@ public final class HeldRod {
         return new Matrix4f(toWorld);
     }
 
-    Matrix4f toModel() {
+    /** From the world's axes, measured from the palm, to the rod's pixels. */
+    public Matrix4f toModel() {
         return new Matrix4f(toModel);
     }
 

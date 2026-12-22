@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The line that hangs from a rod's tip as a short rope in the world: a few points with inertia and gravity (Verlet), the first
@@ -156,7 +157,26 @@ final class LineRope {
         lastNanos = nanos;
     }
 
-    /** Straight down from the tip, still. */
+    /**
+     * Lays the line straight from the tip to {@code end}, still, at the length it hangs at: a rig that hung elsewhere is this one's
+     * from here on.
+     *
+     * @param hook where the hook under a float is; null straight under it
+     */
+    void layOut(Vec3 tip, Vec3 end, @Nullable Vec3 hook, long nanos) {
+        rest(tip);
+        for (int i = 0; i <= segments; i++) {
+            double t = (double) i / segments;
+            place(i, tip.x + (end.x - tip.x) * t, tip.y + (end.y - tip.y) * t, tip.z + (end.z - tip.z) * t);
+        }
+        if (hook != null) {
+            hookAt(hook.x, hook.y, hook.z);
+        } else {
+            hookAt(end.x, end.y - floatBottom - hookLine, end.z);
+        }
+        lastNanos = nanos;
+    }
+
     /** Pushes the rope's end (and the hook under a float) by {@code vx, vy, vz} blocks a second, as if flicked; it swings and settles. */
     void nudge(double vx, double vy, double vz) {
         if (!started) {
@@ -172,6 +192,7 @@ final class LineRope {
         }
     }
 
+    /** Straight down from the tip, still. */
     private void rest(Vec3 tip) {
         started = true;
         pending = 0.0D;

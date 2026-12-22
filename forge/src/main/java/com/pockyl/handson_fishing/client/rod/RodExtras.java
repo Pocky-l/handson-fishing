@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -71,9 +72,10 @@ public final class RodExtras {
      * @param pose   in the rod's model pixels
      * @param mirror whether that pose mirrors the rod (the left hand's)
      * @param viewer what hangs from the tip turns its face to this point (the rod's pixels), the same one for both eyes
+     * @param rig    what hangs from the line, while the rod is built and it hangs at the hand
      */
     public static void inHand(ItemStack stack, Player angler, InteractionHand hand, PoseStack pose, boolean mirror, MultiBufferSource buffers,
-            int light, @Nullable RodBend bend, Vector3f viewer) {
+            int light, @Nullable RodBend bend, Vector3f viewer, HandRig rig) {
         ComposedRod rod = composed(stack, angler);
         RodParts parts = RodParts.of(stack);
         if (rod == null || parts == null) {
@@ -81,14 +83,14 @@ public final class RodExtras {
         }
         holder = angler;
         try {
-            inHand(rod, parts, stack, angler, hand, pose, mirror, buffers, light, bend, viewer);
+            inHand(rod, parts, stack, angler, hand, pose, mirror, buffers, light, bend, viewer, rig);
         } finally {
             holder = null;
         }
     }
 
     private static void inHand(ComposedRod rod, RodParts parts, ItemStack stack, Player angler, InteractionHand hand, PoseStack pose,
-            boolean mirror, MultiBufferSource buffers, int light, @Nullable RodBend bend, Vector3f viewer) {
+            boolean mirror, MultiBufferSource buffers, int light, @Nullable RodBend bend, Vector3f viewer, HandRig rig) {
         int overlay = OverlayTexture.NO_OVERLAY;
         MultiBufferSource faces = mirror ? type -> new MirroredQuads(buffers.getBuffer(type)) : buffers;
         VertexConsumer body = ItemRenderer.getFoilBufferDirect(buffers, Sheets.translucentCullBlockSheet(), true, stack.hasFoil());
@@ -114,15 +116,35 @@ public final class RodExtras {
             if (parts.reel() != null) {
                 line.path(along(parts.reel(), bend));
             }
-            if (!rod.cast || CastMotion.holding(angler)) {
-                ItemDisplayContext context = hand == InteractionHand.MAIN_HAND ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
-                        : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-                Hanging.dangle(pose, faces, line, parts, angler, context, stack, toView, toModel, tip, viewer, light, overlay);
+            if (!rig.away()) {
+                Hanging.rigged(pose, faces, line, parts, rig, tip, viewer, light, overlay);
+            } else if (!rod.cast || CastMotion.holding(angler)) {
+                Hanging.dangle(pose, faces, line, parts, angler, Hanging.context(hand), stack, toView, toModel, tip, viewer, light, overlay);
             }
         }
         if (rod.crankApart()) {
             Hanging.crank(pose, faces.getBuffer(Sheets.cutoutBlockSheet()), rod.crank, CastMotion.crank(angler, partialTick), light, overlay);
         }
+    }
+
+    /**
+     * The buffers of a scene for a rod drawn in it by {@link #inHand}: solid, in a sheet that writes its depth. A scene keeps the
+     * item sheet for what is see-through and draws that last, tested but not written, where an enchantment's glint finds no depth.
+     */
+    public static MultiBufferSource solid(MultiBufferSource scene) {
+        return type -> scene.getBuffer(type == Sheets.translucentCullBlockSheet() ? Sheets.cutoutBlockSheet() : type);
+    }
+
+    /**
+     * A part's model see-through where it would go on a rod in a tracked hand, in the rod's model pixels.
+     *
+     * @param at where it hangs from and {@code up} the way it hangs; null for a part of the rod itself
+     * @param alpha 0 to 255
+     */
+    public static void ghost(PoseStack pose, boolean mirror, MultiBufferSource buffers, ResourceLocation model, @Nullable Vector3f at,
+            @Nullable Vector3f up, Vector3f viewer, int alpha) {
+        VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+        Hanging.ghost(pose, mirror ? new MirroredQuads(out) : out, model, at, up, viewer, alpha);
     }
 
     /** The rod's own quads as they are, with the item's colours; the pose in model pixels. */

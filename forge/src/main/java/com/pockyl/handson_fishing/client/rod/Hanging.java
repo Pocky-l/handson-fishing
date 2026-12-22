@@ -4,11 +4,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -22,6 +26,7 @@ import org.joml.Vector3f;
 
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
+import com.pockyl.handson_fishing.hands.RodBench.Hung;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodLayout;
@@ -57,6 +62,14 @@ final class Hanging {
     private static final Map<BakedModel, List<BakedQuad>> QUADS = new WeakHashMap<>();
     private static final Map<BakedModel, List<BakedQuad>> PLAIN_QUADS = new WeakHashMap<>();
     private static long lastSweep;
+    /** Where the rig of a rod built in a tracked hand came back to the tip, for the rope that hangs there from now on. */
+    private static final Map<Long, Vec3[]> SEEDS = new HashMap<>();
+    /** A rope not drawn for longer says nothing of where the rig is. */
+    private static final long SEEN_NANOS = 500_000_000L;
+    /** Pixels under its tie a bait's model begins. */
+    private static final float BAIT_UNDER_TIE = 1.6F;
+    private static final float[] FULL = {1.0F, 1.0F, 1.0F, 1.0F};
+    private static final int[] GHOST_LIGHT = {LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT};
 
     private Hanging() {
     }
@@ -101,11 +114,8 @@ final class Hanging {
         boolean spoon = parts.spoon();
         BakedModel hook = spoon ? null : library.hook(parts.hook());
         boolean floats = !spoon && parts.bobber();
-        float drop = holder != null && parts.reel() == null ? POLE_DROP : RodLayout.FLOAT_DROP;
-        if (!floats && hook != null) {
-            drop += RodLayout.HOOK_DROP;
-        }
-        float floatBottom = RodLayout.ATTACH - library.floatBottom(parts.floatKind());
+        float drop = drop(parts, holder != null);
+        float floatBottom = floatBottom(parts);
 
         Vector3f[] path;
         Vector3f attach;
@@ -140,8 +150,11 @@ final class Hanging {
             // The shadow pass's tip is seen from the sun: the rope keeps what the camera's pass made of it. In VR the second eye sees
             // what the first one did.
             boolean shadow = ShadowPass.active() || !WorldHands.isFirstEye();
+            Vec3[] seed = shadow || holder == null ? null : SEEDS.remove(key(holder, context));
             if (shadow) {
                 // Drawn as it is.
+            } else if (seed != null) {
+                rope.layOut(tipWorld, seed[0], seed[1], now);
             } else if (reelIn != null && held.reelIn != reelIn.tick()) {
                 held.reelIn = reelIn.tick();
                 // A tip in a real hand is before the face: the float comes in softly there, not thrown over the rod.
@@ -206,6 +219,94 @@ final class Hanging {
         if (spoon) {
             draw(pose, out, library.spoon(parts.lure()), attach, up, eye, DyeRamps.of(parts.lureColor()), plain, light, overlay);
         }
+    }
+
+    /** How far under the tip the line's end hangs, in the rod's pixels; {@code held}: in someone's hands. */
+    static float drop(RodParts parts, boolean held) {
+        float drop = held && parts.reel() == null ? POLE_DROP : RodLayout.FLOAT_DROP;
+        boolean hookOnly = !parts.spoon() && !parts.bobber() && RodLibrary.current().hook(parts.hook()) != null;
+        return hookOnly ? drop + RodLayout.HOOK_DROP : drop;
+    }
+
+    /** How far under its tie the line leaves the float for the hook, in the rod's pixels. */
+    static float floatBottom(RodParts parts) {
+        return RodLayout.ATTACH - RodLibrary.current().floatBottom(parts.floatKind());
+    }
+
+    /** The view a rod in a tracked hand counts as: each hand's line hangs by itself. */
+    static ItemDisplayContext context(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+    }
+
+    /** Where the line's end and the hook of the rod in that tracked hand hang now, in the world; null when they were not drawn lately. */
+    @Nullable
+    static Vec3[] ends(Player angler, InteractionHand hand) {
+        Held held = HELD.get(key(angler, context(hand)));
+        if (held == null || System.nanoTime() - held.used > SEEN_NANOS) {
+            return null;
+        }
+        Vec3 end = held.rope.end();
+        return new Vec3[] {end, (held.config & 3) == 3 ? held.rope.hook() : end};
+    }
+
+    /** The line of the rod in that tracked hand hangs on from here when it is next drawn. */
+    static void seed(Player angler, InteractionHand hand, Vec3 end, @Nullable Vec3 hook) {
+        SEEDS.put(key(angler, context(hand)), new Vec3[] {end, hook});
+    }
+
+    /**
+     * What hangs from the line of a rod being built in a tracked hand (VR), each part on its own thread at the blank ({@link HandRig}).
+     *
+     * @param tip the bent tip
+     */
+    static void rigged(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, HandRig rig, Vector3f tip, Vector3f eye,
+            int light, int overlay) {
+        RodLibrary library = RodLibrary.current();
+        boolean spoon = parts.spoon();
+        BakedModel hook = spoon ? null : library.hook(parts.hook());
+        BakedModel bait = hook == null ? null : library.bait(parts.bait());
+        rig.lines(line, parts, tip);
+        Vector3f baitUp = rig.up(Hung.BAIT);
+        if (bait != null) {
+            // A bait's model sits where the hook's bend is, under its tie: the thread goes on down to it.
+            line.segment(rig.end(Hung.BAIT), new Vector3f(baitUp).mul(-BAIT_UNDER_TIE * rig.share()).add(rig.end(Hung.BAIT)));
+        }
+        VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        Ramp plain = DyeRamps.of(0xFFFFFF);
+        if (spoon) {
+            draw(pose, out, library.spoon(parts.lure()), rig.end(Hung.SPOON), rig.up(Hung.SPOON), eye, DyeRamps.of(parts.lureColor()), plain, light,
+                    overlay);
+            return;
+        }
+        if (parts.bobber()) {
+            draw(pose, out, library.floatModel(parts.floatKind()), rig.end(Hung.FLOAT), rig.up(Hung.FLOAT), eye, DyeRamps.of(parts.bobberColor()),
+                    DyeRamps.of(parts.floatBody()), light, overlay);
+        }
+        if (hook != null) {
+            draw(pose, out, hook, rig.end(Hung.HOOK), rig.up(Hung.HOOK), eye, plain, plain, light, overlay);
+            draw(pose, out, bait, rig.end(Hung.BAIT), baitUp, eye, plain, plain, light, overlay);
+        }
+    }
+
+    /**
+     * A part not on the rod yet, see-through at the place it goes to, in the rod's pixels.
+     *
+     * @param up the way it hangs from {@code at}; null for a part of the rod itself, drawn where its model has it
+     */
+    static void ghost(PoseStack pose, VertexConsumer out, ResourceLocation id, @Nullable Vector3f at, @Nullable Vector3f up, Vector3f eye, int alpha) {
+        BakedModel model = RodLibrary.current().part(id);
+        if (model == null) {
+            return;
+        }
+        pose.pushPose();
+        if (at != null && up != null) {
+            stand(pose, at, up, eye, 0.0F);
+        }
+        pose.scale(16.0F, 16.0F, 16.0F);
+        for (BakedQuad quad : PLAIN_QUADS.computeIfAbsent(model, key -> new QuadSet().add(key, QuadSet::plain).all())) {
+            out.putBulkData(pose.last(), quad, FULL, 1.0F, 1.0F, 1.0F, alpha / 255.0F, GHOST_LIGHT, OverlayTexture.NO_OVERLAY, false);
+        }
+        pose.popPose();
     }
 
     private interface ToPose {
@@ -284,23 +385,8 @@ final class Hanging {
         if (model == null) {
             return;
         }
-        Vector3f upward = new Vector3f(up).normalize();
-        Vector3f front = new Vector3f(eye).sub(at);
-        front.sub(new Vector3f(upward).mul(front.dot(upward)));
-        if (front.lengthSquared() < 1.0e-6F) {
-            front.set(Math.abs(upward.z) < 0.9F ? 0.0F : 1.0F, 0.0F, Math.abs(upward.z) < 0.9F ? 1.0F : 0.0F);
-            front.sub(new Vector3f(upward).mul(front.dot(upward)));
-        }
-        front.normalize();
-        Vector3f right = upward.cross(front, new Vector3f());
-        Matrix3f basis = new Matrix3f(right.x, right.y, right.z, upward.x, upward.y, upward.z, front.x, front.y, front.z);
         pose.pushPose();
-        pose.translate(at.x, at.y, at.z);
-        pose.mulPose(new Quaternionf().setFromNormalized(basis));
-        if (roll != 0.0F) {
-            pose.mulPose(new Quaternionf().rotationY(roll * Mth.DEG_TO_RAD));
-        }
-        pose.translate(-RodLayout.ATTACH, -RodLayout.ATTACH, -RodLayout.ATTACH);
+        stand(pose, at, up, eye, roll);
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : QUADS.computeIfAbsent(model, key -> new QuadSet().add(key, index -> index).all())) {
             int rgb = 0xFFFFFF;
@@ -314,6 +400,26 @@ final class Hanging {
             out.putBulkData(pose.last(), quad, red, green, blue, light, overlay);
         }
         pose.popPose();
+    }
+
+    /** Puts a hung model's frame at {@code at}, its up along {@code up}, its front turned to {@code eye} about that and rolled. */
+    private static void stand(PoseStack pose, Vector3f at, Vector3f up, Vector3f eye, float roll) {
+        Vector3f upward = new Vector3f(up).normalize();
+        Vector3f front = new Vector3f(eye).sub(at);
+        front.sub(new Vector3f(upward).mul(front.dot(upward)));
+        if (front.lengthSquared() < 1.0e-6F) {
+            front.set(Math.abs(upward.z) < 0.9F ? 0.0F : 1.0F, 0.0F, Math.abs(upward.z) < 0.9F ? 1.0F : 0.0F);
+            front.sub(new Vector3f(upward).mul(front.dot(upward)));
+        }
+        front.normalize();
+        Vector3f right = upward.cross(front, new Vector3f());
+        Matrix3f basis = new Matrix3f(right.x, right.y, right.z, upward.x, upward.y, upward.z, front.x, front.y, front.z);
+        pose.translate(at.x, at.y, at.z);
+        pose.mulPose(new Quaternionf().setFromNormalized(basis));
+        if (roll != 0.0F) {
+            pose.mulPose(new Quaternionf().rotationY(roll * Mth.DEG_TO_RAD));
+        }
+        pose.translate(-RodLayout.ATTACH, -RodLayout.ATTACH, -RodLayout.ATTACH);
     }
 
     /** Where the crank turns, in the rod's pixels: its axle runs along x at this height and depth. */

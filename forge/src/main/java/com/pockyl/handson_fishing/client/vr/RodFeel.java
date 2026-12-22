@@ -32,7 +32,8 @@ public final class RodFeel {
     private RodFeel() {
     }
 
-    static void feel(InteractionHand hand, HandFeel feel, float share) {
+    /** One touch in that hand, as strong as the config has it. */
+    public static void feel(InteractionHand hand, HandFeel feel, float share) {
         float strength = share * Config.vrHaptics();
         if (strength > 0.0F) {
             WorldHands.feel(hand, feel, Math.min(1.0F, strength));

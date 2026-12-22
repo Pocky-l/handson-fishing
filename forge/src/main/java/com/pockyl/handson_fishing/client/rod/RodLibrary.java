@@ -100,6 +100,12 @@ final class RodLibrary {
         return current;
     }
 
+    /** A part model by its own id, null for one no resource pack has. */
+    @Nullable
+    BakedModel part(ResourceLocation id) {
+        return models.apply(id);
+    }
+
     /** The float model of {@code kind}; the classic (Aquaculture's bobber's) for a kind no resource pack has drawn. */
     @Nullable
     BakedModel floatModel(String kind) {

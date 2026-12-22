@@ -42,8 +42,7 @@ public final class RodLook implements HandLook {
                 .mul(rod.toWorld());
         Matrix3f normal = new Matrix3f(place);
         pose.last().normal().set(normal.scale(1.0F / normal.getColumn(1, new Vector3f()).length()));
-        Vector3f viewer = rod.toModel().transformPosition(rod.viewer(rod.tip()).subtract(rod.palm()).toVector3f());
-        RodExtras.inHand(stack, player, hand.hand(), pose, rod.left(), buffers, light, rod.bend(), viewer);
+        RodExtras.inHand(stack, player, hand.hand(), pose, rod.left(), buffers, light, rod.bend(), rod.viewer(), rod.rig());
         HeldRod.drawn();
     }
 }

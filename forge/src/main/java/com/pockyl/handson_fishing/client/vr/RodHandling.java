@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.HandUse;
 import com.pockyl.diegesis.api.client.WorldHand;
@@ -18,6 +19,7 @@ import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.hands.HandsNetwork;
 import com.pockyl.handson_fishing.hands.LiftStrike;
+import com.pockyl.handson_fishing.hands.RodBench;
 import com.pockyl.handson_fishing.hands.RodGrip;
 import com.pockyl.handson_fishing.hands.RodSweep;
 import com.pockyl.handson_fishing.hands.SwingCast;
@@ -75,7 +77,17 @@ public final class RodHandling implements HandUse {
     public boolean wants(WorldHand hand) {
         LocalPlayer player = Minecraft.getInstance().player;
         InteractionHand rodHand = player == null ? null : AnglerLink.rodHand(player);
-        if (rodHand == null || !HandsLink.available()) {
+        if (rodHand == null) {
+            return false;
+        }
+        if (building(player, rodHand)) {
+            // The free hand is the scene's; the rod's is not to hit with the rod by closing on it.
+            return hand.hand() == rodHand;
+        }
+        if (hand.hand() != rodHand && opens(player, rodHand, hand)) {
+            return true;
+        }
+        if (!HandsLink.available()) {
             return false;
         }
         if (hand.hand() == rodHand) {
@@ -102,7 +114,15 @@ public final class RodHandling implements HandUse {
     public void press(WorldHand hand) {
         LocalPlayer player = Minecraft.getInstance().player;
         InteractionHand rodHand = player == null ? null : AnglerLink.rodHand(player);
-        if (rodHand == null) {
+        if (rodHand == null || building(player, rodHand)) {
+            return;
+        }
+        if (hand.hand() != rodHand && opens(player, rodHand, hand)) {
+            if (DiegesisClient.openHeldByGesture(rodHand)) {
+                rest();
+                RodFeel.feel(hand.hand(), HandFeel.POP, 1.0F);
+                RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
+            }
             return;
         }
         if (hand.hand() == rodHand) {
@@ -126,6 +146,22 @@ public final class RodHandling implements HandUse {
         } else {
             finger = false;
         }
+    }
+
+    /** Whether the rod in that hand is being built there: then no line leaves it and the crank wants nothing. */
+    private static boolean building(Player player, InteractionHand rodHand) {
+        return DiegesisClient.heldStation(player.getItemInHand(rodHand)).isPresent();
+    }
+
+    /**
+     * Whether the free hand shut here takes the rod up to build it: at the handle, the reel or the blank near them, the line in, and
+     * no cast under way, for which the other hand may help to hold it.
+     */
+    private boolean opens(Player player, InteractionHand rodHand, WorldHand hand) {
+        HeldRod rod = HeldRod.in(rodHand);
+        return rod != null && !finger && !player.isUsingItem() && !AnglerLink.fishing(player)
+                && player.getItemInHand(rodHand).getItem() instanceof RodItem
+                && RodBench.atRod(rod.pixels(hand.position()), rod.reel() != null, rod.metre());
     }
 
     /** Whether the crank has work now: a line out on a reel, until the catch is out of the water. */
@@ -168,6 +204,10 @@ public final class RodHandling implements HandUse {
         Vec3 rod = RodGrip.way(hand.rotation(), Config.vrRodAngle());
         boolean link = HandsLink.available();
         TackleEntity tackle = AnglerLink.of(player);
+        if (tackle == null && building(player, rodHand)) {
+            rest();
+            return;
+        }
         if (tackle == null || tackle.winding()) {
             lift.reset();
             sweep.reset();
