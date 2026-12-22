@@ -21,12 +21,13 @@ import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
 /**
- * Camera mods, optional: Camera Unbound and Immersive Fishing follow vanilla's hook on the local player, and our cast has none. They
- * alone ({@code FishingMixins}, in their own classes) are shown a stand-in at our float, never added to the world and never in the player's
+ * Camera mods, optional: Camera Unbound and Immersive Fishing follow vanilla's hook on the local player, True Adaptive Music plays its
+ * fishing music while there is one, and our cast has none. They alone ({@code FishingMixins}, in their own classes) are shown a stand-in at our float, never added to the world and never in the player's
  * {@code fishing}, so every other mod still sees no hook on our rod. Client only.
  */
 public final class CameraHook {
     public static final String CAMERA_UNBOUND = "lumevale_camera";
+    public static final String ADAPTIVE_MUSIC = "trueadaptivemusic";
 
     /** Immersive Fishing takes a hook gone this soon after a bite (12 ticks) for a catch: one gone without a catch stays a little longer. */
     private static final int CATCH_MEMORY = 14;
@@ -41,7 +42,7 @@ public final class CameraHook {
 
     /** Whether a mod that asks for the hook is installed. */
     public static boolean wanted() {
-        return ImmersiveFishing.loaded() || ModList.get().isLoaded(CAMERA_UNBOUND);
+        return ImmersiveFishing.loaded() || ModList.get().isLoaded(CAMERA_UNBOUND) || ModList.get().isLoaded(ADAPTIVE_MUSIC);
     }
 
     /** The hook a camera mod sees for {@code player}: their own one, else the stand-in at our float, else null. */

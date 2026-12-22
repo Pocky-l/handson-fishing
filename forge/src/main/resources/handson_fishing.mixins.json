@@ -13,6 +13,7 @@
     "RetiredRodsLootMixin"
   ],
   "client": [
+    "client.AdaptiveMusicHookMixin",
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",

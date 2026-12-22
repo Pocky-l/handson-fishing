@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A catch already lifted out of the water is no longer lost when you die, leave the world or are teleported at that moment.
+- The fishing music of [True Adaptive Music](https://modrinth.com/mod/true-adaptive-music) plays while you fish with the mod's rod.
 
 ## [1.1.6] - 2026-12-18
 ### Added
