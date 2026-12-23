@@ -15,7 +15,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.pockyl.handson_fishing.compat.Vivecraft;
+import com.pockyl.diegesis.api.client.WorldHands;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,6 +29,8 @@ import java.util.Map;
  * rod in first person is always kept on the screen, whether the game's hand draws it or a mod's (first-person animations
  * that draw the arms and the item themselves, in another display context, or the whole body in the world). A mod that draws
  * the angler from outside (a camera, a mirror, a preview) must not replace that tip.
+ *
+ * <p>A rod in a tracked hand (VR) needs none of this: where it lies is known before anything is drawn ({@link HeldRod}).
  */
 public final class RodTips {
     /** Older than this, a tip is not trusted: its rod was not drawn lately (out of view, another mod's renderer). */
@@ -68,7 +71,7 @@ public final class RodTips {
         }
         // In VR (Vivecraft) the hands are in the world, drawn by each eye from its own place: a point on one eye's screen is
         // beside the rod in the other's and the line was seen twice. The own rod's tip is kept in the world there, like any other.
-        if ((context.firstPerson() || ownFirstPerson) && !Vivecraft.vrActive()) {
+        if ((context.firstPerson() || ownFirstPerson) && !WorldHands.isVr()) {
             // The hands' pass has a projection of its own; a body drawn in the world (a first-person model) has the world's.
             Matrix4f projection = context.firstPerson() ? FrameMatrices.hand() : FrameMatrices.level();
             Vector4f clip = projection.transform(new Vector4f(view, 1.0F));
@@ -88,13 +91,17 @@ public final class RodTips {
      * Whether the world is being drawn for the player's own camera: a mod's camera, mirror or monitor draws it again from another
      * one, and points kept from that pass are not where the player sees them.
      */
-    static boolean cameraPass() {
+    public static boolean cameraPass() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.getEntityRenderDispatcher().camera == minecraft.gameRenderer.mainCamera();
     }
 
     /** Where the line of the rod {@code angler} fishes with leaves its tip, in the world. */
     public static Vec3 tip(Player angler, float partialTick) {
+        HeldRod held = HeldRod.of(angler);
+        if (held != null) {
+            return held.tip();
+        }
         if (Hanging.shadowPass()) {
             // The shadow pass's projection is the sun's: its line leaves where the camera's pass last found the tip.
             Vec3 seen = SEEN.get(angler.getId());
@@ -111,7 +118,7 @@ public final class RodTips {
         Minecraft minecraft = Minecraft.getInstance();
         Camera camera = minecraft.gameRenderer.mainCamera();
         boolean firstPerson = angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
-        if (firstPerson && !Vivecraft.vrActive()) {
+        if (firstPerson && !WorldHands.isVr()) {
             Tip tip = SCREEN_TIPS.get(angler.getId());
             Vector3f view = tip != null && tip.fresh() ? sightLine(tip.screenX, tip.screenY, tip.distance, FrameMatrices.level()) : null;
             if (view != null) {

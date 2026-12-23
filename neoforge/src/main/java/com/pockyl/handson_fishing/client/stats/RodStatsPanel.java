@@ -57,6 +57,8 @@ public final class RodStatsPanel {
     private static final int GOOD = 0xFF7FD36A;
     private static final int BAD = 0xFFE0645A;
     private static final int PART = 0xFFFFE08A;
+    /** A pixel of light along the top of a filled segment. */
+    static final int GLINT = 0x40FFFFFF;
 
     private static ItemStack hovered = ItemStack.EMPTY;
     private static long hoveredAt;
@@ -128,7 +130,7 @@ public final class RodStatsPanel {
         return System.currentTimeMillis() - hoveredAt < 100L ? hovered : ItemStack.EMPTY;
     }
 
-    private record Row(Stat stat, int now, int then, int max) {
+    record Row(Stat stat, int now, int then, int max) {
     }
 
     private static void draw(GuiGraphicsExtractor graphics, ItemStack rod, ItemStack part, TackleStats stats, TackleStats then, int mouseX, int mouseY,
@@ -252,7 +254,7 @@ public final class RodStatsPanel {
     }
 
     /** The stats shown: drag and retrieve only with a reel (now or with the part), luck and trophy only when there are any. */
-    private static List<Row> rows(TackleStats now, TackleStats then) {
+    static List<Row> rows(TackleStats now, TackleStats then) {
         List<Row> rows = new ArrayList<>();
         for (Stat stat : Stat.values()) {
             if (stat.reelOnly() && !now.hasReel() && !then.hasReel()) {
@@ -270,27 +272,35 @@ public final class RodStatsPanel {
 
     /** One stat's bar: plain segments, gold over plain, dark red where it falls short of plain; the part's change pulsing. */
     private static void segments(GuiGraphicsExtractor graphics, Row row, int x, int y, float pulse) {
-        int plain = row.stat().bonus() ? 0 : Stat.NEUTRAL;
         for (int i = 0; i < row.max(); i++) {
-            boolean had = i < row.now();
-            boolean will = i < row.then();
-            int color;
-            if (had && will) {
-                color = i < plain ? PLAIN : OVER;
-            } else if (will) {
-                color = alpha(GOOD, Math.round(255 * pulse));
-            } else if (had) {
-                color = alpha(BAD, Math.round(255 * pulse));
-            } else {
-                color = i < plain ? UNDER : EMPTY;
-            }
             int segmentX = x + i * (SEGMENT + GAP);
-            graphics.fill(segmentX, y, segmentX + SEGMENT, y + SEGMENT_H, color);
-            if (had || will) {
-                // A pixel of light along the top of a filled segment.
-                graphics.fill(segmentX, y, segmentX + SEGMENT, y + 1, 0x40FFFFFF);
+            graphics.fill(segmentX, y, segmentX + SEGMENT, y + SEGMENT_H, segment(row, i, pulse));
+            if (i < row.now() || i < row.then()) {
+                graphics.fill(segmentX, y, segmentX + SEGMENT, y + 1, GLINT);
             }
         }
+    }
+
+    /** The colour of one segment of a stat's bar; {@code pulse}: the change's strength now. */
+    static int segment(Row row, int i, float pulse) {
+        int plain = row.stat().bonus() ? 0 : Stat.NEUTRAL;
+        boolean had = i < row.now();
+        boolean will = i < row.then();
+        if (had && will) {
+            return i < plain ? PLAIN : OVER;
+        }
+        if (will) {
+            return alpha(GOOD, Math.round(255 * pulse));
+        }
+        if (had) {
+            return alpha(BAD, Math.round(255 * pulse));
+        }
+        return i < plain ? UNDER : EMPTY;
+    }
+
+    /** The colour of a stat's name where no number tells what a part changes: green for more, red for less. */
+    static int changed(Row row) {
+        return row.then() == row.now() ? LABEL : row.then() > row.now() ? GOOD : BAD;
     }
 
     /** A soft card, its corners cut: see-through at rest, darker open. */

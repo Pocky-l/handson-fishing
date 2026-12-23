@@ -12,18 +12,20 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
 /**
- * Camera Unbound, optional: it follows vanilla's hook on the local player, and our cast has none. It alone ({@code FishingMixins}, in
- * its own classes) is shown a stand-in at our float, never added to the world and never in the player's {@code fishing}, so every
- * other mod still sees no hook on our rod. Client only.
+ * Camera Unbound and True Adaptive Music, optional: the first follows vanilla's hook on the local player, the second plays its fishing
+ * music while there is one, and our cast has none. They alone ({@code FishingMixins}, in their own classes) are shown a stand-in at our
+ * float, never added to the world and never in the player's {@code fishing}, so every other mod still sees no hook on our rod. Client only.
  */
 public final class CameraHook {
     public static final String CAMERA_UNBOUND = "lumevale_camera";
+    public static final String ADAPTIVE_MUSIC = "trueadaptivemusic";
 
     @Nullable
     private static StandIn standIn;
@@ -31,12 +33,12 @@ public final class CameraHook {
     private CameraHook() {
     }
 
-    /** Whether the mod that asks for the hook is installed. */
+    /** Whether a mod that asks for the hook is installed. */
     public static boolean wanted() {
-        return ModList.get().isLoaded(CAMERA_UNBOUND);
+        return ModList.get().isLoaded(CAMERA_UNBOUND) || ModList.get().isLoaded(ADAPTIVE_MUSIC);
     }
 
-    /** The hook Camera Unbound sees for {@code player}: their own one, else the stand-in at our float, else null. */
+    /** The hook such a mod sees for {@code player}: their own one, else the stand-in at our float, else null. */
     @Nullable
     public static FishingHook of(Player player) {
         if (player.fishing != null) {
@@ -56,7 +58,8 @@ public final class CameraHook {
             return;
         }
         LocalPlayer player = minecraft.player;
-        TackleEntity tackle = player == null ? null : AnglerLink.of(player);
+        // In VR (seated too) the head is the camera: a camera mod that saw a hook would pull or zoom the view, so it sees none.
+        TackleEntity tackle = player == null || WorldHands.isVr() ? null : AnglerLink.of(player);
         TackleState state = tackle == null ? null : tackle.state();
         if (state == null || state == TackleState.WIND_UP || state == TackleState.LIFT) {
             // No float out, or the catch is out of the water: the hook is gone with it, as when a fish is pulled in on vanilla's rod.

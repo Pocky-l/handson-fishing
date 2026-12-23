@@ -38,6 +38,10 @@ public final class Hints {
     public static final String JOURNAL = "journal";
     /** A fish hit the spoon: a held button does not hook it, a fresh click does. */
     public static final String SPOON_HIT = "spoon_hit";
+    /** Tracked hands (VR) alone hear these: the line lies slack, it is about to tear, the rod was raised before the fish bit. */
+    public static final String SLACK = "slack.vr";
+    public static final String TIGHT = "tight.vr";
+    public static final String EARLY = "early.vr";
     /** A landed fish's hint waits until the catch's own line on the action bar has been read. */
     public static final int AFTER_CATCH = 60;
 
@@ -52,6 +56,13 @@ public final class Hints {
     /** Tells {@code player} the hint now, if they were never told it; true when it is told. */
     public static boolean tell(@Nullable Player player, String hint) {
         return tell(player, hint, 0);
+    }
+
+    /** Tells {@code player} the hint now, told before or not. */
+    public static void say(@Nullable Player player, String hint) {
+        if (player instanceof ServerPlayer angler && !tell(player, hint) && Config.hints()) {
+            show(angler, hint);
+        }
     }
 
     /** Tells {@code player} the hint {@code delay} ticks from now, if they were never told it; true when it is told. */

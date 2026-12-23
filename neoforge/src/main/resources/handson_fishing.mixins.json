@@ -11,6 +11,7 @@
     "VillagerTradeMixin"
   ],
   "client": [
+    "client.AdaptiveMusicHookMixin",
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
@@ -18,7 +19,9 @@
     "client.GameRendererMixin",
     "client.ItemModelResolverMixin",
     "client.ItemStackRenderStateMixin",
+    "client.KeyMappingAccessor",
     "client.LayerRenderStateMixin",
+    "client.MultiPlayerGameModeMixin",
     "client.CameraMixin"
   ],
   "injectors": {

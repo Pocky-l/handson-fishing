@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.animal.fish.Cod;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -136,6 +138,9 @@ public final class LiveFishTests {
                         + led[0].getRemovalReason() + ", float in water " + tackle.onWater();
             }
             if (tick[0] == 5) {
+                // The lake's own fish (they come to the water near the players of the other tests) would be led in its place.
+                helper.getLevel().getEntitiesOfClass(AbstractFish.class, AABB.encapsulatingFullBlocks(helper.absolutePos(new BlockPos(0, -1, 0)),
+                        helper.absolutePos(new BlockPos(11, 3, 11)))).forEach(net.minecraft.world.entity.Entity::discard);
                 tackle.onLine().somethingComes(List.of(new ItemStack(Items.COD)));
                 LiveFish fish = tackle.onLine().liveFish();
                 led[0] = fish == null ? null : fish.entity();

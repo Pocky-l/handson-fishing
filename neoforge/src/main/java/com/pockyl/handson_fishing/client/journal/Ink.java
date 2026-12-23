@@ -101,6 +101,12 @@ final class Ink {
         pattern(canvas, MOUSE, x, y, right ? 'r' : 'l', lit);
     }
 
+    /** A controller's round button, 9 x 9, coloured while pressed. */
+    static void button(PageCanvas canvas, float x, float y, boolean pressed) {
+        pattern(canvas, RING, x, y, '#', PEN);
+        canvas.rect(x + 3.0F, y + 3.0F, 3.0F, 3.0F, pressed ? WATER : FAINT, 1);
+    }
+
     /** A key cap with its name, 8 high: returns its width. */
     static float key(PageCanvas canvas, Component name, float x, float y) {
         float scale = 0.45F;
