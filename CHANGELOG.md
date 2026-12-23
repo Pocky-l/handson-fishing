@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
+- The server and every player need 1.2.0: a side with an older version is refused at the join.
 
 ### Fixed
 - A fish you have just pulled out of the water is no longer lost if you die, log out or are teleported before it is off the hook: it goes into your inventory, or lies where you died.
