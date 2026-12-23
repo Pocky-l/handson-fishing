@@ -98,9 +98,9 @@ public final class Catch {
     FishFight fight;
     double weight;
     double share;
-    boolean weighed;
     /** The tackle's age when the hook was set: the fight's start. */
     int hookedAt;
+    boolean weighed;
     /** The fish hooked was one an angler let go before: landed, it pays no experience. */
     boolean again;
     /** The rod the fish was hooked on: the catch is landed with it even when the angler holds something else by then. */
@@ -355,7 +355,7 @@ public final class Catch {
     /** Whether, and why, a fish that circled the bait turns away; the angler is told each reason the first time. */
     TurnAway turnAway() {
         if (tackle.randomSource().nextFloat() < tackle.stats().wary()) {
-            Hints.tell(tackle.angler(), Hints.SHY);
+            tackle.tell(Hints.SHY);
             return TurnAway.SHY;
         }
         if (refuses) {
@@ -380,7 +380,7 @@ public final class Catch {
     private void tellTooStrong() {
         int power = comingWeight < 0.0D || comingKind == null ? 0 : CatchRoll.power(comingKind, comingWeight);
         String monster = Aquaculture.loaded() ? Hints.MONSTER : Hints.MONSTER_ALONE;
-        Hints.tell(tackle.angler(), power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
+        tackle.tell(power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
     }
 
     /**
@@ -489,11 +489,11 @@ public final class Catch {
     /** The catch is on: weighed, its power from its weight, the fight against the rod's strength. Public for the tests. */
     public void hook(List<ItemStack> rolled, ItemStack withRod) {
         hooked = rolled;
-        hookedAt = tackle.tickCount;
         again = fish != null && LiveFish.letGoBefore(fish.entity());
         if (fish != null) {
             fish.hooked();
         }
+        hookedAt = tackle.tickCount;
         ItemStack first = rolled.get(0);
         TackleStats stats = TackleStats.of(withRod);
         double max = CatchRoll.maxWeight(first.getItem());
@@ -508,6 +508,10 @@ public final class Catch {
         // With Starcatcher: what the angler wears or has drunk makes the fish easier, or harder, to reel in and to keep on.
         CatchEffects worn = Starcatcher.effects(tackle.angler(), ItemStack.EMPTY);
         fight.tiring(worn.stamina()).escaping(worn.slack(), worn.tearing(), worn.neverLost());
+        if (tackle.hands.active()) {
+            // The hand has to come to the reel yet, or the arm down again.
+            fight.settling(FightStates.HAND_READY);
+        }
         landedWith = withRod;
         tackle.reelTicks = TackleEntity.REEL_HOLD;
         ItemStack shown = first.copy();

@@ -15,6 +15,7 @@ import com.pockyl.handson_fishing.client.station.RodBehavior;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.stats.StatTip;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.client.vr.HandWords;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -47,8 +48,8 @@ public final class TackleTooltips {
         if (stack.getItem() instanceof RodItem) {
             if (!RodData.hasLine(stack)) {
                 // The one thing to know about a blank, right under its name; gone once a line is on.
-                lines.add(Math.min(1, lines.size()), Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".rod.fit",
-                        HandsOnFishing.sneakKey())
+                lines.add(Math.min(1, lines.size()), HandWords.of(Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".rod.fit",
+                        HandsOnFishing.sneakKey())).copy()
                         .withStyle(ChatFormatting.YELLOW));
             }
             // What makes the blank stronger (players looked for it in EMI); the recipe viewers show how much.

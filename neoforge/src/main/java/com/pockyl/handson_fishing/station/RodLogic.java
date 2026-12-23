@@ -59,7 +59,7 @@ public final class RodLogic implements StationLogic {
             return;
         }
         ItemStack carried = player.inventoryMenu.getCarried();
-        if (BlankMaterials.install(station.heldStack(), carried)) {
+        if (BlankMaterials.install(station.heldStack(), BlankMaterials.paidWith(player, carried))) {
             player.inventoryMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
             player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE,
                     SoundSource.PLAYERS, 0.6F, 1.25F);

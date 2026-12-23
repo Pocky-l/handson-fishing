@@ -39,6 +39,9 @@ import java.util.UUID;
  * water a block deep) with a rigged rod in hand and its tackle out on the water, five blocks out on a reel, three on a pole's line.
  */
 final class Anglers {
+    /** The rod's tip less the angler's eyes, the rod held out over the water in a tracked hand. */
+    static final Vec3 TIP = new Vec3(0.0D, -0.1D, 1.4D);
+
     private Anglers() {
     }
 

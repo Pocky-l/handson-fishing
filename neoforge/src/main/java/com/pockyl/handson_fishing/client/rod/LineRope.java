@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.client.rod;
 
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The line that hangs from a rod's tip as a short rope in the world: a few points with inertia and gravity (Verlet), the first
@@ -40,6 +41,9 @@ final class LineRope {
     /** Longer than this since the last step, or a tip that jumped further, and the rope starts again at rest. */
     private static final long STALE_NANOS = 500_000_000L;
     private static final double JUMP = 3.0D;
+    /** A line eased in: blocks a second at the tip, and more by each block still out. */
+    private static final double EASED_IN = 1.2D;
+    private static final double EASE = 3.0D;
 
     private final int segments;
     private final double inverseEnd;
@@ -47,6 +51,8 @@ final class LineRope {
     private double length;
     private double hang;
     private double reelSpeed;
+    /** Whether the reeled-in line slows before the tip ({@link #EASE}); else it comes in at one speed and the float swings over. */
+    private boolean easing;
     private final double[] x;
     private final double[] y;
     private final double[] z;
@@ -91,6 +97,11 @@ final class LineRope {
         oldZ = new double[segments + 1];
     }
 
+    /** Whether it has been laid out at a tip yet. */
+    boolean started() {
+        return started;
+    }
+
     int segments() {
         return segments;
     }
@@ -133,8 +144,11 @@ final class LineRope {
         tipZ = tip.z;
     }
 
-    /** Lays the line out from the tip to {@code end} and reels it in from there to its hanging length at {@code speed}. */
-    void reelFrom(Vec3 tip, Vec3 end, double speed, long nanos) {
+    /**
+     * Lays the line out from the tip to {@code end} and reels it in from there to its hanging length at {@code speed}; {@code easing}:
+     * slower as it nears the tip.
+     */
+    void reelFrom(Vec3 tip, Vec3 end, double speed, boolean easing, long nanos) {
         rest(tip);
         double far = Math.max(hang, end.distanceTo(tip));
         for (int i = 0; i <= segments; i++) {
@@ -144,10 +158,30 @@ final class LineRope {
         hookAt(end.x, end.y - floatBottom - hookLine, end.z);
         length = far;
         reelSpeed = speed;
+        this.easing = easing;
         lastNanos = nanos;
     }
 
-    /** Straight down from the tip, still. */
+    /**
+     * Lays the line straight from the tip to {@code end}, still, at the length it hangs at: a rig that hung elsewhere is this one's
+     * from here on.
+     *
+     * @param hook where the hook under a float is; null straight under it
+     */
+    void layOut(Vec3 tip, Vec3 end, @Nullable Vec3 hook, long nanos) {
+        rest(tip);
+        for (int i = 0; i <= segments; i++) {
+            double t = (double) i / segments;
+            place(i, tip.x + (end.x - tip.x) * t, tip.y + (end.y - tip.y) * t, tip.z + (end.z - tip.z) * t);
+        }
+        if (hook != null) {
+            hookAt(hook.x, hook.y, hook.z);
+        } else {
+            hookAt(end.x, end.y - floatBottom - hookLine, end.z);
+        }
+        lastNanos = nanos;
+    }
+
     /** Pushes the rope's end (and the hook under a float) by {@code vx, vy, vz} blocks a second, as if flicked; it swings and settles. */
     void nudge(double vx, double vy, double vz) {
         if (!started) {
@@ -163,6 +197,7 @@ final class LineRope {
         }
     }
 
+    /** Straight down from the tip, still. */
     private void rest(Vec3 tip) {
         started = true;
         pending = 0.0D;
@@ -200,7 +235,8 @@ final class LineRope {
     private void step(double toX, double toY, double toZ) {
         boolean reelingIn = length > hang;
         if (reelingIn) {
-            length = Math.max(hang, length - reelSpeed * STEP);
+            double speed = easing ? Math.min(reelSpeed, EASED_IN + EASE * (length - hang)) : reelSpeed;
+            length = Math.max(hang, length - speed * STEP);
         }
         double tipVX = toX - x[0];
         double tipVY = toY - y[0];

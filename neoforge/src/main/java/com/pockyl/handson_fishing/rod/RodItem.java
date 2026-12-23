@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.Hints;
@@ -101,16 +102,7 @@ public final class RodItem extends FishingRodItem {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
-            if (hand == InteractionHand.MAIN_HAND) {
-                baitFromOffhand(player, stack);
-            }
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F,
-                    0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-            TackleEntity tackle = TackleEntity.cast(player, stack);
-            FirstSteps.cast(player);
-            if (!tackle.baited() && !tackle.spoon()) {
-                Hints.tell(player, Hints.NO_BAIT);
-            }
+            cast(level, player, hand);
         }
         player.awardStat(Stats.ITEM_USED.get(this));
         player.gameEvent(GameEvent.ITEM_INTERACT_START);
@@ -120,8 +112,45 @@ public final class RodItem extends FishingRodItem {
         return InteractionResult.CONSUME;
     }
 
+    /** The rod in {@code hand} casts: the bait on, the tackle on the rod, the first casts' hints. Server only. */
+    private static TackleEntity cast(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand == InteractionHand.MAIN_HAND) {
+            baitFromOffhand(player, stack);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F,
+                0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+        TackleEntity tackle = TackleEntity.cast(player, stack);
+        FirstSteps.cast(player);
+        if (!tackle.baited() && !tackle.spoon()) {
+            Hints.tell(player, Hints.NO_BAIT);
+        }
+        return tackle;
+    }
+
+    /**
+     * A tracked hand (VR) swung the rod in {@code hand} with no line out: a cast as a use makes one, but that nothing holds it back. The
+     * tackle, still on the rod, or null when the rod does not cast (what is missing is told). Server only.
+     */
+    @Nullable
+    public static TackleEntity castByHand(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!(stack.getItem() instanceof RodItem)) {
+            return null;
+        }
+        Component missing = RodData.missing(stack);
+        if (missing != null) {
+            player.sendOverlayMessage(missing);
+            return null;
+        }
+        TackleEntity tackle = cast(player.level(), player, hand);
+        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
+        player.gameEvent(GameEvent.ITEM_INTERACT_START);
+        return tackle;
+    }
+
     /** A use while the line is out: the tackle takes it (a turn of the reel, a strike), or the rod takes the tackle back. */
-    private static InteractionResult useLine(Level level, Player player, TackleEntity out) {
+    public static InteractionResult useLine(Level level, Player player, TackleEntity out) {
         if (out.use(player)) {
             return InteractionResult.CONSUME;
         }

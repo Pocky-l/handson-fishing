@@ -53,6 +53,10 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 - **The Angler's Journal.** It comes with your first rod blank. Its first chapters show each step in moving drawings,
   and every kind of fish you land gets its place in it.
 - **Rods never break.** These rods take the place of the vanilla rod (and Aquaculture's).
+- **By hand in VR.** With [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), playing standing, the rod is
+  in your hand. Swing it and let go in time to cast, lift it to strike, turn the crank with your other hand (or raise a rod
+  that has no reel), and take the fish off the hook yourself. Parts, dyes and bait go onto the rod by hand too, and the
+  journal hangs in the air before you.
 - **Alone or with Aquaculture 2.** On its own the mod fishes vanilla's fish with its own bone, iron and gold hooks and
   vanilla baits (bread, berries, spider eyes, rotten flesh); with Aquaculture 2 its fish, hooks, baits, fillets and fish
   mounts join in.
@@ -76,6 +80,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 `hints` (one-time hints on the action bar), `lose_fish` (a fish gets away when the line is forced or left slack) and
 `fish_life` (schools, gulps, leaps and hunts).
 
+`config/handson_fishing-client.toml`, section `vr`: how the rod lies in a tracked hand and how strongly it is felt.
+
 ## Compatibility
 
 [![Aquaculture 2](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture) ✅ **[Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture)** (optional) - its fish come to your bait and fight on your rod, its hooks, baits, line and bobber go on it, its fillets and fish mounts follow the fish's weight; its own rods are retired
@@ -83,6 +89,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 [![Diegesis](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/diegesis.png)](https://www.curseforge.com/minecraft/mc-mods/diegesis) ✅ **[Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis)** (required) - the scene where the rod is built and the journal's pages
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
+
+[![Vivecraft](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/vivecraft.png)](https://www.curseforge.com/minecraft/mc-mods/vivecraft) ✅ **[Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)** (optional) - cast, reel and build the rod with your own hands in VR
 
 Minecraft 26.1.2 with [NeoForge](https://neoforged.net) only.
 

@@ -3,6 +3,8 @@ package com.pockyl.handson_fishing.client.rod;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
+import com.pockyl.diegesis.api.client.WorldHands;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -61,6 +63,11 @@ final class RigMotion {
     }
 
     private void frame() {
+        if (!WorldHands.isFirstEye()) {
+            // VR draws the frame once more for the other eye: the same rig.
+            dt = 0.0D;
+            return;
+        }
         long now = System.nanoTime();
         dt = Math.min(MAX_FRAME, Math.max(0.0D, (now - last) / 1.0E9D));
         last = now;

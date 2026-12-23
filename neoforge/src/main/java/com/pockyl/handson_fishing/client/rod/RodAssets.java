@@ -43,6 +43,12 @@ public final class RodAssets {
             "weathered_copper", new Vector3f(8, 11.5F, 4), "oxidized_copper", new Vector3f(8, 11.5F, 4),
             "golden", new Vector3f(8, 11.5F, 4), "prismarine", new Vector3f(8, 11.5F, 4),
             "iron", new Vector3f(8, 13.5F, 5.5F), "neptunium", new Vector3f(8, 13.5F, 5.5F));
+    /** The middle of the crank's knob on each reel with the crank at rest, in the rod frame: where a tracked hand (VR) holds it. */
+    private static final Map<String, Vector3fc> KNOBS = Map.of(
+            "wooden", new Vector3f(5, 12, 4), "iron", new Vector3f(5, 10, 2), "golden", new Vector3f(4.5F, 10, 1.5F),
+            "copper", new Vector3f(4, 10, 2), "exposed_copper", new Vector3f(4, 10, 2), "weathered_copper", new Vector3f(4, 10, 2),
+            "oxidized_copper", new Vector3f(4, 10, 2), "prismarine", new Vector3f(5, 10, 2), "neptunium", new Vector3f(5.5F, 10, 1.5F));
+    private static final Vector3fc KNOB = new Vector3f(5, 10, 2);
     private static final Vector3fc REEL_EXIT = new Vector3f(RodLayout.LINE_PATH[0][0], RodLayout.LINE_PATH[0][1], RodLayout.LINE_PATH[0][2]);
     /** Aquaculture's baits, by item id path (Starcatcher's worms are drawn as the worm). */
     static final List<String> BAITS = List.of("worm", "leech", "minnow");
@@ -77,6 +83,11 @@ public final class RodAssets {
     /** Where the line leaves the reel of {@code kind}, in the rod frame; a waxed or weathered copper reel as its stage's. */
     static Vector3fc reelExit(String kind) {
         return REEL_EXITS.getOrDefault(kind, REEL_EXIT);
+    }
+
+    /** The knob of the crank of the reel of {@code kind}, as its model has it. */
+    public static Vector3fc knob(String kind) {
+        return KNOBS.getOrDefault(kind, KNOB);
     }
 
     public static Identifier hook(String name) {

@@ -32,6 +32,14 @@ public final class StatIcons {
                 x, y, SIZE, SIZE);
     }
 
+    /** The icon as a sprite of its atlas, for a card drawn in the world. */
+    static TextureAtlasSprite sprite(Stat stat) {
+        var atlases = Minecraft.getInstance().getAtlasManager();
+        return stat == Stat.TROPHY
+                ? atlases.getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS).getSprite(Identifier.fromNamespaceAndPath("minecraft", "item/pufferfish"))
+                : atlases.getAtlasOrThrow(net.minecraft.data.AtlasIds.GUI).getSprite(net.minecraft.client.gui.Gui.getMobEffectSprite(effect(stat)));
+    }
+
     private static Holder<MobEffect> effect(Stat stat) {
         return switch (stat) {
             case STRENGTH -> MobEffects.STRENGTH;
