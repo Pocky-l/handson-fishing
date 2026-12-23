@@ -283,7 +283,7 @@ final class FishSpreads {
             if (group.here()) {
                 lines.add(Component.translatable(JOURNAL + "here").withStyle(ChatFormatting.DARK_AQUA));
             }
-            canvas.tooltip(x, y, wide, ROW_HIGH, lines);
+            Slip.tip(canvas, x, y, wide, ROW_HIGH, lines);
             canvas.link(x, y, wide, ROW_HIGH, gridKey(pages.get(group.place())));
         }
     }
@@ -328,7 +328,7 @@ final class FishSpreads {
         }
         float size = 8.0F;
         canvas.item(new ItemStack(Items.WATER_BUCKET), 3.0F, 3.0F, size);
-        canvas.tooltip(3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "waters")));
+        Slip.tip(canvas, 3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "waters")));
         canvas.link(3.0F, 3.0F, size, size, INDEX);
     }
 
@@ -364,7 +364,7 @@ final class FishSpreads {
         if (mod != null) {
             lines.add(mod);
         }
-        canvas.tooltip(x, y, TILE, TILE, lines);
+        Slip.tip(canvas, x, y, TILE, TILE, lines);
     }
 
     // ---- A kind's spread ----
@@ -382,7 +382,7 @@ final class FishSpreads {
         float size = 34.0F;
         if (caught) {
             canvas.item(fish, middle - size / 2.0F, 10.0F, size);
-            canvas.tooltip(middle - size / 2.0F, 10.0F, size, size, fish);
+            Slip.tip(canvas, middle - size / 2.0F, 10.0F, size, size, fish);
         } else {
             canvas.silhouette(fish, middle - size / 2.0F, 10.0F, size, SHAPE);
         }
@@ -429,7 +429,7 @@ final class FishSpreads {
         float wide = canvas.width() - textX - 3.0F;
         canvas.text(what.copy().withStyle(style -> style.withColor(Ink.SOFT & 0xFFFFFF)), textX, y, 0.45F);
         float high = canvas.wrapped(text, textX, y + 5.0F, wide, FACT_SCALE, 3);
-        canvas.tooltip(x, y, canvas.width() - x, Math.max(16.0F, high + 6.0F), List.of(what.copy().withStyle(ChatFormatting.YELLOW), text));
+        Slip.tip(canvas, x, y, canvas.width() - x, Math.max(16.0F, high + 6.0F), List.of(what.copy().withStyle(ChatFormatting.YELLOW), text));
         return y + Math.max(15.0F, high + 7.0F);
     }
 
@@ -437,7 +437,7 @@ final class FishSpreads {
     private static void backToGrid(PageCanvas canvas, int gridSpread) {
         float size = 8.0F;
         canvas.item(new ItemStack(Items.COD), 3.0F, 3.0F, size);
-        canvas.tooltip(3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "fish.back")));
+        Slip.tip(canvas, 3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "fish.back")));
         canvas.link(3.0F, 3.0F, size, size, gridKey(gridSpread));
     }
 
@@ -449,7 +449,7 @@ final class FishSpreads {
         int colour = freshness >= FRESH ? Ink.WATER : freshness >= BORED ? Ink.GOLD : STALE;
         canvas.centred(Component.translatable(JOURNAL + "freshness." + state).withStyle(style -> style.withColor(colour & 0xFFFFFF)),
                 71.0F, 0.45F);
-        canvas.tooltip(0.0F, 70.0F, canvas.width() - 5.0F, 5.0F,
+        Slip.tip(canvas, 0.0F, 70.0F, canvas.width() - 5.0F, 5.0F,
                 List.of(Component.translatable(JOURNAL + "freshness.how").withStyle(ChatFormatting.GRAY)));
     }
 

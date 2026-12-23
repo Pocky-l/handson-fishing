@@ -59,7 +59,7 @@ public final class FishFight {
      */
     private static final float SIDE_PULL = 30.0F;
     private static final float SIDE_PULL_PER_POWER = 4.0F;
-    private static final float SIDE_STEP = 6.0F;
+    static final float SIDE_STEP = 6.0F;
     private static final float SIDE_GIVE = 0.5F;
     /** A run across lasts at least this long, ticks, by power: time to see it and answer. */
     private static final int SIDE_LEAST = 40;
@@ -91,6 +91,9 @@ public final class FishFight {
     private boolean shookNow;
     private float tear;
     private int slackTicks;
+    /** Ticks in which it cannot get away yet, and whether the line is held straight without reeling. */
+    private int safe;
+    private boolean taut;
     @Nullable
     private Escape escape;
     private float tension = 0.5F;
@@ -126,8 +129,29 @@ public final class FishFight {
         }
     }
 
+    /** For the next {@code ticks} nothing the angler does or leaves loses it, and none of that counts later. */
+    public FishFight settling(int ticks) {
+        safe = ticks;
+        return this;
+    }
+
+    /** Whether the line is held straight by the rod itself (tracked hands): then it is not slack, reeled or not. Read by the next {@link #tick}. */
+    public void taut(boolean straight) {
+        taut = straight;
+    }
+
     /** One tick of the fight; {@code reeling} while the angler holds use. */
     public void tick(boolean reeling, RandomSource random) {
+        tick(reeling ? 1.0F : 0.0F, random);
+    }
+
+    /**
+     * One tick of the fight, the reel turned by {@code turn} of a held use: 1 is held, 0 let go. Between them (a crank turned slowly by
+     * hand) the line is strained and eased, the fish spent and the hook torn as by a button held that share of the time; for
+     * all that asks only whether the angler reels, any turning does.
+     */
+    public void tick(float turn, RandomSource random) {
+        boolean reeling = turn > 0.0F;
         shookNow = false;
         turnedNow = false;
         sideBegan = false;
@@ -152,36 +176,37 @@ public final class FishFight {
             nextShake = Mth.ceil((SHAKE_GAP_MIN + random.nextInt(SHAKE_GAP_SPREAD)) * (2.0F - stamina));
             shookNow = true;
             float jolt = 0.1F + 0.03F * power;
-            tension = reeling && !locked ? tension + jolt * 1.5F : Math.max(tension, 0.3F + jolt);
+            float jolted = Math.max(tension, 0.3F + jolt);
+            tension = locked ? jolted : mix(turn, jolted, tension + jolt * 1.5F);
             if (locked && reeling) {
                 // Cranked into a head shake at the line's top: the hook is wrenched.
-                tear += FORCE_SHAKE;
+                tear += FORCE_SHAKE * turn;
             } else if (slackTicks > SLACK_GRACE && random.nextFloat() < slackThrow()) {
                 escape = Escape.THROWN;
             }
         }
         this.reeling = reeling;
-        if (reeling) {
-            if (!locked) {
-                tension += strain();
-                // Pulled against, the fish spends itself; the harder the line, the sooner.
-                spend((0.5F + tension) / staminaTicks() * (shaking() ? 2.0F : 1.0F));
-            }
-            if (tension >= SLIP) {
-                // The line is at its top: the reel brings nothing in until use is let go and it eases.
-                tension = SLIP;
-                locked = power > 0;
-            }
-        } else {
+        float reeled = locked ? tension : tension + strain();
+        float eased = tension;
+        if (turn < 1.0F) {
             float rest = running ? Math.min(0.8F, (0.4F + 0.06F * power) * (0.6F + 0.4F * stamina)) : 0.06F;
             if (running && side != 0) {
                 // Let run across, it drags the line sideways through the water: the line stays near its top, less as it is turned.
                 rest = Math.min(0.9F, rest + 0.15F * (1.0F - sideProgress));
             }
-            tension = tension > rest ? Math.max(rest, tension - EASE * ease) : tension + (rest - tension) * 0.3F;
-            if (locked && tension <= GRIP + grip) {
-                locked = false;
-            }
+            eased = tension > rest ? Math.max(rest, tension - EASE * ease) : tension + (rest - tension) * 0.3F;
+        }
+        tension = mix(turn, eased, reeled);
+        if (reeling && !locked) {
+            // Pulled against, the fish spends itself; the harder the line, the sooner.
+            spend(turn * (0.5F + tension) / staminaTicks() * (shaking() ? 2.0F : 1.0F));
+        }
+        if (reeling && tension >= SLIP) {
+            // The line is at its top: the reel brings nothing in until use is let go and it eases.
+            tension = SLIP;
+            locked = power > 0;
+        } else if (turn < 1.0F && locked && tension <= GRIP + grip) {
+            locked = false;
         }
         boolean pulled = side() != 0 && pullNow > 0.0F;
         if (running && (side == 0 || pulled)) {
@@ -204,14 +229,18 @@ public final class FishFight {
             }
         }
         pullNow = 0.0F;
-        if (power > 0 && locked && reeling) {
-            tear += 1.0F / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power);
-        } else {
-            tear = Math.max(0.0F, tear - FORCE_HEAL);
-        }
-        if (reeling) {
+        float forced = power > 0 && locked ? tear + 1.0F / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power)
+                : Math.max(0.0F, tear - FORCE_HEAL);
+        tear = mix(turn, Math.max(0.0F, tear - FORCE_HEAL), forced);
+        if (safe > 0) {
+            safe--;
+            tear = 0.0F;
             slackTicks = 0;
-        } else if (!running) {
+            escape = null;
+        }
+        if (reeling || taut) {
+            slackTicks = 0;
+        } else if (!running && safe == 0) {
             slackTicks++;
         }
         if (tired()) {
@@ -221,6 +250,11 @@ public final class FishFight {
         } else if (tear >= 1.0F && escape == null) {
             escape = Escape.TORN;
         }
+    }
+
+    /** What {@code turn} of a held use makes of what comes let go and what comes reeled: at either end exactly that. */
+    private static float mix(float turn, float letGo, float reeled) {
+        return turn >= 1.0F ? reeled : turn <= 0.0F ? letGo : letGo + (reeled - letGo) * turn;
     }
 
     /** The chance a head shake throws the hook off a line left slack this long. */

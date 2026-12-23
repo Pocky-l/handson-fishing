@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
+import com.pockyl.handson_fishing.client.vr.CrankHand;
 import com.pockyl.handson_fishing.tackle.Cast;
 import com.pockyl.handson_fishing.tackle.Catch;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
@@ -114,6 +115,8 @@ public final class CastMotion {
      */
     private static final float REEL_BACK = 26.0F;
     private static final float REEL_ARM = -2.0F;
+    /** In a tracked hand the drawn way is this much shorter than the line at full length, px: from the float's tie to the bent rod's tip. */
+    private static final float HAND_TIES = 4.0F;
     /** The cast line of a pole sags with the slack it has; at most this share of its span. */
     private static final float MAX_SAG = 0.5F;
     /**
@@ -281,6 +284,12 @@ public final class CastMotion {
                         0.12F, 1.8F + level.random.nextFloat() * 0.1F, false);
             }
         }
+        if (byHand(player)) {
+            // The hand on the crank turns it, clicks and all; it goes on from there when the hand is off.
+            angler.crank = CrankHand.degrees();
+            angler.crankOld = angler.crank;
+            turn = 0.0F;
+        }
         angler.crank += turn;
         if (turn == 0.0F) {
             angler.lastClick = angler.crank;
@@ -413,25 +422,33 @@ public final class CastMotion {
         return state.ropeEnd.subtract(tackle.getPosition(partialTick)).scale(share);
     }
 
-    /** The crank's turn now, in degrees about its axle. */
     /** How far {@code holder}'s rod is bent now ({@link RodBend}): 0 straight, 1 at full load. */
-    static float bend(@Nullable LivingEntity holder, float partialTick) {
+    public static float bend(@Nullable LivingEntity holder, float partialTick) {
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
         return angler == null ? 0.0F : Mth.lerp(partialTick, angler.bendOld, angler.bend);
     }
 
-    static float crank(@Nullable LivingEntity holder, float partialTick) {
+    /** The crank's turn now, in degrees about its axle. */
+    public static float crank(@Nullable LivingEntity holder, float partialTick) {
         float scene = SceneMotion.crankFor(holder);
         if (!Float.isNaN(scene)) {
             return scene;
+        }
+        if (byHand(holder)) {
+            return CrankHand.degrees();
         }
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
         return angler == null ? 0.0F : Mth.lerp(partialTick, angler.crankOld, angler.crank);
     }
 
+    /** Whether the local player's own hand turns the crank (VR): then it stands where that hand has it. */
+    private static boolean byHand(@Nullable LivingEntity holder) {
+        return CrankHand.turns() && holder == Minecraft.getInstance().player;
+    }
+
     /** Whether the crank of {@code holder}'s reel is turning: then it is drawn apart from the rest of the rod. */
     static boolean crankTurning(@Nullable LivingEntity holder) {
-        if (!Float.isNaN(SceneMotion.crankFor(holder))) {
+        if (!Float.isNaN(SceneMotion.crankFor(holder)) || byHand(holder)) {
             return true;
         }
         Angler angler = holder == null ? null : ANGLERS.get(holder.getId());
@@ -590,8 +607,8 @@ public final class CastMotion {
 
     /**
      * The cast line from the float ({@code from}) to the rod's tip ({@code to}), in the bobber renderer's pixels. A reel lets out
-     * what it needs and the line hangs as vanilla's, lowest near the float; a pole's line is as long as it is, so it sags by its
-     * slack and pulls straight at full length.
+     * what it needs and the line hangs as vanilla's, lowest near the float; a pole's line is as long as it is, and so is every line in a
+     * tracked hand: it sags by its slack and pulls straight at full length.
      */
     public static Vector3f[] castLine(TackleEntity bobber, Vector3f from, Vector3f to, int steps) {
         Vector3f span = new Vector3f(to).sub(from);
@@ -605,9 +622,9 @@ public final class CastMotion {
             // The catch hangs from the tip: its weight pulls the line straight.
             taut = 1.0F;
         }
-        if (bobber.pole()) {
+        if (bobber.pole() || bobber.handLine() > 0.0F && !bobber.state().fighting()) {
             float chord = span.length();
-            float line = (float) Cast.POLE_LINE * 16.0F + 4.0F;
+            float line = bobber.handLine() > 0.0F ? bobber.handLine() * 16.0F - HAND_TIES : (float) (bobber.flight() == null ? Cast.POLE_LINE : bobber.flight().launch().line()) * 16.0F + 4.0F;
             float slack = Math.max(0.0F, line - chord);
             // A hanging line's depth for its slack, by the parabola's arc length: L = d + 8 s^2 / (3 d).
             float sag = Math.min((float) Math.sqrt(3.0F * chord * slack / 8.0F), chord * MAX_SAG);

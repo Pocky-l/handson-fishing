@@ -83,6 +83,12 @@ final class RodLibrary {
         return current;
     }
 
+    /** A part model by its own id, null for one no resource pack has. */
+    @Nullable
+    Part part(Identifier id) {
+        return models.apply(id);
+    }
+
     /** The float model of {@code kind}; the classic for a kind no resource pack has drawn. */
     @Nullable
     Part floatModel(String kind) {

@@ -10,6 +10,7 @@
     "LivingEntityMixin"
   ],
   "client": [
+    "client.AdaptiveMusicHookMixin",
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
@@ -17,7 +18,9 @@
     "client.GameRendererMixin",
     "client.ItemModelResolverMixin",
     "client.ItemStackRenderStateMixin",
-    "client.LayerRenderStateMixin"
+    "client.KeyMappingAccessor",
+    "client.LayerRenderStateMixin",
+    "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

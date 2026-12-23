@@ -8,6 +8,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
@@ -20,7 +21,8 @@ import com.pockyl.handson_fishing.tackle.TackleState;
  * sways the view slowly and draws it in a touch, as eyes fix on the float. The view never takes the rod's motion as it is: the
  * angles ride a soft spring toward a small share of it, so a whip of two ticks becomes a smooth nod with no jolt, and it settles
  * back as smoothly when the fishing ends. Only the camera's angles and field of view: where the player looks and aims never changes.
- * Scaled by vanilla's Distortion Effects (angles) and FOV Effects (field of view), so a player who turned those off gets none.
+ * Scaled by vanilla's Distortion Effects (angles) and FOV Effects (field of view), so a player who turned those off gets none. In
+ * VR, seated too, the view is the head's alone: nothing here moves it.
  */
 @EventBusSubscriber(modid = HandsOnFishing.MOD_ID, value = Dist.CLIENT)
 public final class AnglerCamera {
@@ -58,7 +60,7 @@ public final class AnglerCamera {
     public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.getInstance();
         float scale = minecraft.options.screenEffectScale().get().floatValue();
-        if (minecraft.player == null || !minecraft.options.getCameraType().isFirstPerson() || scale <= 0.0F) {
+        if (minecraft.player == null || !minecraft.options.getCameraType().isFirstPerson() || scale <= 0.0F || WorldHands.isVr()) {
             reset();
             return;
         }
@@ -106,6 +108,11 @@ public final class AnglerCamera {
     public static void onFov(ViewportEvent.ComputeFov event) {
         if (!event.usedConfiguredFov()) {
             // The hand's own pass keeps its field of view: the rod stays where it is held.
+            return;
+        }
+        if (WorldHands.isVr()) {
+            focus = 0.0F;
+            focusNanos = -1L;
             return;
         }
         LocalPlayer player = firstPersonAngler();

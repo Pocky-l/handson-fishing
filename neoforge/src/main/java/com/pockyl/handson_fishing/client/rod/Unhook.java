@@ -25,6 +25,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.tackle.Catch;
@@ -73,19 +74,26 @@ public final class Unhook {
     private Unhook() {
     }
 
-    /** How far the unhooking of {@code bobber} has come, 0 to 1; below 0 while the catch still just hangs. */
+    /**
+     * How far the unhooking of {@code bobber} has come, 0 to 1; below 0 while the catch still just hangs, as it does all the time it
+     * waits for a tracked hand (VR).
+     */
     public static float progress(TackleEntity bobber, float partialTick) {
-        if (bobber.state() != TackleState.LIFT) {
+        if (bobber.state() != TackleState.LIFT || bobber.waits()) {
             return -1.0F;
         }
         float age = TackleView.of(bobber).liftAge() + partialTick - Catch.liftTicks(bobber.pole()) - bobber.hang();
         return Math.min(1.0F, age / Catch.UNHOOK);
     }
 
-    /** Whether the angler's own hand takes the catch on this screen: their own rod, first person, hands shown. */
+    /**
+     * Whether the angler's own hand is drawn taking the catch on this screen: their own rod, first person, hands shown. Never in
+     * VR, seated too: the game's own arm is not drawn there.
+     */
     static boolean ownHand(Player angler) {
         Minecraft minecraft = Minecraft.getInstance();
-        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui;
+        return angler == minecraft.player && minecraft.options.getCameraType().isFirstPerson() && !minecraft.options.hideGui
+                && !WorldHands.isVr();
     }
 
     /** The world's pass saw the fish's body here on the screen (normalized device coordinates): the hand reaches for it. */

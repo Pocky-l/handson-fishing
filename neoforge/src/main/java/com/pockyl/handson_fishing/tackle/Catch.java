@@ -89,6 +89,8 @@ public final class Catch {
     FishFight fight;
     double weight;
     double share;
+    /** The tackle's age when the hook was set: the fight's start. */
+    int hookedAt;
     boolean weighed;
     /** The fish hooked was one an angler let go before: landed, it pays no experience. */
     boolean again;
@@ -330,7 +332,7 @@ public final class Catch {
     /** Whether, and why, a fish that circled the bait turns away; the angler is told each reason the first time. */
     TurnAway turnAway() {
         if (tackle.randomSource().nextFloat() < tackle.stats().wary()) {
-            Hints.tell(tackle.angler(), Hints.SHY);
+            tackle.tell(Hints.SHY);
             return TurnAway.SHY;
         }
         if (refuses) {
@@ -355,7 +357,7 @@ public final class Catch {
     private void tellTooStrong() {
         int power = comingWeight < 0.0D || comingKind == null ? 0 : CatchRoll.power(comingKind, comingWeight);
         String monster = Aquaculture.loaded() ? Hints.MONSTER : Hints.MONSTER_ALONE;
-        Hints.tell(tackle.angler(), power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
+        tackle.tell(power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
     }
 
     /**
@@ -462,6 +464,7 @@ public final class Catch {
         if (fish != null) {
             fish.hooked();
         }
+        hookedAt = tackle.tickCount;
         ItemStack first = rolled.get(0);
         TackleStats stats = TackleStats.of(withRod);
         double max = CatchRoll.maxWeight(first.getItem());
@@ -473,6 +476,10 @@ public final class Catch {
         weighed = max > 0.0D;
         fight = new FishFight(CatchRoll.power(first.getItem(), weight), stats.strength(), stats.drag(), stats.ease(), stats.grip(), tackle.pole(),
                 tackle.randomSource());
+        if (tackle.hands.active()) {
+            // The hand has to come to the reel yet, or the arm down again.
+            fight.settling(FightStates.HAND_READY);
+        }
         landedWith = withRod;
         tackle.reelTicks = TackleEntity.REEL_HOLD;
         ItemStack shown = first.copy();
@@ -485,6 +492,11 @@ public final class Catch {
         tackle.setTension(fight.tension());
         tackle.setFlags(fish != null ? TackleEntity.HOLDS : (byte) 0);
         tackle.to(TackleState.FIGHT);
+    }
+
+    /** Ticks since the hook was set: the fight's length so far. */
+    int fightTicks() {
+        return Math.max(1, tackle.tickCount - hookedAt);
     }
 
     /** The live fish the server leads, for the tests. */

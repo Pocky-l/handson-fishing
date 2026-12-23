@@ -34,6 +34,9 @@ final class WaterStates {
     static final double TWITCH = 0.3D;
     static final int TWITCH_EVERY = 40;
 
+    /** Blocks past its line's end from which a rod in a tracked hand lifts the float out of the water. */
+    private static final double LIFTS = 0.2D;
+
     private WaterStates() {
     }
 
@@ -105,6 +108,8 @@ final class WaterStates {
     private static void waiting(TackleEntity tackle) {
         if (tackle.onLine.lureTicks < 0) {
             tackle.onLine.lureTicks = tackle.onLine.fullWait();
+            tackle.onLine.lureTicks += tackle.owed;
+            tackle.owed = 0;
         }
         BlockPos above = tackle.blockPosition().above();
         int step = 1;
@@ -166,16 +171,28 @@ final class WaterStates {
     }
 
     /**
-     * The reel's pull on an empty float this tick, blocks level; null when it has come in close enough to leave the water.
+     * The reel's pull on an empty float this tick, blocks level; null when it has come in close enough to leave the water. With the
+     * rod in a tracked hand the crank takes in line, slack first, and the float comes as far as the line then draws it to the tip.
      */
     static Vec3 reelStep(TackleEntity tackle, Player angler) {
-        Vec3 anchor = tackle.pole() ? Cast.poleTip(angler) : angler.position();
+        Vec3 tip = tackle.pole() ? null : tackle.rodTip();
+        if (tip != null) {
+            Vec3 in = tip.subtract(tackle.position()).multiply(1.0D, 0.0D, 1.0D);
+            if (tackle.position().subtract(angler.position()).horizontalDistance() <= REEL_IN || in.length() <= 0.3D) {
+                return null;
+            }
+            double blocks = REEL_PULL * tackle.stats().retrieve() * tackle.reelShare();
+            tackle.takeIn(tip, blocks);
+            double taut = tackle.position().distanceTo(tip) - tackle.lineLength(tip);
+            return taut <= 0.0D ? Vec3.ZERO : in.normalize().scale(Math.min(taut, blocks));
+        }
+        Vec3 anchor = tackle.pole() ? tackle.poleTip(angler) : angler.position();
         Vec3 toward = new Vec3(anchor.x - tackle.getX(), 0.0D, anchor.z - tackle.getZ());
         double distance = toward.horizontalDistance();
         if (distance <= (tackle.pole() ? POLE_IN : REEL_IN)) {
             return null;
         }
-        double pull = tackle.pole() ? POLE_PULL : REEL_PULL * tackle.stats().retrieve();
+        double pull = (tackle.pole() ? POLE_PULL : REEL_PULL * tackle.stats().retrieve()) * tackle.reelShare();
         return toward.scale(Math.min(pull, distance) / distance);
     }
 
@@ -191,11 +208,37 @@ final class WaterStates {
         }
         boolean free = tackle.water.tick(tackle, pull, grip, 0.0D);
         Player angler = tackle.angler();
-        if (tackle.pole() && angler != null && !tackle.water.holdOnLine(tackle, Cast.poleTip(angler), Cast.POLE_LINE)) {
+        Vec3 tip = tackle.rodTip();
+        if (tip != null) {
+            return held(tackle, tip) && (free || pull.equals(Vec3.ZERO));
+        }
+        if (tackle.pole() && angler != null && !tackle.water.holdOnLine(tackle, tackle.poleTip(angler), tackle.poleLine())) {
             // Walked away with the pole, or the tip too high: the line lifts the float out of the water.
             tackle.lineOut();
             return false;
         }
         return free || pull.equals(Vec3.ZERO);
+    }
+
+    /**
+     * The line from a rod in a tracked hand holds the float: raised or drawn back, the rod drags it over the water once the line is
+     * straight, and lifts it out where that goes no further, as high as the line is long or against the bank. False then.
+     */
+    private static boolean held(TackleEntity tackle, Vec3 tip) {
+        double line = tackle.lineLength(tip);
+        if (tackle.pole() && tackle.toHand(tip)) {
+            // Raised, and the rig drawn to the bank: out it comes, however low the hand is held.
+            tackle.liftedOut(tip);
+            return false;
+        }
+        if (tackle.water.holdOnLine(tackle, tip, line)) {
+            return true;
+        }
+        if (tackle.position().distanceTo(tip) - line < LIFTS) {
+            // The line and the rod's own spring give that much: a float at its end does not hop in and out.
+            return true;
+        }
+        tackle.liftedOut(tip);
+        return false;
     }
 }

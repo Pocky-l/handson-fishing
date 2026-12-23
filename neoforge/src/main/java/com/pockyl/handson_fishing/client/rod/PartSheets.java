@@ -29,6 +29,11 @@ final class PartSheets {
         return RenderTypes.entityCutout(atlas);
     }
 
+    /** The type a part not on the rod yet is drawn with, see-through: a scene keeps it for after all that is solid. */
+    static RenderType translucent(BakedQuad quad) {
+        return RenderTypes.itemEntityTranslucentCull(quad.sprite().atlasLocation());
+    }
+
     /** {@code quads} split by the atlas each one's texture lies on, in the order the atlases first come. */
     static Map<Identifier, List<BakedQuad>> byAtlas(List<BakedQuad> quads) {
         Map<Identifier, List<BakedQuad>> split = new LinkedHashMap<>();

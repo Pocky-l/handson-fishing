@@ -22,6 +22,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
             "com.pockyl.handson_fishing.mixin.client.FishMountRendererMixin");
 
     private static final String CAMERA_UNBOUND = "com.pockyl.handson_fishing.mixin.client.CameraUnboundHookMixin";
+    private static final String ADAPTIVE_MUSIC = "com.pockyl.handson_fishing.mixin.client.AdaptiveMusicHookMixin";
 
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";
     private static final String LOCAL_PLAYER = "net/minecraft/client/player/LocalPlayer";
@@ -31,11 +32,13 @@ public final class FishingMixins implements IMixinConfigPlugin {
 
     private boolean aquaculture;
     private boolean cameraUnbound;
+    private boolean adaptiveMusic;
 
     @Override
     public void onLoad(String mixinPackage) {
         aquaculture = LoadingModList.get().getModFileById("aquaculture") != null;
         cameraUnbound = LoadingModList.get().getModFileById("lumevale_camera") != null;
+        adaptiveMusic = LoadingModList.get().getModFileById("trueadaptivemusic") != null;
     }
 
     @Override
@@ -46,7 +49,8 @@ public final class FishingMixins implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return (aquaculture || !AQUACULTURE.contains(mixinClassName))
-                && (cameraUnbound || !CAMERA_UNBOUND.equals(mixinClassName));
+                && (cameraUnbound || !CAMERA_UNBOUND.equals(mixinClassName))
+                && (adaptiveMusic || !ADAPTIVE_MUSIC.equals(mixinClassName));
     }
 
     @Override
@@ -60,6 +64,9 @@ public final class FishingMixins implements IMixinConfigPlugin {
 
     @Override
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (CAMERA_UNBOUND.equals(mixinClassName) || ADAPTIVE_MUSIC.equals(mixinClassName)) {
+            targetClass.methods.forEach(FishingMixins::readStandIn);
+        }
         if (CAMERA_UNBOUND.equals(mixinClassName)) {
             targetClass.methods.forEach(FishingMixins::readStandIn);
             targetClass.methods.forEach(FishingMixins::showRod);
@@ -67,7 +74,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
     }
 
     /**
-     * A camera mod's reads of the player's hook asked of {@code CameraHook} instead. Done here and not with {@code @Redirect}: that
+     * Another mod's reads of the player's hook asked of {@code CameraHook} instead. Done here and not with {@code @Redirect}: that
      * one has to know which of their methods are static, and fails the game's start when an update of theirs changes one.
      */
     private static void readStandIn(MethodNode method) {
