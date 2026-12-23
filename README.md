@@ -53,6 +53,10 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 - **The Angler's Journal.** It comes with your first rod blank. Its first chapters show each step in moving drawings,
   and every kind of fish you land gets its place in it.
 - **Rods never break.** These rods take the place of the vanilla rod (and Aquaculture's).
+- **By hand in VR.** With [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), playing standing, the rod is
+  in your hand. Swing it and let go in time to cast, lift it to strike, turn the crank with your other hand (or raise a rod
+  that has no reel), and take the fish off the hook yourself. Parts, dyes and bait go onto the rod by hand too, and the
+  journal hangs in the air before you.
 - **Alone or with Aquaculture 2.** On its own the mod fishes vanilla's fish with its own bone, iron and gold hooks and
   vanilla baits (bread, berries, spider eyes, rotten flesh); with Aquaculture 2 its fish, hooks, baits, fillets and fish
   mounts join in.
@@ -75,6 +79,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 `serverconfig/handson_fishing-server.toml` in the world folder: `trophy_weights` (every fish keeps its weight and stars),
 `hints` (one-time hints on the action bar), `lose_fish` (a fish gets away when the line is forced or left slack) and
 `fish_life` (schools, gulps, leaps and hunts).
+
+`config/handson_fishing-client.toml`, section `vr`: how the rod lies in a tracked hand and how strongly it is felt.
 
 ## Compatibility
 

@@ -7,17 +7,24 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.journal.VrJournal;
 import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.client.rod.RodModels;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
 import com.pockyl.handson_fishing.client.rod.TackleRenderer;
 import com.pockyl.handson_fishing.client.station.RodBehavior;
+import com.pockyl.handson_fishing.client.station.RodButton;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
+import com.pockyl.handson_fishing.client.vr.HandWords;
+import com.pockyl.handson_fishing.client.vr.RodHandling;
+import com.pockyl.handson_fishing.client.vr.RodLook;
 import com.pockyl.handson_fishing.compat.CameraHook;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.registry.FishingParticles;
@@ -71,6 +78,9 @@ public final class FishingClient {
         if (CameraHook.wanted()) {
             NeoForge.EVENT_BUS.addListener(CameraHook::onTick);
         }
+        NeoForge.EVENT_BUS.addListener(RodHandling::onTick);
+        NeoForge.EVENT_BUS.addListener(RodButton::onFrame);
+        NeoForge.EVENT_BUS.addListener(RodButton::onTick);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onTick);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onKey);
@@ -81,6 +91,7 @@ public final class FishingClient {
         NeoForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
         NeoForge.EVENT_BUS.addListener(TackleTooltips::onGather);
         NeoForge.EVENT_BUS.addListener(RodStatsPanel::onRender);
+        NeoForge.EVENT_BUS.addListener(HandWords::onMessage);
         // Last, as FishPose: a renderer cancelled after the push would never pop it (Post is not fired then).
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FishLook::onPre);
         NeoForge.EVENT_BUS.addListener(FishLook::onPost);
@@ -89,6 +100,12 @@ public final class FishingClient {
 
     private static void setup(FMLClientSetupEvent event) {
         DiegesisClient.registerBehavior(HandsOnFishing.id("rod"), view -> new RodBehavior());
+        // Before the rod's: a hand that points at the open journal is the journal's, unless it has a line to see to.
+        VrJournal.register();
+        WorldHands.register(HandsOnFishing.id("rod"), RodHandling.get());
+        // Before the rod's: a hand with a catch in it holds nothing else.
+        WorldHands.registerLook(HandsOnFishing.id("catch"), new HandCatch.Look());
+        WorldHands.registerLook(HandsOnFishing.id("rod"), new RodLook());
         DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
     }
 }

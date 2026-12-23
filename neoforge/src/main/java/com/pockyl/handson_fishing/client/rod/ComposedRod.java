@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.jetbrains.annotations.Nullable;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.pockyl.handson_fishing.look.RodMaterial;
 
 /**
@@ -50,6 +51,13 @@ final class ComposedRod {
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         return cast && held && CastMotion.bend(RodExtras.holder(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true))
                 >= RodBend.MIN;
+    }
+
+    /** How this rod lies on a page that draws it as a picture. */
+    PagePicture onPage() {
+        PoseStack icon = new PoseStack();
+        transforms.getTransform(ItemDisplayContext.GUI).apply(false, icon.last());
+        return PagePicture.of(icon.last().pose());
     }
 
     /** Whether the crank is drawn apart now: it turns in the hands of the one this rod is drawn for. */

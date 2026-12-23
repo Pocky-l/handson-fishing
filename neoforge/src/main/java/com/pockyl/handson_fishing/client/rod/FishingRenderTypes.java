@@ -6,6 +6,8 @@ import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
@@ -22,7 +24,15 @@ public final class FishingRenderTypes {
             .build();
     static final RenderType LINE = RenderType.create("handson_fishing_line", RenderSetup.nonOitBuilder(LINE_PIPELINE).useLightmap().createRenderSetup());
 
+    /** Plain white: the text type has no untextured one since Minecraft 26.3. */
+    private static final Identifier WHITE = HandsOnFishing.id("textures/misc/white.png");
+
     private FishingRenderTypes() {
+    }
+
+    /** Flat coloured plates under text (a card, a slip): the text's own type over plain white, each corner with any place on it. */
+    public static RenderType plate() {
+        return RenderTypes.text(WHITE);
     }
 
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {

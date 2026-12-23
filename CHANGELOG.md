@@ -4,9 +4,17 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.9+26.4.1] - 2026-12-23
+## [1.2.0+26.4.1] - Unreleased
+### Changed
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.30.
+- The server and every player need 1.2.0: a side with an older version is refused at the join.
+
 ### Fixed
 - A fish you have just pulled out of the water is no longer lost if you die, log out or are teleported before it is off the hook: it goes into your inventory, or lies where you died.
+- The rods pictured in the Angler's Journal keep their line on the page, however you hold the book.
+
+### Known limits
+- Fishing by hand in VR came with 1.2.0 for the other Minecraft versions. It is in this file too, but [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft) has no build for 26.4 yet.
 
 ## [1.1.8+26.4.1] - 2026-12-20
 ### Added

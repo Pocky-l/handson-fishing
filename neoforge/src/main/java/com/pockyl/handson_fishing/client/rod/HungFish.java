@@ -18,8 +18,11 @@ import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * A caught fish drawn whole on the line: the model of the fish it is (vanilla's or Aquaculture's), hung by its mouth from the
@@ -28,6 +31,8 @@ import java.util.Map;
  */
 public final class HungFish {
     private static final Map<Integer, Entity> FISH = new HashMap<>();
+    /** Every stand-in still in use, a caught fish in a hand (VR) as well; weak, so it holds no level. */
+    private static final Set<Entity> STAND_INS = Collections.newSetFromMap(new WeakHashMap<>());
     /**
      * The last id given to a stand-in. A client level gives a new entity id 0, which {@link Entity#getId} refuses, and renderers
      * (the tropical fish's, other mods' through it) ask for it; negative ids never meet the server's.
@@ -58,11 +63,7 @@ public final class HungFish {
         }
         // The fish's head points up the line; it faces across the view, so the viewer sees its side.
         Vector3f upLine = new Vector3f(hangs).negate();
-        Vector3f across = new Vector3f((float) toViewer.z, 0.0F, (float) -toViewer.x);
-        if (across.lengthSquared() < 1.0E-6F) {
-            across.set(1.0F, 0.0F, 0.0F);
-        }
-        across.normalize();
+        Vector3f across = across(toViewer);
         float yaw = (float) (Mth.atan2(-across.x, across.z) * Mth.RAD_TO_DEG);
         face(fish, yaw, world);
         // Ticks drive the tail: twice as fast as it swims, a fish out of the water beats hard.
@@ -82,10 +83,84 @@ public final class HungFish {
         return true;
     }
 
+    /** How a catch is drawn: its body's middle in the world, its turn (unturned it looks to +Z, its back up) and size. */
+    public record Lie(Vec3 middle, Quaternionf turn, float size) {
+    }
+
+    /** How the fish {@link #draw} last drew for this bobber hangs from {@code hook} (in the world), or null when it drew none. */
+    @Nullable
+    static Lie lie(int bobberId, Vec3 hook, Vector3f hangs, float size, Vec3 toViewer) {
+        Entity fish = FISH.get(bobberId);
+        if (fish == null) {
+            return null;
+        }
+        Vector3f across = across(toViewer);
+        float yaw = (float) (Mth.atan2(-across.x, across.z) * Mth.RAD_TO_DEG);
+        Quaternionf hangUp = new Quaternionf().rotationTo(across, new Vector3f(hangs).negate());
+        Vector3f middle = new Vector3f(0.0F, fish.getBbHeight() / 2.0F, 0.0F).sub(mouthOffset(fish, yaw));
+        hangUp.transform(middle).mul(size);
+        return new Lie(hook.add(middle.x, middle.y, middle.z), hangUp.rotateY(-yaw * Mth.DEG_TO_RAD), size);
+    }
+
+    /** A stand-in of {@code catchItem} for whoever draws it off the hook ({@link #drawAt}); null when it is no fish with a model. */
+    @Nullable
+    public static Entity standIn(Item catchItem, Level level) {
+        EntityType<?> type = LiveFish.typeOf(catchItem).orElse(null);
+        Entity fish = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        if (fish == null) {
+            return null;
+        }
+        lastStandInId = lastStandInId <= Integer.MIN_VALUE + 1 ? -1 : lastStandInId - 1;
+        fish.setId(lastStandInId);
+        // A stand-in of Starcatcher's wears the caught kind: drawn as it, and found again by it next frame.
+        Starcatcher.dress(fish, catchItem);
+        STAND_INS.add(fish);
+        return fish;
+    }
+
+    /** Draws a stand-in as {@code lie} has it, its tail at {@code ticks} of its beat; the pose is the level's, {@code camera} its origin. */
+    public static void drawAt(Entity fish, Lie lie, Vec3 camera, PoseStack pose,
+            net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState cameraState, int light,
+            float ticks) {
+        @SuppressWarnings("unchecked")
+        EntityRenderer<Entity, net.minecraft.client.renderer.entity.state.EntityRenderState> renderer =
+                (EntityRenderer<Entity, net.minecraft.client.renderer.entity.state.EntityRenderState>) Minecraft.getInstance()
+                        .getEntityRenderDispatcher().getRenderer(fish);
+        if (renderer == null) {
+            return;
+        }
+        face(fish, 0.0F, lie.middle());
+        fish.tickCount = (int) ticks;
+        pose.pushPose();
+        pose.translate(lie.middle().x - camera.x, lie.middle().y - camera.y, lie.middle().z - camera.z);
+        pose.rotate(lie.turn());
+        pose.scale(lie.size(), lie.size(), lie.size());
+        pose.translate(0.0F, -fish.getBbHeight() / 2.0F, 0.0F);
+        net.minecraft.client.renderer.entity.state.EntityRenderState state = renderer.createRenderState(fish, ticks - (int) ticks);
+        state.lightCoords = light;
+        renderer.submit(state, pose, collector, cameraState);
+        pose.popPose();
+    }
+
+    /** The way a hung fish faces across the view, so the viewer sees its side. */
+    private static Vector3f across(Vec3 toViewer) {
+        Vector3f across = new Vector3f((float) toViewer.z, 0.0F, (float) -toViewer.x);
+        if (across.lengthSquared() < 1.0E-6F) {
+            across.set(1.0F, 0.0F, 0.0F);
+        }
+        return across.normalize();
+    }
+
     /** About how long the fish of bobber {@code bobberId} is, mouth to tail (blocks), as last drawn; a small fish's when unknown. */
     static double length(int bobberId) {
         Entity fish = FISH.get(bobberId);
         return fish == null ? 0.35D : Math.max(0.25D, fish.getBbWidth() + 0.1D);
+    }
+
+    /** About how thick it is, back to belly (blocks), as last drawn. */
+    static double thickness(int bobberId) {
+        Entity fish = FISH.get(bobberId);
+        return fish == null ? 0.15D : fish.getBbHeight();
     }
 
     /** The stand-in is not needed any more: the catch landed, or the bobber has none. */
@@ -104,9 +179,9 @@ public final class HungFish {
         }
     }
 
-    /** Whether {@code entity} is a stand-in hung on a line: drawn as in water (FishPose), upright with its tail swimming. */
+    /** Whether {@code entity} is a stand-in, on a line or in a hand: drawn as in water (FishPose), upright with its tail swimming. */
     public static boolean hung(Entity entity) {
-        return entity.getId() < 0 && FISH.containsValue(entity);
+        return entity.getId() < 0 && STAND_INS.contains(entity);
     }
 
     @Nullable
@@ -115,16 +190,11 @@ public final class HungFish {
         if (fish != null && fish.level() == level && LiveFish.itemOf(fish).is(catchItem)) {
             return fish;
         }
-        EntityType<?> type = LiveFish.typeOf(catchItem).orElse(null);
-        fish = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        fish = standIn(catchItem, level);
         if (fish == null) {
             FISH.remove(bobberId);
             return null;
         }
-        lastStandInId = lastStandInId <= Integer.MIN_VALUE + 1 ? -1 : lastStandInId - 1;
-        fish.setId(lastStandInId);
-        // A stand-in of Starcatcher's wears the caught kind: drawn as it, and found again by it next frame.
-        Starcatcher.dress(fish, catchItem);
         FISH.put(bobberId, fish);
         return fish;
     }

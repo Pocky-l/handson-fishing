@@ -30,7 +30,7 @@ import java.util.Map;
  * pixels, so the sections, the guides and the line through them stay joined; long faces are cut into one-pixel slices so the
  * bend reads as a curve, each slice lit by its own turn.
  */
-final class RodBend {
+public final class RodBend {
     /** Below this the rod is drawn straight, from its baked model. */
     static final float MIN = 0.01F;
     /** Where the handle ends and the bend starts, and how long the rod is from there to the tip, in pixels. */
@@ -89,6 +89,16 @@ final class RodBend {
         return new RodBend(amount, way(holder, toModel, partialTick));
     }
 
+    /**
+     * A rod bent toward {@code x}, {@code z} across it (model axes), as far as that vector is long: 1 at full load; null when it is
+     * too short to show. For a rod in a tracked hand (VR), whose load is known in the world.
+     */
+    @Nullable
+    public static RodBend toward(float x, float z) {
+        float amount = Mth.sqrt(x * x + z * z);
+        return amount < MIN ? null : new RodBend(amount, new Vector3f(x / amount, 0.0F, z / amount));
+    }
+
     /** Toward the float, across the rod: the line pulls the tip that way. */
     private static Vector3f way(LivingEntity holder, Matrix4f toModel, float partialTick) {
         Vector3f last = LAST_WAY.get(holder.getId());
@@ -113,7 +123,7 @@ final class RodBend {
     }
 
     /** Moves {@code point} (model pixels) where the bent rod carries it. */
-    Vector3f apply(Vector3f point) {
+    public Vector3f apply(Vector3f point) {
         float s = point.y - BASE_Y;
         if (s <= 0.0F) {
             return point;

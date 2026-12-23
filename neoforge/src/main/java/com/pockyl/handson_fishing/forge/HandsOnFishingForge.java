@@ -23,6 +23,7 @@ import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.client.FishingClient;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.hands.HandsNetwork;
 import com.pockyl.handson_fishing.life.Feed;
 import com.pockyl.handson_fishing.life.FishLife;
 import com.pockyl.handson_fishing.life.LifeCommand;
@@ -65,6 +66,7 @@ public final class HandsOnFishingForge {
         JournalStation.register();
         AnglerNetwork.register(modBus);
         TackleNetwork.register(modBus);
+        HandsNetwork.register(modBus);
         NeoForge.EVENT_BUS.addListener(AnglerNetwork::onLogin);
         NeoForge.EVENT_BUS.addListener(AnglerNetwork::onRespawn);
         NeoForge.EVENT_BUS.addListener(AnglerNetwork::onDatapackSync);

@@ -34,11 +34,15 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.pockyl.diegesis.api.client.WorldHands;
+import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.client.tackle.WaterCues;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
 import com.pockyl.handson_fishing.look.Ramp;
@@ -65,6 +69,9 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
     private static final int LINE_STEPS = 16;
     /** The line's width at the rod's tip, as a share of a pixel of the world: a held rod is drawn smaller than the world. */
     private static final float TIP_WIDTH = 0.65F;
+    /** The same at a rod in a tracked hand (VR), whose own pixel is known: never thinner or wider than this. */
+    private static final float TIP_LEAST = 0.5F;
+    private static final float TIP_MOST = 1.3F;
     /** How far toward the line a fish at full tension pulls the float over. */
     private static final float MAX_TILT = 0.8F;
     /** How far behind the float the leader trails while the rig is drawn through the water at full pull (per block down). */
@@ -75,13 +82,15 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
     private static final double WAVE = 0.045D;
     private static final float WAVE_ROCK = 0.13F;
     /** Blocks a second the float jumps up as the catch is taken off its hook. */
-    private static final double POP_KICK = 0.6D;
+    public static final double POP_KICK = 0.6D;
     /** Where the hand takes a fish, as a share of its length down from the mouth: by the tail. */
     private static final double TAIL_GRIP = 0.85D;
     /** The line's warning colour, which it takes on as it strains toward its top: stop reeling. */
     private static final Ramp STRAINED = new Ramp(0xEE6A55, 0xD8432F, 0x9C2A1E);
     /** Blocks from the eyes the angler's own landed catch hangs from, in first person. */
     private static final double SHOW_DISTANCE = 1.6D;
+    /** The longest a fish hangs from a rod in a tracked hand (VR), blocks to the player: a giant is seen whole, ahead and below. */
+    private static final float LONGEST_IN_HAND = 2.0F;
     /** The catch's size on the hook (an item frame's item is a block across): the lightest of its kind, the heaviest. */
     private static final float CATCH_SMALL = 0.45F;
     private static final float CATCH_LARGE = 0.8F;
@@ -170,9 +179,12 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         Vec3 carried = CastMotion.carried(bobber, partialTick);
         Vec3 self = bobber.getPosition(partialTick);
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
-        Vec3 hangFrom = hangFrom(angler, tipWorld, camera);
+        HeldRod held = HeldRod.of(angler);
+        Vec3 hangFrom = held != null ? tipWorld : hangFrom(angler, tipWorld, camera);
+        // The catch a tracked hand (VR) has taken off the hook is drawn in that hand.
+        boolean offHook = HandCatch.isTaken(cast);
         if (phase == TackleState.LIFT && view.liftAge() >= Catch.liftTicks(cast.pole())) {
-            Vec3 tie = CatchSwing.hang(bobber.getId(), self.add(0.0D, RIDE / 16.0D, 0.0D), hangFrom);
+            Vec3 tie = CatchSwing.hang(bobber.getId(), self.add(0.0D, RIDE / 16.0D, 0.0D), hangFrom, HandCatch.pull(cast, hangFrom));
             carried = tie.subtract(0.0D, RIDE / 16.0D, 0.0D).subtract(self);
         } else {
             CatchSwing.end(bobber.getId());
@@ -211,6 +223,9 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         // From here on in pixels, the world's axes, around the bobber.
         pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
         Vector3f eye = toPixels(camera.subtract(at));
+        // What the float, the hook and the catch turn their faces to.
+        Vec3 viewer = viewer(held, phase, at, camera).subtract(at);
+        Vector3f faced = toPixels(viewer);
         Vector3f toTip = toPixels(tip);
         Vector3f toTipFlat = new Vector3f(toTip.x, 0.0F, toTip.z);
         toTipFlat = toTipFlat.lengthSquared() > 1.0E-4F ? toTipFlat.normalize() : new Vector3f();
@@ -287,7 +302,8 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         hookUp = hookUp.lengthSquared() > 1.0E-4F ? hookUp.normalize() : new Vector3f(up);
         Part hook = look.lure != null ? null : library.hook(look.hook);
 
-        Ramp lineTones = strained(DyeRamps.of(look.line), cast, view, phase, partialTick);
+        Ramp lineTones = strained(DyeRamps.of(look.line), cast, partialTick);
+        float tipWidth = held == null ? TIP_WIDTH : Clamp.clamp(held.pixel(), TIP_LEAST, TIP_MOST);
         LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(), eye, light, lineTones,
                 look.lineStyle, RodLayout.LINE_WIDTH);
         // The line over the water, from the tip: with a shader pack drawn after the water, out of its reflection (LateLines).
@@ -298,9 +314,9 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
             // No float: the hook is where the bobber is, sunk; the line runs to its eye.
             eyelet.set(0.0F, 0.0F, 0.0F);
             hookUp.set(up);
-            sagging(overWater, bobber, eyelet, toTip);
+            sagging(overWater, bobber, eyelet, toTip, tipWidth);
         } else {
-            sagging(overWater, bobber, attach, toTip);
+            sagging(overWater, bobber, attach, toTip, tipWidth);
             if (hook != null) {
                 line.segment(bottom, eyelet);
             }
@@ -308,23 +324,23 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         RodBuffers out = buffers;
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (look.floats) {
-            Hanging.draw(pose, out, library.floatModel(look.floatKind), attach, up, eye, DyeRamps.of(look.cap), DyeRamps.of(look.body),
+            Hanging.draw(pose, out, library.floatModel(look.floatKind), attach, up, faced, DyeRamps.of(look.cap), DyeRamps.of(look.body),
                     light, OverlayTexture.NO_OVERLAY);
         }
         if (hook != null) {
-            Hanging.draw(pose, out, hook, eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
-            Hanging.draw(pose, out, library.bait(look.bait), eyelet, hookUp, eye, plain, plain, light, OverlayTexture.NO_OVERLAY);
+            Hanging.draw(pose, out, hook, eyelet, hookUp, faced, plain, plain, light, OverlayTexture.NO_OVERLAY);
+            Hanging.draw(pose, out, library.bait(look.bait), eyelet, hookUp, faced, plain, plain, light, OverlayTexture.NO_OVERLAY);
         }
         if (look.lure != null) {
             // Its ring toward the rod, the blade trailing behind, rocking about its length as it is drawn through the water.
             Vector3f spoonUp = phase == TackleState.LIFT || toTip.lengthSquared() < 1.0E-4F ? new Vector3f(up)
                     : new Vector3f(toTip).normalize();
-            Hanging.draw(pose, out, library.spoon(look.lure), eyelet, spoonUp, eye, spoonRoll(cast, phase, time),
+            Hanging.draw(pose, out, library.spoon(look.lure), eyelet, spoonUp, faced, spoonRoll(cast, phase, time),
                     DyeRamps.of(look.lureColor), plain, light, OverlayTexture.NO_OVERLAY);
         }
         pose.popPose();
         boolean inWater = phase == TackleState.FIGHT;
-        if (phase == TackleState.LIFT || inWater && live == null) {
+        if (phase == TackleState.LIFT && !offHook || inWater && live == null) {
             Vec3 hookAt = carried.add(eyelet.x / 16.0D, eyelet.y / 16.0D, eyelet.z / 16.0D);
             Vec3 hookWorld = at.add(eyelet.x / 16.0D, eyelet.y / 16.0D, eyelet.z / 16.0D);
             Vector3f hangs = new Vector3f(hookUp).negate();
@@ -362,7 +378,8 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
                     CatchSwing.kick(bobber.getId(), new Vec3(POP_KICK, 0.0D, POP_KICK * 0.5D));
                 }
             }
-            catchOnHook(cast, phase, pose, buffers, light, hookAt, hookWorld, hangs, size, time, partialTick, camera.subtract(at));
+            catchOnHook(cast, phase, pose, buffers, light, hookAt, hookWorld, hangs, size, time, partialTick, viewer,
+                    held == null ? Float.MAX_VALUE : LONGEST_IN_HAND * WorldHands.scale(), at.add(0.0D, RIDE / 16.0D, 0.0D));
         } else {
             HungFish.forget(bobber.getId());
         }
@@ -403,6 +420,17 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
     }
 
     /**
+     * What the tackle turns its face to, in the world: the camera; in VR the head, not either eye, or each would see the float turned
+     * its own way; and hanging from a rod in a tracked hand, back over that rod, so that nothing spins as the head moves by it.
+     */
+    private static Vec3 viewer(@Nullable HeldRod held, TackleState phase, Vec3 at, Vec3 camera) {
+        if (held != null && phase == TackleState.LIFT) {
+            return held.viewer(at);
+        }
+        return WorldHands.head().map(WorldHead::position).orElse(camera);
+    }
+
+    /**
      * The point the landed catch hangs from. The rod's tip, except for the angler's own rod in first person: that rod is drawn
      * at the eyes, so its tip is moved out along its line of sight to {@link #SHOW_DISTANCE}. On the screen the catch still hangs
      * straight down from the tip, and it is seen whole, at arm's length, instead of filling the view.
@@ -421,11 +449,11 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
      * The line's colours under a fish's pull: from half its strength the line warms toward {@link #STRAINED}, all the way at its
      * top. The angler reads it at a glance: a red line, stop reeling; its own colour again, reel.
      */
-    private static Ramp strained(Ramp own, TackleEntity cast, TackleView view, TackleState phase, float partialTick) {
-        if (phase != TackleState.FIGHT) {
+    static Ramp strained(Ramp own, @Nullable TackleEntity cast, float partialTick) {
+        if (cast == null || cast.state() != TackleState.FIGHT) {
             return own;
         }
-        float strain = Clamp.clamp((view.tension(partialTick) - 0.45F) / 0.5F, 0.0F, 1.0F);
+        float strain = Clamp.clamp((TackleView.of(cast).tension(partialTick) - 0.45F) / 0.5F, 0.0F, 1.0F);
         if (cast.locked()) {
             strain = 1.0F;
         }
@@ -450,12 +478,6 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
                 + 0.15F * Mth.sin(time * 0.53F + phase * 2.3F);
     }
 
-    /**
-     * The catch on the hook. Out of the water a fish hangs whole by its mouth, head up the line, side on to the viewer, beating its
-     * tail ({@link HungFish}); what has no fish model (junk, treasure) hangs as its item along the line and swings. In the water
-     * only what has no live fish to show is drawn, trailing on the leader. Item sizes follow the catch's weight.
-     * {@code hook}: in the pose's frame; {@code world}: the same point in the world; {@code hangs}: down the line from the hook.
-     */
     /** How far {@code at} is above the first solid block under it (blocks), at most 16. */
     private static double dropUnder(Level level, Vec3 at) {
         BlockPos.MutableBlockPos pos = BlockPos.containing(at).mutable();
@@ -468,8 +490,15 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         return 16.0D;
     }
 
+    /**
+     * The catch on the hook. Out of the water a fish hangs whole by its mouth, head up the line, side on to the viewer, beating its
+     * tail ({@link HungFish}); what has no fish model (junk, treasure) hangs as its item along the line and swings. In the water
+     * only what has no live fish to show is drawn, trailing on the leader. Item sizes follow the catch's weight.
+     * {@code hook}: in the pose's frame; {@code world}: the same point in the world; {@code hangs}: down the line from the hook;
+     * {@code longest}: blocks no fish out of the water is drawn longer than; {@code tie}: where the float is tied, in the world.
+     */
     private static void catchOnHook(TackleEntity bobber, TackleState phase, PoseStack pose, RodBuffers buffers, int light,
-            Vec3 hook, Vec3 world, Vector3f hangs, float size, float time, float partialTick, Vec3 toViewer) {
+            Vec3 hook, Vec3 world, Vector3f hangs, float size, float time, float partialTick, Vec3 toViewer, float longest, Vec3 tie) {
         ItemStack caught = bobber.caught();
         if (caught.isEmpty()) {
             return;
@@ -479,10 +508,17 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         float weighs = bobber.fishWeight() > 0.0F ? Catches.scale(caught.getItem(), bobber.fishWeight()) : 1.0F;
         if (lifted) {
             // Out of the water a monster hangs as long as the drop under it allows: its tail never goes into the ground.
-            weighs = Math.min(weighs, Math.max(1.0F, (float) ((dropUnder(bobber.level(), world) - 0.1D) / HungFish.length(bobber.getId()))));
+            double most = Math.min(longest, dropUnder(bobber.level(), world) - 0.1D);
+            weighs = Math.min(weighs, Math.max(1.0F, (float) (most / HungFish.length(bobber.getId()))));
         }
+        boolean minded = lifted && HandCatch.minds(bobber);
         if (lifted && HungFish.draw(bobber.getId(), caught.getItem(), bobber.level(), world, pose, collector, cameraState, light, hook, hangs, size * weighs,
                 toViewer, time, partialTick)) {
+            HungFish.Lie lie = minded ? HungFish.lie(bobber.getId(), world, hangs, size * weighs, toViewer) : null;
+            if (lie != null) {
+                HandCatch.hung(bobber, caught, lie, new Vec3(hangs), HungFish.length(bobber.getId()) * lie.size(),
+                        HungFish.thickness(bobber.getId()) * lie.size(), lie.middle().distanceTo(tie));
+            }
             return;
         }
         float scale = catchScale(bobber) * size;
@@ -492,10 +528,17 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
         pose.pushPose();
         pose.translate(hook.x, hook.y, hook.z);
         // Along the line: the item's up runs up the line, its face to the viewer.
-        pose.rotate(new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f(hangs).negate()));
+        Quaternionf along = new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f(hangs).negate());
+        pose.rotate(along);
         Vector3f viewer = new Quaternionf().rotationTo(new Vector3f(hangs).negate(), new Vector3f(0.0F, 1.0F, 0.0F))
                 .transform(new Vector3f((float) toViewer.x, (float) toViewer.y, (float) toViewer.z));
-        pose.rotate(Axis.YP.rotation((float) Mth.atan2(viewer.x, viewer.z)));
+        float faces = (float) Mth.atan2(viewer.x, viewer.z);
+        pose.rotate(Axis.YP.rotation(faces));
+        if (minded) {
+            Vec3 middle = world.add(new Vec3(hangs).scale(0.45D * scale));
+            HandCatch.hung(bobber, caught, new HungFish.Lie(middle, along.rotateY(faces), scale), new Vec3(hangs), 0.8D * scale, 0.5D * scale,
+                    middle.distanceTo(tie));
+        }
         if (lifted) {
             pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(time * 0.6F) * 8.0F));
         } else if (lies) {
@@ -543,7 +586,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
      * Whether the item's picture runs corner to corner (fish, sticks, rods, tools, bows), so it hangs by a corner; others (a boot, a
      * book, a bottle, a block) are drawn upright.
      */
-    private static boolean diagonal(ItemStack stack) {
+    public static boolean diagonal(ItemStack stack) {
         Item item = stack.getItem();
         return stack.is(ItemTags.FISHES) || stack.has(net.minecraft.core.component.DataComponents.TOOL) || stack.has(net.minecraft.core.component.DataComponents.WEAPON) || item instanceof FishingRodItem || item instanceof ProjectileWeaponItem
                 || item instanceof FoodOnAStickItem<?> || stack.is(Items.STICK) || stack.is(Items.BONE) || stack.is(Items.BLAZE_ROD)
@@ -552,13 +595,13 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
 
     /**
      * The line from the float to the tip, hanging between them as {@link CastMotion#castLine} lays it (a reel's as vanilla's, a
-     * pole's by its slack). It narrows toward the tip to the held rod's own pixel, so it meets the rod as one line.
+     * pole's by its slack). It narrows toward the tip to the held rod's own pixel ({@code tipWidth}), so it meets the rod as one line.
      */
-    private static void sagging(LineRibbon line, TackleEntity bobber, Vector3f from, Vector3f to) {
+    private static void sagging(LineRibbon line, TackleEntity bobber, Vector3f from, Vector3f to, float tipWidth) {
         Vector3f[] points = CastMotion.castLine(bobber, from, to, LINE_STEPS);
         float[] widths = new float[LINE_STEPS + 1];
         for (int i = 0; i <= LINE_STEPS; i++) {
-            widths[i] = 1.0F - (1.0F - TIP_WIDTH) * i / LINE_STEPS;
+            widths[i] = 1.0F - (1.0F - tipWidth) * i / LINE_STEPS;
         }
         line.path(points, widths);
     }
