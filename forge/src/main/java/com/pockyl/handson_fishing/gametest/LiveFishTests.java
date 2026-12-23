@@ -448,4 +448,35 @@ public final class LiveFishTests {
         check(helper, ratio > 2.6D && ratio < 3.4D, "about three times as long: " + ratio);
         helper.succeed();
     }
+
+    /** In a one-block pool a bite is unseen but waits as long as a fish would swim: the first call only starts that wait. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty", batch = "tiny_pool", timeoutTicks = 20)
+    public static void tinyPoolBitesNoSooner(GameTestHelper helper) {
+        BlockPos hole = new BlockPos(1, 1, 1);
+        for (BlockPos side : BlockPos.betweenClosed(0, 0, 0, 2, 1, 2)) {
+            helper.setBlock(side, net.minecraft.world.level.block.Blocks.STONE);
+        }
+        helper.setBlock(hole, net.minecraft.world.level.block.Blocks.WATER);
+        Vec3 float0 = helper.absoluteVec(new Vec3(1.5D, 1.9D, 1.5D));
+        check(helper, LiveFish.cramped(helper.getLevel(), float0.add(0.0D, -0.4D, 0.0D)), "a one-block pool is cramped");
+        boolean vanilla = !com.pockyl.handson_fishing.compat.Tide.loaded() && !com.pockyl.handson_fishing.compat.Starcatcher.loaded()
+                && !com.pockyl.handson_fishing.compat.Aquaculture.loaded();
+        int nibbled = 0;
+        for (int i = 0; i < 40; i++) {
+            net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+            player.setPos(float0.x, float0.y + 0.2D, float0.z - 1.5D);
+            ItemStack rod = Anglers.rod(com.pockyl.handson_fishing.look.RodMaterial.WOODEN, false, true);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, rod);
+            TackleEntity tackle = TackleEntity.placed(player, rod, float0, TackleState.WAIT);
+            tackle.onLine().somethingComes(null, false);
+            check(helper, !vanilla || tackle.state() != TackleState.NIBBLE, "a fish bit at once in a one-block pool");
+            for (int again = 0; again < 6 && tackle.state() == TackleState.WAIT; again++) {
+                tackle.onLine().somethingComes(null, false);
+            }
+            nibbled += tackle.state() == TackleState.NIBBLE ? 1 : 0;
+            tackle.discard();
+        }
+        check(helper, nibbled > 0, "the next bite there is a fish's");
+        helper.succeed();
+    }
 }

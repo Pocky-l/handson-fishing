@@ -75,6 +75,12 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
+        gameTestServerFarmersDelight {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-farmersdelight')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO
@@ -137,6 +143,10 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    farmersdelight {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 obfuscation.createRemappingConfiguration(configurations.aquaculture)
 obfuscation.createRemappingConfiguration(configurations.tide)
@@ -145,6 +155,7 @@ obfuscation.createRemappingConfiguration(configurations.lavafishing)
 obfuscation.createRemappingConfiguration(configurations.lilis)
 obfuscation.createRemappingConfiguration(configurations.netherdepths)
 obfuscation.createRemappingConfiguration(configurations.hybridaquatic)
+obfuscation.createRemappingConfiguration(configurations.farmersdelight)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
@@ -185,6 +196,8 @@ dependencies {
     modHybridaquatic "maven.modrinth:hybrid-api:${hybridapi_version}"
     modHybridaquatic "maven.modrinth:geckolib:${geckolib_version}"
     modHybridaquatic "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
+    modCompileOnly "maven.modrinth:farmers-delight:${farmersdelight_version}"
+    modFarmersdelight "maven.modrinth:farmers-delight:${farmersdelight_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -213,7 +226,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-lilis',
-            'gametest-netherdepths', 'gametest-hybridaquatic']
+            'gametest-netherdepths', 'gametest-hybridaquatic', 'gametest-farmersdelight']
             .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
@@ -265,6 +278,12 @@ var syncHybridAquaticMods = tasks.register('syncHybridAquaticMods', Sync) {
     into 'run/gametest-hybridaquatic/mods'
 }
 tasks.named('runGameTestServerHybridAquatic') { dependsOn syncHybridAquaticMods, prepareGameTestServer }
+var syncFarmersDelightMods = tasks.register('syncFarmersDelightMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.farmersdelight)
+    into 'run/gametest-farmersdelight/mods'
+}
+tasks.named('runGameTestServerFarmersDelight') { dependsOn syncFarmersDelightMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

@@ -4,6 +4,15 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - Unreleased
+### Added
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s rod and tackle templates dress your rod: click the blank with one while building it. Each of the 20 gives a look of its own and one point to one stat. Another template takes its place, and the old one comes back to you.
+- The templates that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) gave only in its minigame come up with their fish: one time in four, and always with a fish of the most stars.
+- A big fish gives more slices on [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight)'s cutting board, a giant whole stacks of them. A small one gives as many as before.
+
+### Changed
+- Fish no longer bite sooner in a one-block pool than in a pond.
+
 ## [1.2.0] - 2026-12-23
 ### Added
 - In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike, turn the reel's crank with the other hand.

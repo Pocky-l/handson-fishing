@@ -1,0 +1,7 @@
+{
+  "parent": "handson_fishing:item/rod/body/wooden",
+  "textures": {
+    "particle": "handson_fishing:item/rod/body/skin/frog",
+    "t": "handson_fishing:item/rod/body/skin/frog"
+  }
+}

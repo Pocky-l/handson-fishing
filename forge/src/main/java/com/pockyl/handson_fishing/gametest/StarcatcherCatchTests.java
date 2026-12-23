@@ -32,6 +32,10 @@ import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.rod.BlankMaterials;
+import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodParts;
+import com.pockyl.handson_fishing.rod.RodSkins;
 import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.Tackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
@@ -437,5 +441,59 @@ public final class StarcatcherCatchTests {
     /** The id of the entry of Starcatcher's fish registry with this path. */
     private static ResourceLocation entry(GameTestHelper helper, String path) {
         return StarcatcherBridge.entries(helper.getLevel()).stream().filter(id -> id.getPath().equals(path)).findFirst().orElseThrow();
+    }
+
+    /** Every template Starcatcher has dresses our rod: a look, a point of its stat, the blank and the parts as they were. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty", timeoutTicks = 20)
+    public static void templatesDressOurRod(GameTestHelper helper) {
+        int templates = 0;
+        for (Item item : ForgeRegistries.ITEMS.getValues()) {
+            ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+            if (Starcatcher.MOD_ID.equals(id.getNamespace()) && id.getPath().endsWith("_smithing_template")) {
+                templates++;
+                check(helper, RodSkins.of(new ItemStack(item)) != null, "no skin for " + id);
+            }
+        }
+        check(helper, templates == RodSkins.names().size(), templates + " templates, " + RodSkins.names().size() + " skins");
+        ItemStack rod = Anglers.rod(RodMaterial.IRON, true, true);
+        TackleStats bare = TackleStats.of(rod);
+        for (String skin : RodSkins.names()) {
+            ItemStack template = RodSkins.template(skin);
+            check(helper, skin.equals(RodSkins.of(template)), "the template of " + skin + ": " + template);
+            TackleStats then = TackleStats.withPart(rod, template);
+            check(helper, then != null, "the panel shows what " + skin + " changes");
+            ItemStack old = RodSkins.template(RodData.skin(rod));
+            template.setCount(2);
+            ItemStack back = RodSkins.dress(rod, template);
+            check(helper, back != null && ItemStack.isSameItem(back, old) && template.getCount() == 1,
+                    skin + " takes one template and gives " + old + " back, not " + back);
+            check(helper, RodSkins.dress(rod, template) == null && template.getCount() == 1, "the same skin again takes nothing");
+            RodParts parts = RodParts.of(rod);
+            check(helper, parts != null && skin.equals(parts.skin()) && parts.material() == RodMaterial.IRON && parts.line(),
+                    "the look follows: " + parts);
+            TackleStats stats = TackleStats.of(rod);
+            RodSkins.part(skin).points().forEach((stat, points) ->
+                    check(helper, stats.get(stat) == bare.get(stat) + points && stats.get(stat) == then.get(stat), skin + " gives " + stat));
+            check(helper, stats.strength() == bare.strength(), skin + " makes no rod stronger");
+        }
+        check(helper, BlankMaterials.install(rod, new ItemStack(Items.DIAMOND, 3)) && RodData.skin(rod) != null,
+                "a new blank keeps its skin");
+        helper.succeed();
+    }
+
+    /** The templates Starcatcher keeps on its minigame's treasure bar come up with their fish: now and then, always with a perfect one. */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "pool", timeoutTicks = 40)
+    public static void templateComesWithItsFish(GameTestHelper helper) {
+        ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
+        ItemStack fish = new ItemStack(Anglers.item(Starcatcher.MOD_ID, "willish"));
+        check(helper, "kimbe".equals(RodSkins.of(Starcatcher.template(player, fish, true))), "a perfect willish brings its template");
+        int came = 0;
+        for (int i = 0; i < 400; i++) {
+            came += Starcatcher.template(player, fish, false).isEmpty() ? 0 : 1;
+        }
+        check(helper, came > 50 && came < 160, "about one willish in four brings it: " + came + " of 400");
+        check(helper, Starcatcher.template(player, new ItemStack(Items.COD), true).isEmpty(), "a cod guards none");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
     }
 }

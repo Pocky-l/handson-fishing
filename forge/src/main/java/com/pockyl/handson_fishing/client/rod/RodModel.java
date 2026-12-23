@@ -31,8 +31,8 @@ final class RodModel extends BakedModelWrapper<BakedModel> {
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity,
                     int seed) {
                 RodParts parts = RodParts.of(stack);
-                ComposedRod rod = parts == null ? null : library.composed(new RodLibrary.Look(parts.material(), parts.reel(),
-                        parts.line(), isCast(stack, entity)));
+                ComposedRod rod = parts == null ? null : library.composed(new RodLibrary.Look(parts.material(), parts.skin(),
+                        parts.reel(), parts.line(), isCast(stack, entity)));
                 if (rod == null) {
                     rod = library.composed(plainLook);
                 }

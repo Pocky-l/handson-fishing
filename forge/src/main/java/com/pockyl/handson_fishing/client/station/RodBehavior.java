@@ -34,6 +34,7 @@ import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.FloatItem;
 import com.pockyl.handson_fishing.rod.HookKind;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodSkins;
 import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.SpoonItem;
 import com.pockyl.handson_fishing.rod.Tackle;
@@ -717,9 +718,9 @@ public final class RodBehavior implements StationBehavior {
         });
     }
 
-    /** Whether {@code carried} installs a new blank material on {@code rod} ({@link BlankMaterials#installs}). */
+    /** Whether {@code carried} makes the blank another: a material that installs, or a skin's template. */
     static boolean installs(ItemStack rod, ItemStack carried) {
-        return BlankMaterials.installs(rod, carried);
+        return BlankMaterials.installs(rod, carried) || RodSkins.fits(rod, carried);
     }
 
     /** What the drawer offers at the rod: reels, the tackle (ours, Aquaculture's), spoons, and materials that install. */

@@ -12,12 +12,13 @@ import com.pockyl.handson_fishing.look.RodMaterial;
 
 /**
  * What our rod keeps on its stack besides its tackle (hook, bait, line and bobber in the tag {@code Inventory}, {@link RodTackle}): the
- * blank's material, the reel and the lure (a spoon), under the tag {@code handson_fishing}. Read without Diegesis, so the item,
+ * blank's material and its skin, the reel and the lure (a spoon), under the tag {@code handson_fishing}. Read without Diegesis, so the item,
  * its model and its casting know them anywhere.
  */
 public final class RodData {
     public static final String KEY = HandsOnFishing.MOD_ID;
     private static final String MATERIAL = "Material";
+    private static final String SKIN = "Skin";
     private static final String REEL = "Reel";
     private static final String LURE = "Lure";
     /** Our reels are named {@code <kind>_reel}; their models {@code item/rod/reel/<kind>}. */
@@ -35,6 +36,18 @@ public final class RodData {
 
     public static void setMaterial(ItemStack stack, RodMaterial material) {
         stack.getOrCreateTagElement(KEY).putString(MATERIAL, material.modelName());
+    }
+
+    /** The name of the blank's skin ({@link RodSkins}); null for a bare blank or a skin not known. */
+    @Nullable
+    public static String skin(ItemStack stack) {
+        CompoundTag own = stack.getTagElement(KEY);
+        String skin = own == null ? "" : own.getString(SKIN);
+        return !skin.isEmpty() && !RodSkins.part(skin).isEmpty() ? skin : null;
+    }
+
+    public static void setSkin(ItemStack stack, String skin) {
+        stack.getOrCreateTagElement(KEY).putString(SKIN, skin);
     }
 
     /** The reel on the rod, empty without one. */
