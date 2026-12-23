@@ -27,7 +27,6 @@
 
 <h2 style="text-align:center"><span style="color:#3fa7b8">By hand in VR</span></h2>
 <p style="text-align:center"><em>With <a href="https://www.curseforge.com/minecraft/mc-mods/vivecraft">Vivecraft</a> (Minecraft 1.20.1 to 26.3), playing standing, the rod is in your hand. Swing it and let go in time to cast, lift it to strike, turn the crank with your other hand (or just raise a rod that has no reel) and keep an eye on how the rod bends.<br>Take the fish off the hook, look at it, and let it go over the water or keep it. Parts, dyes and bait go onto the rod by hand too, and the journal hangs open in the air beside you while you fish.</em></p>
-<p style="text-align:center"><em>With <a href="https://www.curseforge.com/minecraft/mc-mods/vivecraft">Vivecraft</a> on Minecraft 1.20.1, playing standing, the rod is in your hand. Swing it to cast, lift it to strike, turn the crank with your other hand and keep an eye on how the rod bends.<br>Take the fish off the hook, look at it, and let it go over the water or keep it. Parts, dyes and bait go onto the rod by hand too, and the journal's pages turn like a book's.</em></p>
 
 <hr>
 
