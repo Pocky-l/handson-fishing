@@ -12,8 +12,8 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.hands.ButtonPress;
 import com.pockyl.handson_fishing.hands.RodBench;
-import com.pockyl.handson_fishing.hands.RodBench.Hung;
 import com.pockyl.handson_fishing.hands.RodGrip;
 import com.pockyl.handson_fishing.station.RodStation;
 
@@ -31,8 +31,6 @@ public final class BenchTests {
     /** Pixels of the rod in a metre at its size in the hand, and the size itself. */
     private static final float SIZE = 0.62F;
     private static final float METRE = 16.0F / SIZE;
-    /** The top of the tallest reel's drum in the hand, along the rod. */
-    private static final float REEL_TOP = 14.0F;
 
     private BenchTests() {
     }
@@ -88,37 +86,51 @@ public final class BenchTests {
         check(helper, there.distance(code) < 1.0E-5F, what + " is " + there + " in the scene, " + code + " in the code");
     }
 
-    /** What hangs from the line hangs ahead of the reel, a hand's breadth apart, under the blank and never through it. */
+    /** Everything on the line hangs within the free hand's reach, far enough apart to take the right part, by any float. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void rigHangsWithinReach(GameTestHelper helper) {
-        Hung[] order = {Hung.BAIT, Hung.HOOK, Hung.FLOAT};
-        float before = REEL_TOP;
-        for (Hung hung : order) {
-            float apart = (hung.along() - before) / METRE;
-            check(helper, hung == Hung.BAIT ? apart > 0.05F : apart > 0.1F && apart < 0.16F, hung + " hangs " + apart + " m from the one before");
-            float fromHand = (hung.along() - RodGrip.GRIP_Y) / METRE;
-            check(helper, fromHand < 0.65F, hung + " hangs " + fromHand + " m from the rod's hand");
-            before = hung.along();
+        float ahead = (RodBench.leaves(new Vector3f(0.0F, 0.0F, -1.0F)) - RodGrip.GRIP_Y) / METRE;
+        check(helper, ahead > 0.4F && ahead < 0.65F, "the line of a level rod hangs " + ahead + " m from the rod's hand");
+        for (float floatBottom : new float[] {0.0F, 4.0F, 8.0F}) {
+            // The middles of a float, a hook and a bait, from their ties.
+            float hook = RodBench.THREAD + RodBench.toHook(floatBottom);
+            float fromFloat = (hook + 1.0F - RodBench.THREAD - 2.0F) / METRE;
+            float toBait = (RodBench.BAIT_LOWER + 2.3F - 1.0F) / METRE;
+            check(helper, fromFloat > 0.15F, "the hook hangs " + fromFloat + " m under a float of " + floatBottom);
+            check(helper, toBait > 0.1F, "the bait sits " + toBait + " m under the hook");
+            check(helper, hook - RodBench.THREAD > floatBottom, "line shows between a float of " + floatBottom + " and the hook");
+            check(helper, (hook + 4.5F) / METRE < 0.7F, "the end of the line hangs " + (hook + 4.5F) / METRE + " m under the rod");
         }
-        // However the wrist is turned, down to a rod held upright.
-        for (int roll = 0; roll < 360; roll += 15) {
-            for (float level : new float[] {1.0F, 0.8F, 0.4F, 0.0F}) {
-                double at = Math.toRadians(roll);
-                Vector3f down = new Vector3f((float) Math.sin(at) * level, -(float) Math.sqrt(1.0F - level * level), (float) Math.cos(at) * level);
-                Vector3f side = RodBench.side(down);
-                check(helper, Math.abs(side.length() - 1.0F) < 1.0E-4F && side.y == 0.0F, "the threads leave the blank to a side, not " + side);
-                Vector3f from = RodBench.keeper(Hung.HOOK.along(), side);
-                for (float way = 0.0F; way <= 1.0F; way += 0.1F) {
-                    float off = RodBench.fromBlank(new Vector3f(down).mul(RodBench.THREAD * way).add(from));
-                    check(helper, off > 1.3F, "the thread hangs through the blank (" + off + " px) at a roll of " + roll + ", level " + level);
-                }
-            }
-        }
-        check(helper, RodBench.side(new Vector3f(0.0F, 0.0F, -1.0F)).x < -0.4F, "with the reel under the rod they hang to the free hand's side");
         helper.succeed();
     }
 
-    /** The hand has the nearest part, none that is not there, and the bare rod only by its handle, its reel and its blank. */
+    /** However the wrist is turned, the line hangs neither through the blank nor through the reel under a raised rod. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void rigHangsClearOfTheRod(GameTestHelper helper) {
+        float length = RodBench.THREAD + RodBench.toHook(4.0F) + 4.5F;
+        for (int roll = 0; roll < 360; roll += 5) {
+            for (int raised = -60; raised <= 90; raised += 2) {
+                double at = Math.toRadians(roll);
+                double up = Math.toRadians(raised);
+                float level = (float) Math.cos(up);
+                Vector3f down = new Vector3f((float) Math.sin(at) * level, -(float) Math.sin(up), -(float) Math.cos(at) * level);
+                Vector3f side = RodBench.side(down);
+                check(helper, Math.abs(side.length() - 1.0F) < 1.0E-4F && side.y == 0.0F, "the line leaves the blank to a side, not " + side);
+                Vector3f from = RodBench.keeper(RodBench.leaves(down), RodBench.aside(down), side);
+                for (float way = 0.0F; way <= 1.0F; way += 0.05F) {
+                    Vector3f point = new Vector3f(down).mul(length * way).add(from);
+                    float off = RodBench.fromBlank(point);
+                    check(helper, off > 1.3F, "the line hangs through the blank (" + off + " px) at a roll of " + roll + ", raised " + raised);
+                    // The reel's drum and body: about 4 px round its axle, 2 px to either side of the blank.
+                    boolean inReel = Math.abs(point.x - RodGrip.AXIS) < 2.0F && Math.hypot(point.y - RodGrip.AXLE_Y, point.z - RodGrip.AXLE_Z) < 4.0D;
+                    check(helper, !inReel, "the line hangs through the reel at " + point + ", a roll of " + roll + ", raised " + raised);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /** The hand has the nearest part, and none that is not there. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void handIsAtTheNearestPart(GameTestHelper helper) {
         Vector3fc[] places = {new Vector3f(8.0F, 10.0F, 4.0F), null, new Vector3f(6.0F, 19.0F, 2.0F), new Vector3f(6.0F, 22.8F, 2.0F)};
@@ -128,11 +140,50 @@ public final class BenchTests {
         check(helper, RodBench.nearest(new Vector3f(6.0F, 21.9F, 2.0F), places, radii, reach) == 3, "at the float");
         check(helper, RodBench.nearest(new Vector3f(8.0F, 11.0F, 1.0F), places, radii, reach) == 0, "at the reel, not at the line that is not on");
         check(helper, RodBench.nearest(new Vector3f(8.0F, 2.0F, 8.0F), places, radii, reach) == -1, "at the butt there is no part");
-        check(helper, RodBench.atRod(new Vector3f(8.0F, 2.0F, 9.0F), true, METRE), "the handle behind the hand is the rod");
-        check(helper, RodBench.atRod(new Vector3f(4.0F, 10.0F, 2.0F), true, METRE), "the crank is the rod's");
-        check(helper, !RodBench.atRod(new Vector3f(3.0F, 10.0F, 0.0F), false, METRE), "without a reel there is nothing to take there");
-        check(helper, !RodBench.atRod(new Vector3f(8.0F, 28.0F, 8.0F), true, METRE), "the tip is no place to take it up");
-        check(helper, !RodBench.atRod(new Vector3f(8.0F + 0.3F * METRE, 12.0F, 8.0F), true, METRE), "nor is a hand 30 cm off");
+        helper.succeed();
+    }
+
+    /** Looks at the button {@code times} times, {@code passed} seconds apart, and tells the one thing it said. */
+    private static ButtonPress.Said looks(GameTestHelper helper, ButtonPress press, boolean clicked, boolean down, double passed, int times) {
+        ButtonPress.Said told = ButtonPress.Said.NOTHING;
+        for (int i = 0; i < times; i++) {
+            ButtonPress.Said said = press.look(clicked && i == 0, down, passed);
+            check(helper, said == ButtonPress.Said.NOTHING || told == ButtonPress.Said.NOTHING, "one press said " + told + " and " + said);
+            told = said == ButtonPress.Said.NOTHING ? told : said;
+        }
+        return told;
+    }
+
+    /** The inventory button: let go soon it is a short press, kept down a held one, each told once. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void buttonTellsShortFromHeld(GameTestHelper helper) {
+        double frame = 1.0D / 90.0D;
+        ButtonPress press = new ButtonPress();
+        for (int again = 0; again < 3; again++) {
+            check(helper, looks(helper, press, true, true, frame, 20) == ButtonPress.Said.NOTHING, "0.2 s down is nothing yet");
+            check(helper, looks(helper, press, false, false, frame, 5) == ButtonPress.Said.SHORT, "let go after 0.2 s it is a short press");
+        }
+        check(helper, looks(helper, press, true, true, frame, 200) == ButtonPress.Said.HELD, "kept down it is a held one, once");
+        check(helper, looks(helper, press, true, true, frame, 200) == ButtonPress.Said.NOTHING, "a key's repeats are no new press");
+        check(helper, looks(helper, press, false, false, frame, 5) == ButtonPress.Said.NOTHING, "letting go of a held one says no more");
+        check(helper, looks(helper, press, true, true, frame, 4) == ButtonPress.Said.NOTHING && press.waits(), "the next press counts from its own start");
+        check(helper, looks(helper, press, false, false, frame, 1) == ButtonPress.Said.SHORT && !press.waits(), "and is a short one");
+        helper.succeed();
+    }
+
+    /** A press is neither lost between two looks nor made long by a game that stood still, and one broken off says nothing. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void buttonLosesNoPress(GameTestHelper helper) {
+        ButtonPress press = new ButtonPress();
+        check(helper, press.look(true, false, 0.01D) == ButtonPress.Said.SHORT, "down and up between two looks is a short press");
+        check(helper, press.look(false, false, 0.01D) == ButtonPress.Said.NOTHING, "told once");
+        check(helper, press.look(true, true, 5.0D) == ButtonPress.Said.NOTHING, "the time before a press is none of it");
+        check(helper, press.look(false, true, 3.0D) == ButtonPress.Said.NOTHING, "a game that stood still for 3 s held nothing");
+        check(helper, press.look(false, false, 0.01D) == ButtonPress.Said.SHORT, "and the press is still a short one");
+        press.look(true, true, 0.01D);
+        press.forget();
+        check(helper, looks(helper, press, false, true, 0.1D, 20) == ButtonPress.Said.NOTHING, "a press broken off by a screen says nothing, held on or not");
+        check(helper, press.look(false, false, 0.01D) == ButtonPress.Said.NOTHING && !press.waits(), "nor as it is let go");
         helper.succeed();
     }
 }

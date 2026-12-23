@@ -17,8 +17,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import com.pockyl.diegesis.api.client.DiegesisClient;
-import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.NodeView;
 import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.client.WorldHand;
@@ -30,7 +28,6 @@ import com.pockyl.handson_fishing.client.rod.RodExtras;
 import com.pockyl.handson_fishing.client.stats.StatsCard;
 import com.pockyl.handson_fishing.client.vr.HandCatch;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
-import com.pockyl.handson_fishing.client.vr.RodFeel;
 import com.pockyl.handson_fishing.hands.RodBench;
 import com.pockyl.handson_fishing.hands.RodBench.Hung;
 import com.pockyl.handson_fishing.hands.RodGrip;
@@ -43,9 +40,9 @@ import java.util.Map;
 
 /**
  * The rod's scene while it lies in the tracked hand that holds the rod (VR): the rod stays where the hand has it, drawn as it was
- * ({@link HeldRod}), what hangs from its line hangs at the reel ({@link HandRig}) and the free hand takes parts off and puts them on.
+ * ({@link HeldRod}), the end of its line hangs ahead of the reel ({@link HandRig}) and the free hand takes parts off and puts them on.
  * One place at a time is there for that hand: with a part in the fist the one the part goes to, with an empty hand the nearest that
- * has something to take. The hand shut at the bare rod leaves the scene. What a part does as it goes on is {@link RodBehavior}'s as
+ * has something to take. What a part does as it goes on is {@link RodBehavior}'s as
  * on a flat screen.
  */
 final class RodInHand {
@@ -54,13 +51,15 @@ final class RodInHand {
     private static final float LAYS = 0.13F;
     /** The same to the blank: anything that goes on may be let go right at the rod. */
     private static final float AT_BLANK = 0.09F;
+    /** Metres from the blank within which the empty hand is at the rod: closing there it neither hits nor uses anything. */
+    private static final float AT_ROD = 0.15F;
     /** Metres from the blank within which a part in the fist shows in the stats what it would change. */
     private static final float WEIGHS = 0.45F;
     /** How big a place is, by its number, in the rod's pixels: the reel's drum, the line on it, hook, float, bait, spoon. */
     private static final float[] RADII = {3.0F, 3.0F, 1.5F, 2.2F, 1.2F, 2.5F};
     private static final float KNOT_RADIUS = 2.0F;
     /** Pixels under its tie the middle of what hangs there is. */
-    private static final float HOOK_MIDDLE = 1.5F;
+    private static final float HOOK_MIDDLE = 1.0F;
     private static final float FLOAT_MIDDLE = 2.0F;
     private static final float BAIT_MIDDLE = 2.3F;
     private static final float SPOON_MIDDLE = 3.5F;
@@ -263,19 +262,12 @@ final class RodInHand {
         view.node(node).filter(found -> found.isEnabled() != on).ifPresent(found -> found.setEnabled(on));
     }
 
-    /** The free hand shut. A part at it is the library's to take into the fist; at the bare rod the building is over. */
+    /**
+     * The free hand shut. A part at it is the library's to take into the fist, a material its to put on; at the bare rod it holds
+     * nothing, and that is no use of what it has.
+     */
     boolean grip(StationView view, InteractionHand hand) {
-        if (hand != free) {
-            return false;
-        }
-        look(view);
-        if (at >= 0 || RodBehavior.installs(view.heldStack(), hotbar(Minecraft.getInstance().player)) || !atRod(view)) {
-            return false;
-        }
-        RodFeel.feel(hand, HandFeel.CLICK, 1.0F);
-        RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
-        DiegesisClient.closeHeld();
-        return true;
+        return wants(view, hand) && at < 0 && !RodBehavior.installs(view.heldStack(), hotbar(Minecraft.getInstance().player));
     }
 
     boolean wants(StationView view, InteractionHand hand) {
@@ -283,12 +275,8 @@ final class RodInHand {
             return false;
         }
         look(view);
-        return at >= 0 || atRod(view);
-    }
-
-    private boolean atRod(StationView view) {
         HeldRod held = HeldRod.in(rodHand);
-        return held != null && palm != null && RodBench.atRod(palm, RodData.reelKind(view.heldStack()) != null, held.metre());
+        return at >= 0 || held != null && palm != null && RodBench.fromBlank(palm) <= AT_ROD * held.metre();
     }
 
     /** The free hand let go of {@code stack}: near its place, or right at the rod, it goes on; a material is let go at the blank. */

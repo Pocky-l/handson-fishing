@@ -18,27 +18,38 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * What hangs from the line of a rod in a tracked hand (VR) while the rod is built there. The tip is a metre from the hand, so the line
- * runs back from it along the blank and the float, the hook and the bait (or the spoon) hang ahead of the reel, each on a thread
- * of its own, to be taken one by one. They come there as the building begins and go back to the tip as it ends, swinging:
- * {@link #share} is how far on the way they are. Where nothing hangs yet the thread swings all the same, for the see-through part.
+ * The rig of a rod in a tracked hand (VR) while the rod is built there. The tip is a metre from the hand, so the line leaves the blank
+ * at the guide ahead of the reel and hangs there: one line from the reel to its end, the float on it, the hook under the float and the
+ * bait on the hook, or the spoon. As the building begins the point where it leaves the rod runs down from the tip, and back as it
+ * ends: {@link #share} is how far on the way it is. Every place hangs where it does whether something is there or not, for the
+ * see-through parts: the line without a hook goes on to where the hook is tied.
  */
 public final class HandRig {
     /** Seconds the rig takes to the hand and back. */
     private static final float TIME = 0.45F;
     private static final int SEGMENTS = 2;
-    /** How wide the line is where the rig hangs, of its own width: a whole pixel is four centimetres here and hid the parts behind it. */
+    /** How wide the line is while the rod is built, of its own width: a whole pixel is four centimetres here and hid the hook. */
     private static final float THIN = 0.5F;
-    /** Seconds the side of the blank the threads leave it on takes to follow the wrist. */
+    /** Seconds the place where the line leaves the blank takes to follow the wrist, and the hook to follow a taller float. */
     private static final double SIDE_EVEN = 0.12D;
+    /** A guide nearer than this under where the line leaves the rod is not gone through. */
+    private static final float GUIDE = 0.5F;
 
-    private final LineRope[] ropes = new LineRope[Hung.values().length];
-    private final Vector3f[] keepers = new Vector3f[ropes.length];
-    private final Vector3f[] bends = new Vector3f[ropes.length];
-    private final Vector3f[] ends = new Vector3f[ropes.length];
-    private final Vector3f[] ups = new Vector3f[ropes.length];
+    private final Vector3f[] ends = new Vector3f[Hung.values().length];
+    private final Vector3f[] ups = new Vector3f[ends.length];
     private final Vector3f side = new Vector3f(-1.0F, 0.0F, 0.0F);
+    private LineRope rope = rope();
+    /** Where the line leaves the rod now: how far along it, and the point there (the bend in it). */
+    private float along;
+    private Vector3f leaves = new Vector3f();
+    /** The line between there and the float's tie, the float's foot, the end of the line. */
+    private Vector3f middle = new Vector3f();
+    private Vector3f foot = new Vector3f();
+    private Vector3f last = new Vector3f();
     private Vector3f knot = new Vector3f();
+    private float leavesAt;
+    private float aside;
+    private float toHook;
     private float open;
 
     /** The rod the rig is on, as it lies this frame. */
@@ -68,129 +79,137 @@ public final class HandRig {
     public void frame(Rod rod, RodParts parts, Player angler, InteractionHand hand, Vec3 tip, boolean building, double dt) {
         boolean wasAway = away();
         open = Mth.clamp(open + (float) (building ? dt : -dt) / TIME, 0.0F, 1.0F);
-        long now = System.nanoTime();
         if (away()) {
             if (!wasAway) {
-                giveBack(rod, parts, angler, hand);
+                giveBack(parts, angler, hand);
             }
             return;
         }
         Vector3f down = rod.pixels(tip.add(0.0D, -1.0D, 0.0D)).sub(rod.pixels(tip)).normalize();
+        float floatBottom = parts.bobber() && !parts.spoon() ? Hanging.floatBottom(parts) : 0.0F;
+        float even = wasAway ? 1.0F : (float) (1.0D - Math.exp(-dt / SIDE_EVEN));
         Vector3f low = RodBench.side(down);
-        side.lerp(low, wasAway ? 1.0F : (float) (1.0D - Math.exp(-dt / SIDE_EVEN)));
+        side.lerp(low, even);
         if (side.lengthSquared() < 1.0E-4F) {
             side.set(low);
         }
         side.normalize();
-        Vec3[] from = wasAway ? Hanging.ends(angler, hand) : null;
+        leavesAt = Mth.lerp(even, leavesAt, RodBench.leaves(down));
+        aside = Mth.lerp(even, aside, RodBench.aside(down));
+        toHook = Mth.lerp(even, toHook, RodBench.toHook(floatBottom));
         float pixel = rod.pixel() / 16.0F;
         float share = share();
-        float push = SceneMotion.takeSwing() * pixel;
-        Vec3 aside = push <= 0.0F ? Vec3.ZERO
-                : WorldHands.head().map(head -> head.up().cross(head.forward()).scale(push)).orElse(Vec3.ZERO);
-        for (Hung hung : Hung.values()) {
-            int i = hung.ordinal();
-            keepers[i] = brought(rod, hung.along(), share);
-            Vec3 at = rod.world(keepers[i]);
-            if (wasAway) {
-                ropes[i] = new LineRope(SEGMENTS, hung == Hung.FLOAT || hung == Hung.SPOON, true);
-            }
-            LineRope rope = ropes[i];
-            rope.lengths(Mth.lerp(share, atTip(parts, hung), RodBench.THREAD) * pixel, 0.0D, 0.0D);
-            if (from != null) {
-                rope.layOut(at, parts.bobber() && hung != Hung.FLOAT && !parts.spoon() ? from[1] : from[0], null, now);
-            } else {
-                rope.follow(at, now);
-            }
-            if (push > 0.0F) {
-                rope.nudge(aside.x, aside.y, aside.z);
-            }
-            bends[i] = rod.pixels(rope.point(1));
-            ends[i] = rod.pixels(rope.end());
-            Vec3 end = rope.end();
-            ups[i] = rod.pixels(end.add(rope.upAtEnd())).sub(ends[i]).normalize();
+        Vector3f straight = brought(leavesAt, aside, share);
+        along = straight.y;
+        leaves = bent(rod, straight);
+        knot = bent(rod, brought(RodBench.KNOT, RodBench.KNOT_ASIDE, share));
+        float atTip = Hanging.toFloat(parts);
+        float underFloat = Mth.lerp(share, RodLayout.HOOK_DROP, toHook - floatBottom);
+        Vec3 at = rod.world(leaves);
+        long now = System.nanoTime();
+        Vec3[] from = wasAway ? Hanging.ends(angler, hand) : null;
+        if (wasAway) {
+            rope = rope();
         }
-        knot = brought(rod, RodBench.KNOT, share);
+        rope.lengths(Mth.lerp(share, atTip, RodBench.THREAD) * pixel, floatBottom * pixel, underFloat * pixel);
+        if (from != null) {
+            // A line with a hook alone had it at its end.
+            boolean hookOnly = !parts.spoon() && !parts.bobber() && parts.hook() != null;
+            Vec3 tie = hookOnly ? at.lerp(from[0], atTip / (atTip + RodLayout.HOOK_DROP)) : from[0];
+            rope.layOut(at, tie, parts.hook() != null && !parts.spoon() ? from[1] : null, now);
+        } else {
+            rope.follow(at, now);
+        }
+        float push = SceneMotion.takeSwing() * pixel;
+        if (push > 0.0F) {
+            WorldHands.head().map(head -> head.up().cross(head.forward()).scale(push)).ifPresent(way -> rope.nudge(way.x, way.y, way.z));
+        }
+        hang(rod, parts, share);
     }
 
-    /** A place on the blank as far on its way there from the tip as the rig is. */
-    private Vector3f brought(Rod rod, float along, float share) {
-        Vector3f at = new Vector3f(RodLayout.TIP).lerp(RodBench.keeper(along, side), share);
+    /** Takes over where the rope hangs, in the rod's pixels. */
+    private void hang(Rod rod, RodParts parts, float share) {
+        middle = rod.pixels(rope.point(1));
+        Vector3f tie = rod.pixels(rope.end());
+        Vector3f up = rod.pixels(rope.end().add(rope.upAtEnd())).sub(tie).normalize();
+        foot = rod.pixels(rope.floatBottomPoint());
+        Vector3f hook = rod.pixels(rope.hook());
+        Vector3f hookUp = new Vector3f(foot).sub(hook);
+        hookUp = hookUp.lengthSquared() < 1.0E-6F ? new Vector3f(up) : hookUp.normalize();
+        set(Hung.FLOAT, tie, up);
+        set(Hung.SPOON, tie, up);
+        set(Hung.HOOK, hook, hookUp);
+        set(Hung.BAIT, new Vector3f(hookUp).mul(-RodBench.BAIT_LOWER * share).add(hook), hookUp);
+        // At the tip a line without a hook ends under the float.
+        last = parts.hook() != null ? new Vector3f(hook) : new Vector3f(foot).lerp(hook, share);
+    }
+
+    private void set(Hung hung, Vector3f end, Vector3f up) {
+        ends[hung.ordinal()] = end;
+        ups[hung.ordinal()] = up;
+    }
+
+    private static LineRope rope() {
+        return new LineRope(SEGMENTS, true, true);
+    }
+
+    /** A place on the blank as far on its way there from the tip as the rig is; the bend is not in it. */
+    private Vector3f brought(float along, float aside, float share) {
+        return new Vector3f(RodLayout.TIP).lerp(RodBench.keeper(along, aside, side), share);
+    }
+
+    private static Vector3f bent(Rod rod, Vector3f at) {
         RodBend bend = rod.bend();
         return bend == null ? at : bend.apply(at);
     }
 
-    /** How far under the tip a part hangs when the rig is away, in the rod's pixels. */
-    private static float atTip(RodParts parts, Hung hung) {
-        return hung == Hung.FLOAT || hung == Hung.SPOON || hung == Hung.END ? Hanging.drop(parts, true)
-                : Hanging.drop(parts, true) + (parts.bobber() ? Hanging.floatBottom(parts) + RodLayout.HOOK_DROP : 0.0F);
-    }
-
     /** The rig is back at the tip: it hangs there on from where it is. */
-    private void giveBack(Rod rod, RodParts parts, Player angler, InteractionHand hand) {
-        Hung main = parts.spoon() ? Hung.SPOON : parts.bobber() ? Hung.FLOAT : parts.hook() != null ? Hung.HOOK : Hung.END;
-        LineRope end = ropes[main.ordinal()];
-        LineRope hook = ropes[Hung.HOOK.ordinal()];
-        if (end != null) {
-            Hanging.seed(angler, hand, end.end(), main == Hung.FLOAT && parts.hook() != null ? hook.end() : null);
-        }
-        Arrays.fill(ropes, null);
+    private void giveBack(RodParts parts, Player angler, InteractionHand hand) {
+        boolean hooked = parts.hook() != null && !parts.spoon();
+        boolean floats = parts.bobber() || parts.spoon();
+        Hanging.seed(angler, hand, hooked && !floats ? rope.hook() : rope.end(), hooked && floats ? rope.hook() : null);
     }
 
-    /** What hangs on this line, from the tip down to the hand. */
-    private static List<Hung> on(RodParts parts) {
-        List<Hung> on = new ArrayList<>(3);
-        if (!parts.line()) {
-            return on;
-        }
-        if (parts.spoon()) {
-            on.add(Hung.SPOON);
-            return on;
-        }
-        if (parts.bobber()) {
-            on.add(Hung.FLOAT);
-        }
-        if (parts.hook() != null) {
-            on.add(Hung.HOOK);
-            if (parts.bait() != null) {
-                on.add(Hung.BAIT);
-            }
-        }
-        if (on.isEmpty()) {
-            on.add(Hung.END);
-        }
-        return on;
+    /** Whether the line on its way up the rod still goes through a guide that far along it. */
+    boolean through(float guide) {
+        return guide < along - GUIDE;
     }
 
-    /** The threads, and the line that brings them from the tip; on a rod without a reel it is tied on the free reel seat. */
-    void lines(LineRibbon line, RodParts parts, Vector3f tip) {
-        List<Hung> on = on(parts);
-        List<Vector3f> run = new ArrayList<>(on.size() + 2);
-        run.add(new Vector3f(tip));
-        for (Hung hung : on) {
-            run.add(keepers[hung.ordinal()]);
+    /**
+     * The whole line, from the reel through the guides it still goes through ({@code blank}; on a rod without a reel from its knot) to
+     * where it leaves the rod and down to its end. A float has its own stem in place of the line.
+     */
+    void lines(LineRibbon line, RodParts parts, List<Vector3f> blank) {
+        List<Vector3f> run = new ArrayList<>(blank);
+        if (run.isEmpty()) {
+            run.add(new Vector3f(knot));
         }
-        if (parts.reel() == null) {
-            run.add(knot);
+        run.add(leaves);
+        thin(line, run);
+        // A band of its own: round so sharp a corner one band would narrow to a point.
+        List<Vector3f> down = new ArrayList<>(List.of(leaves, middle, end(Hung.FLOAT)));
+        if (!parts.spoon() && !parts.bobber()) {
+            down.add(last);
         }
-        float thin = Mth.lerp(share(), 1.0F, THIN);
+        thin(line, down);
+        if (!parts.spoon() && parts.bobber()) {
+            thin(line, List.of(foot, last));
+        }
+    }
+
+    private void thin(LineRibbon line, List<Vector3f> run) {
         float[] widths = new float[run.size()];
-        Arrays.fill(widths, thin);
-        widths[0] = 1.0F;
+        Arrays.fill(widths, Mth.lerp(share(), 1.0F, THIN));
         line.path(run.toArray(Vector3f[]::new), widths);
-        for (Hung hung : on) {
-            int i = hung.ordinal();
-            line.path(new Vector3f[] {keepers[i], bends[i], ends[i]}, new float[] {thin, thin, thin});
-        }
     }
 
-    /** Where the thread of a part ends, the part's own tie: the rod's pixels, the bend in it. */
+    /** Where that part is tied to the line: the rod's pixels, the bend in it. */
     public Vector3f end(Hung hung) {
         Vector3f end = ends[hung.ordinal()];
         return end == null ? new Vector3f(RodLayout.TIP) : new Vector3f(end);
     }
 
-    /** The way up along that thread at its end. */
+    /** The way up along the line there. */
     public Vector3f up(Hung hung) {
         Vector3f up = ups[hung.ordinal()];
         return up == null ? new Vector3f(0.0F, 1.0F, 0.0F) : new Vector3f(up);

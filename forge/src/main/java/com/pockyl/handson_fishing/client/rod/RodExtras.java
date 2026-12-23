@@ -26,6 +26,7 @@ import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.rod.RodParts;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -113,12 +114,13 @@ public final class RodExtras {
             Ramp tones = TackleRenderer.strained(DyeRamps.of(parts.lineColor()), rod.cast ? AnglerLink.of(angler) : null, partialTick);
             LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(),
                     toModel.transformPosition(new Vector3f()), light, tones, parts.lineStyle(), RodLayout.LINE_WIDTH);
-            if (parts.reel() != null) {
+            if (!rig.away()) {
+                Hanging.rigged(pose, faces, line, parts, rig, parts.reel() == null ? List.of() : along(parts.reel(), bend, rig), viewer, light,
+                        overlay);
+            } else if (parts.reel() != null) {
                 line.path(along(parts.reel(), bend));
             }
-            if (!rig.away()) {
-                Hanging.rigged(pose, faces, line, parts, rig, tip, viewer, light, overlay);
-            } else if (!rod.cast || CastMotion.holding(angler)) {
+            if (rig.away() && (!rod.cast || CastMotion.holding(angler))) {
                 Hanging.dangle(pose, faces, line, parts, angler, Hanging.context(hand), stack, toView, toModel, tip, viewer, light, overlay);
             }
         }
@@ -169,6 +171,18 @@ public final class RodExtras {
         if (bend != null) {
             for (Vector3f point : path) {
                 bend.apply(point);
+            }
+        }
+        return path;
+    }
+
+    /** The same while the rod is built in a tracked hand: only as far as the line runs on the blank then. */
+    private static List<Vector3f> along(String reel, @Nullable RodBend bend, HandRig rig) {
+        Vector3f[] whole = along(reel, bend);
+        List<Vector3f> path = new ArrayList<>(whole.length);
+        for (int i = 0; i < whole.length; i++) {
+            if (i == 0 || rig.through(RodLayout.LINE_PATH[i][1])) {
+                path.add(whole[i]);
             }
         }
         return path;

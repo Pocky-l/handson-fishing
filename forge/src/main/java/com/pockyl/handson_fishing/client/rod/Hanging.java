@@ -66,8 +66,6 @@ final class Hanging {
     private static final Map<Long, Vec3[]> SEEDS = new HashMap<>();
     /** A rope not drawn for longer says nothing of where the rig is. */
     private static final long SEEN_NANOS = 500_000_000L;
-    /** Pixels under its tie a bait's model begins. */
-    private static final float BAIT_UNDER_TIE = 1.6F;
     private static final float[] FULL = {1.0F, 1.0F, 1.0F, 1.0F};
     private static final int[] GHOST_LIGHT = {LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT};
 
@@ -223,9 +221,14 @@ final class Hanging {
 
     /** How far under the tip the line's end hangs, in the rod's pixels; {@code held}: in someone's hands. */
     static float drop(RodParts parts, boolean held) {
-        float drop = held && parts.reel() == null ? POLE_DROP : RodLayout.FLOAT_DROP;
+        float drop = held ? toFloat(parts) : RodLayout.FLOAT_DROP;
         boolean hookOnly = !parts.spoon() && !parts.bobber() && RodLibrary.current().hook(parts.hook()) != null;
         return hookOnly ? drop + RodLayout.HOOK_DROP : drop;
+    }
+
+    /** How far under the tip of a rod in a hand a float is tied. */
+    static float toFloat(RodParts parts) {
+        return parts.reel() == null ? POLE_DROP : RodLayout.FLOAT_DROP;
     }
 
     /** How far under its tie the line leaves the float for the hook, in the rod's pixels. */
@@ -255,22 +258,17 @@ final class Hanging {
     }
 
     /**
-     * What hangs from the line of a rod being built in a tracked hand (VR), each part on its own thread at the blank ({@link HandRig}).
+     * What hangs from the line of a rod being built in a tracked hand (VR), and the line itself ({@link HandRig}).
      *
-     * @param tip the bent tip
+     * @param blank the line on the blank as far as it still runs there; empty on a rod without a reel
      */
-    static void rigged(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, HandRig rig, Vector3f tip, Vector3f eye,
+    static void rigged(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, HandRig rig, List<Vector3f> blank, Vector3f eye,
             int light, int overlay) {
         RodLibrary library = RodLibrary.current();
         boolean spoon = parts.spoon();
         BakedModel hook = spoon ? null : library.hook(parts.hook());
         BakedModel bait = hook == null ? null : library.bait(parts.bait());
-        rig.lines(line, parts, tip);
-        Vector3f baitUp = rig.up(Hung.BAIT);
-        if (bait != null) {
-            // A bait's model sits where the hook's bend is, under its tie: the thread goes on down to it.
-            line.segment(rig.end(Hung.BAIT), new Vector3f(baitUp).mul(-BAIT_UNDER_TIE * rig.share()).add(rig.end(Hung.BAIT)));
-        }
+        rig.lines(line, parts, blank);
         VertexConsumer out = buffers.getBuffer(Sheets.cutoutBlockSheet());
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (spoon) {
@@ -284,7 +282,7 @@ final class Hanging {
         }
         if (hook != null) {
             draw(pose, out, hook, rig.end(Hung.HOOK), rig.up(Hung.HOOK), eye, plain, plain, light, overlay);
-            draw(pose, out, bait, rig.end(Hung.BAIT), baitUp, eye, plain, plain, light, overlay);
+            draw(pose, out, bait, rig.end(Hung.BAIT), rig.up(Hung.BAIT), eye, plain, plain, light, overlay);
         }
     }
 
