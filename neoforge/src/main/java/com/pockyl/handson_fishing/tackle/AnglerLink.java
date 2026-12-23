@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +32,8 @@ public final class AnglerLink {
 
     private static final Map<UUID, TackleEntity> SERVER = new HashMap<>();
     private static final Map<UUID, TackleEntity> CLIENT = new HashMap<>();
+    /** The game time each angler's last line on the server came in; forgotten once a cast is charged in full after it. */
+    private static final Map<UUID, Long> ENDED = new HashMap<>();
 
     private AnglerLink() {
     }
@@ -78,8 +81,14 @@ public final class AnglerLink {
     }
 
     static void unlink(TackleEntity tackle, @Nullable UUID angler) {
-        if (angler != null) {
-            map(tackle.level().isClientSide()).remove(angler, tackle);
+        if (angler == null) {
+            return;
+        }
+        map(tackle.level().isClientSide()).remove(angler, tackle);
+        if (!tackle.level().isClientSide()) {
+            long now = tackle.level().getGameTime();
+            ENDED.values().removeIf(ended -> now - ended > Cast.FULL);
+            ENDED.put(angler, now);
         }
     }
 
@@ -101,30 +110,13 @@ public final class AnglerLink {
     /** The server stopped: no tackle of it is out any more, and none may keep its levels in memory. */
     public static void clearServer() {
         SERVER.clear();
+        ENDED.clear();
     }
 
-    /** {@code level} is unloaded: its tackles are gone with it. */
-    public static void forgetLevel(Level level) {
-        SERVER.values().removeIf(tackle -> tackle.level() == level);
-        CLIENT.values().removeIf(tackle -> tackle.level() == level);
-    }
-
-    /**
-     * Whether the cast may go on for {@code angler}; ends it (discarded) when not. Out of the water with a catch on (the lift) the
-     * catch is theirs even with another item in hand.
-     */
-    static boolean keeps(TackleEntity tackle, @Nullable Player angler) {
-        boolean keeps = reaches(tackle, angler) && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
-        if (!keeps && !tackle.isRemoved()) {
-            tackle.discard();
-        }
-        return keeps;
-    }
-
-    /** Whether {@code angler} is there, alive, and near enough for a line. */
-    private static boolean reaches(TackleEntity tackle, @Nullable Player angler) {
-        return angler != null && !angler.isRemoved() && angler.isAlive() && angler.level() == tackle.level()
-                && tackle.distanceToSqr(angler) <= MAX_DISTANCE * MAX_DISTANCE;
+    /** Ticks since {@code player}'s last line on the server came in: no cast can have been held back longer. */
+    static int sinceLine(Player player) {
+        Long ended = ENDED.get(player.getUUID());
+        return ended == null ? Cast.FULL : (int) Mth.clamp(player.level().getGameTime() - ended, 0L, Cast.FULL);
     }
 
     // ---- A catch out of the water is its angler's, whatever becomes of them ----
@@ -158,6 +150,30 @@ public final class AnglerLink {
         if (tackle != null && !tackle.isRemoved() && tackle.state() == TackleState.LIFT) {
             tackle.discard();
         }
+    }
+
+    /** {@code level} is unloaded: its tackles are gone with it. */
+    public static void forgetLevel(Level level) {
+        SERVER.values().removeIf(tackle -> tackle.level() == level);
+        CLIENT.values().removeIf(tackle -> tackle.level() == level);
+    }
+
+    /**
+     * Whether the cast may go on for {@code angler}; ends it (discarded) when not. Out of the water with a catch on (the lift) the
+     * catch is theirs even with another item in hand.
+     */
+    static boolean keeps(TackleEntity tackle, @Nullable Player angler) {
+        boolean keeps = reaches(tackle, angler) && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
+        if (!keeps && !tackle.isRemoved()) {
+            tackle.discard();
+        }
+        return keeps;
+    }
+
+    /** Whether {@code angler} is there, alive, and near enough for a line. */
+    private static boolean reaches(TackleEntity tackle, @Nullable Player angler) {
+        return angler != null && !angler.isRemoved() && angler.isAlive() && angler.level() == tackle.level()
+                && tackle.distanceToSqr(angler) <= MAX_DISTANCE * MAX_DISTANCE;
     }
 
     /**

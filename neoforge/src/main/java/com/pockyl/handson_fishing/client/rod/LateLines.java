@@ -2,12 +2,17 @@ package com.pockyl.handson_fishing.client.rod;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.FrameGraphSetupEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 
 import java.util.Arrays;
 
@@ -41,6 +46,16 @@ public final class LateLines {
     /** Where a line drawn late is written. */
     static VertexConsumer consumer() {
         return RECORDER;
+    }
+
+    /** The level is about to be drawn: always told, as the sky's stage is not (blindness, powder snow, a dimension without a sky). */
+    @SubscribeEvent
+    public static void onLevel(FrameGraphSetupEvent event) {
+        if (WorldHands.isFirstEye() && RodTips.cameraPass() && !Hanging.shadowPass()) {
+            float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            HeldRod.beforeLevel(partialTick);
+            HandCatch.beforeLevel(partialTick);
+        }
     }
 
     /**

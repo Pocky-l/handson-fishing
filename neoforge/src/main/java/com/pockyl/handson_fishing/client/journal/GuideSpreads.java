@@ -14,10 +14,12 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.diegesis.api.client.book.PageCanvas;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
+import com.pockyl.handson_fishing.client.vr.HandWords;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -109,7 +111,7 @@ final class GuideSpreads {
         Ink.arrow(canvas, 50.0F, y + 26.0F, 50.0F, blankY + 4.0F, blankX + 18.0F, blankY + 6.0F, Ink.SOFT);
         ItemStack blank = new ItemStack(FishingItems.ROD.get());
         canvas.item(blank, blankX, blankY - 2.0F, 16.0F);
-        canvas.tooltip(blankX, blankY - 2.0F, 16.0F, 16.0F, blank);
+        Slip.tip(canvas, blankX, blankY - 2.0F, 16.0F, 16.0F, blank);
         canvas.centred(blank.getHoverName(), blankY + 16.0F, STEP_TEXT);
     }
 
@@ -134,7 +136,7 @@ final class GuideSpreads {
     private static float part(PageCanvas canvas, ItemStack made, float y) {
         float x = canvas.left() + 3.0F;
         canvas.item(made, x + 29.0F, y + 4.0F, 10.0F);
-        canvas.tooltip(x + 29.0F, y + 4.0F, 10.0F, 10.0F, made);
+        Slip.tip(canvas, x + 29.0F, y + 4.0F, 10.0F, 10.0F, made);
         canvas.wrapped(made.getHoverName(), x + 41.0F, y + 5.0F, canvas.width() - x - 43.0F, 0.45F, 2);
         return y + 22.0F;
     }
@@ -149,14 +151,19 @@ final class GuideSpreads {
 
     static void buildLeft(PageCanvas canvas) {
         head(canvas, Chapter.BUILD);
-        // Shift + right click, over the rod.
+        // Shift + right click, over the rod; in a tracked hand (VR) the inventory button.
         float y = 13.0F;
         float x = 13.0F;
-        x += Ink.key(canvas, Component.literal("Shift"), x, y) + 3.0F;
-        Ink.plus(canvas, x, y + 1.5F);
-        x += 8.0F;
         boolean pressed = canvas.time() % BUILD_LOOP < BUILD_START + 0.3F;
-        Ink.mouse(canvas, x, y - 1.5F, true, pressed);
+        if (WorldHands.isTracking()) {
+            x += Ink.key(canvas, Component.translatable(JOURNAL + "build.button"), x, y) + 3.0F;
+            Ink.button(canvas, x, y - 0.5F, pressed);
+        } else {
+            x += Ink.key(canvas, Component.literal("Shift"), x, y) + 3.0F;
+            Ink.plus(canvas, x, y + 1.5F);
+            x += 8.0F;
+            Ink.mouse(canvas, x, y - 1.5F, true, pressed);
+        }
         // The rod, gaining a part each time one lands on it.
         float t = canvas.time() % BUILD_LOOP;
         ItemStack[] parts = {new ItemStack(FishingItems.WOODEN_REEL.get()), new ItemStack(Items.STRING),
@@ -200,7 +207,7 @@ final class GuideSpreads {
                 canvas.rect(fromX - 1.0F, rowY - 1.0F, 10.0F, 10.0F, Ink.WELL, 0);
             }
         }
-        canvas.tooltip(rodX, rodY, rodSize, rodSize, rod);
+        Slip.tip(canvas, rodX, rodY, rodSize, rodSize, rod);
     }
 
     static void buildRight(PageCanvas canvas) {
@@ -209,14 +216,18 @@ final class GuideSpreads {
         float x = canvas.left() + 13.0F;
         // 1: sneak + right click with the blank in hand.
         canvas.item(new ItemStack(FishingItems.ROD.get()), x, y, 10.0F);
-        y = step(canvas, 1, y, 12.0F, Component.translatable(JOURNAL + "build.open", HandsOnFishing.sneakKey()));
-        // 2: a part dragged onto its faint place.
+        y = step(canvas, 1, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.open", HandsOnFishing.sneakKey())));
+        // 2: a part dragged onto its faint place, or let go there by a tracked hand.
         canvas.item(new ItemStack(FishingItems.WOODEN_REEL.get()), x, y + 3.0F, 8.0F);
         Ink.arrow(canvas, x + 7.0F, y + 2.0F, x + 9.0F, y - 2.0F, x + 12.0F, y + 1.0F, Ink.WATER);
-        y = step(canvas, 2, y, 12.0F, Component.translatable(JOURNAL + "build.place"));
-        // 3: the rod turned by dragging, sized by the wheel.
-        Ink.mouse(canvas, x + 1.0F, y, false, true);
-        y = step(canvas, 3, y, 12.0F, Component.translatable(JOURNAL + "build.turn"));
+        y = step(canvas, 2, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.place")));
+        // 3: the rod turned by dragging, sized by the wheel; in the hand it turns by itself, and the button ends the building.
+        if (WorldHands.isTracking()) {
+            Ink.button(canvas, x, y, true);
+        } else {
+            Ink.mouse(canvas, x + 1.0F, y, false, true);
+        }
+        y = step(canvas, 3, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.turn")));
         // 4: reel, line and float on: ready.
         canvas.item(rigged(), x, y, 10.0F);
         step(canvas, 4, y, 12.0F, Component.translatable(JOURNAL + "build.ready"));
@@ -326,7 +337,7 @@ final class GuideSpreads {
             float cx = x + i % width * pitch + 0.5F;
             float cy = y + i / width * pitch + 0.5F;
             canvas.item(shown, cx, cy, cell - 1.0F);
-            canvas.tooltip(cx, cy, cell - 1.0F, cell - 1.0F, shown);
+            Slip.tip(canvas, cx, cy, cell - 1.0F, cell - 1.0F, shown);
         }
     }
 }

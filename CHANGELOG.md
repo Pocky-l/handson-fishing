@@ -4,9 +4,24 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.8+26.3] - 2026-12-23
+## [1.2.0+26.3] - Unreleased
+### Added
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike, turn the reel's crank with the other hand.
+- In VR a cast flies where the rod's tip was going as you let go, further the harder you swing.
+- In VR the line is as long as it is: moving the rod drags the float along, and a rod without a reel lifts its line, or its fish, out of the water when you raise it.
+- In VR the bend of the rod and the pull in your hands tell how hard the fish fights, and swinging the rod against its run turns it round.
+- In VR you take the catch off the hook by hand, look at it, and keep it or let it swim off.
+- In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand. A short press of the inventory button opens this, a held one opens the inventory.
+- In VR the Angler's Journal opens in the air before you: carry it, size it with both hands, turn its pages by hand or point at them. It can hang there while you fish.
+
+### Changed
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
+- The server and every player need 1.2.0: a side with an older version is refused at the join.
+
 ### Fixed
 - A fish you have just pulled out of the water is no longer lost if you die, log out or are teleported before it is off the hook: it goes into your inventory, or lies where you died.
+- The fishing music of [True Adaptive Music](https://modrinth.com/mod/true-adaptive-music) plays while you fish with the mod's rod.
+- The rods pictured in the Angler's Journal keep their line on the page, however you hold the book, in VR too.
 
 ## [1.1.7+26.3] - 2026-12-18
 ### Added

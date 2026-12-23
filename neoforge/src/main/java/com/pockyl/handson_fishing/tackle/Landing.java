@@ -12,14 +12,17 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.Starcatcher;
@@ -49,8 +52,10 @@ final class Landing {
     /**
      * Lands the catch, once a tackle: a second call does nothing. The angler may be dead or far off by now ({@link AnglerLink#onTick});
      * everything lands where they are, in their level.
+     *
+     * @param byHand taken off by a tracked hand, which holds it now and may let it go again ({@link Release#letGo})
      */
-    static void land(TackleEntity tackle, Player angler) {
+    static void land(TackleEntity tackle, Player angler, boolean byHand) {
         if (tackle.landed) {
             return;
         }
@@ -116,7 +121,11 @@ final class Landing {
                     caught.add(new ItemStack(first.getItem()));
                 }
             }
-            give(angler, caught, counted, random);
+            Release.notInHand(angler);
+            ItemEntity lying = give(angler, caught, counted, random);
+            if (byHand && angler.isAlive() && angler instanceof ServerPlayer player && caught.contains(first)) {
+                Release.inHand(player, first, lying);
+            }
             if (bucketed) {
                 useBucket(angler, rod);
             }
@@ -144,11 +153,14 @@ final class Landing {
     }
 
     /**
-     * Into the inventory (at the feet when it is full or the angler dead), each with vanilla's experience and the fish-caught statistic (but for those
-     * in {@code counted}, which have it already).
+     * Into the inventory, or at the feet when it is full or the angler dead (their inventory is lost to them); each with vanilla's
+     * experience and the fish-caught statistic (but for those in {@code counted}, which have it already). The first of them where it
+     * lies, when it did not go into the inventory; else null.
      */
-    private static void give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
+    @Nullable
+    private static ItemEntity give(Player angler, List<ItemStack> caught, List<ItemStack> counted, RandomSource random) {
         Level level = angler.level();
+        ItemEntity lying = null;
         for (ItemStack stack : caught) {
             ItemStack item = stack.copy();
             if (item.is(ItemTags.FISHES) && counted.stream().noneMatch(done -> done == stack)) {
@@ -156,12 +168,16 @@ final class Landing {
             }
             // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.
             if (angler.isDeadOrDying() || !angler.getInventory().add(item)) {
-                angler.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                ItemEntity dropped = angler.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                if (stack == caught.get(0)) {
+                    lying = dropped;
+                }
             }
             level.addFreshEntity(new ExperienceOrb(level, angler.getX(), angler.getY() + 0.5D, angler.getZ() + 0.5D, random.nextInt(6) + 1));
         }
         level.playSound(null, angler.getX(), angler.getY(), angler.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
                 (random.nextFloat() - random.nextFloat()) * 1.4F + 2.0F);
+        return lying;
     }
 
     /**
