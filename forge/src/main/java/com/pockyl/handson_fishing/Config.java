@@ -5,6 +5,7 @@ import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import org.joml.Vector3f;
 
+import com.pockyl.handson_fishing.client.journal.BookPlace;
 import com.pockyl.handson_fishing.hands.RodGrip;
 
 /** The world's own settings for the fishing (a server config: every world keeps its own), and each player's look (client). */
@@ -26,6 +27,7 @@ public final class Config {
     private static final ForgeConfigSpec.DoubleValue VR_CRANK_EASE;
     private static final ForgeConfigSpec.DoubleValue VR_HAPTICS;
     private static final ForgeConfigSpec.BooleanValue VR_CAST_LOG;
+    private static final ForgeConfigSpec.DoubleValue VR_JOURNAL_SIZE;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -78,6 +80,9 @@ public final class Config {
         VR_CAST_LOG = client.comment("Write a line about every cast by hand into the log (how the swing was read), to find out why one flew wrong.")
                 .translation(HandsOnFishing.MOD_ID + ".configuration.vr.cast_log")
                 .define("cast_log", false);
+        VR_JOURNAL_SIZE = client.comment("The open Angler's Journal's size in the air; pulling it with both hands sets this.")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.journal_size")
+                .defineInRange("journal_size", 1.0D, BookPlace.LEAST_SIZE, BookPlace.MOST_SIZE);
         client.pop();
         CLIENT_SPEC = client.build();
     }
@@ -115,6 +120,19 @@ public final class Config {
     /** Degrees a rod in a tracked hand (VR) is raised over the way the hand points (client). */
     public static float vrRodAngle() {
         return (float) client(VR_ROD_ANGLE);
+    }
+
+    /** The size of the journal hung in the air for tracked hands (client). */
+    public static float vrJournalSize() {
+        return (float) client(VR_JOURNAL_SIZE);
+    }
+
+    /** The hands let go of the journal at this size: the next time it opens so. */
+    public static void keepVrJournalSize(float size) {
+        if (CLIENT_SPEC.isLoaded() && Math.abs(size - vrJournalSize()) > 0.005F) {
+            VR_JOURNAL_SIZE.set(Math.round(size * 100.0F) / 100.0D);
+            VR_JOURNAL_SIZE.save();
+        }
     }
 
     /** Where the fist of a tracked hand is that the rod's handle runs through, as {@link RodGrip#HOLD} (client). */

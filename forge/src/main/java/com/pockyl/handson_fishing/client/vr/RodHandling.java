@@ -19,6 +19,7 @@ import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.journal.VrJournal;
 import com.pockyl.handson_fishing.hands.HandsNetwork;
 import com.pockyl.handson_fishing.hands.LiftStrike;
 import com.pockyl.handson_fishing.hands.RodGrip;
@@ -202,6 +203,8 @@ public final class RodHandling implements HandUse {
             return;
         }
         boolean down = WorldHands.isTriggerDown(rodHand);
+        // Closed while it points at the open journal, it is that book's trigger.
+        spent |= down && !finger && VrJournal.hasTrigger(rodHand);
         spent &= down;
         boolean held = down && !spent;
         if (held && !finger) {

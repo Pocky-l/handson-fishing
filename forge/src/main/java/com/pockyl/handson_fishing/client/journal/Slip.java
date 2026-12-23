@@ -14,23 +14,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.joml.Matrix4f;
 
-import com.pockyl.diegesis.api.client.NodePainter;
-import com.pockyl.diegesis.api.client.NodeView;
-import com.pockyl.diegesis.api.client.StationBehavior;
-import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.client.book.PageCanvas;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What the mouse reads in a tooltip, for a hand (VR): there is no cursor to hang one at, so while the journal lies on a tracked hand
- * and the other points at a thing on its pages, a slip of leather with the same words stands out over the book's top edge, in the
- * book's own plane. With the mouse it is never there.
+ * What the mouse reads in a tooltip, for a hand (VR): there is no cursor to hang one at, so while the journal hangs in the air
+ * ({@link VrJournal}) and a hand points at a thing on its pages, a slip of leather with the same words stands out over the book's top
+ * edge, in the book's own plane. With the mouse it is never there.
  */
-public final class Slip implements StationBehavior, NodePainter {
-    private static final String NODE = "slip";
-    /** A page unit in the node's pixels, as the library's book has them. */
+final class Slip {
+    /** A page unit in the book's pixels, as the library's book has them. */
     private static final float UNIT = 0.06F;
     /** Units: the widest line of words, the margin round them, and how far the slip goes down behind the pages. */
     private static final float WIDEST = 118.0F;
@@ -80,19 +75,17 @@ public final class Slip implements StationBehavior, NodePainter {
         saidLeft = canvas.leftPage();
     }
 
-    @Override
-    public void onSceneReady(StationView view) {
+    /** The journal opens: nothing is said yet. */
+    void clear() {
         said = List.of();
-        view.node(NODE).ifPresent(node -> node.setPainter(this));
+        shown = List.of();
+        lines = List.of();
+        up = 0.0F;
     }
 
-    @Override
-    public void frame(StationView view, float deltaSeconds) {
-        NodeView node = view.node(NODE).orElse(null);
-        if (node == null) {
-            return;
-        }
-        List<Component> now = view.isOnHand() ? said : List.of();
+    /** Once a frame while the book hangs in the air. */
+    void step(float deltaSeconds) {
+        List<Component> now = said;
         said = List.of();
         if (!now.isEmpty()) {
             since = 0.0F;
@@ -106,7 +99,6 @@ public final class Slip implements StationBehavior, NodePainter {
         }
         boolean stands = !lines.isEmpty() && since < STAYS;
         up = Mth.clamp(up + (stands ? deltaSeconds : -deltaSeconds) / COMES, 0.0F, 1.0F);
-        node.setVisible(up > 0.0F);
         if (up <= 0.0F) {
             shown = List.of();
             lines = List.of();
@@ -121,8 +113,8 @@ public final class Slip implements StationBehavior, NodePainter {
         return all.size() > MOST_LINES ? List.copyOf(all.subList(0, MOST_LINES)) : List.copyOf(all);
     }
 
-    @Override
-    public void paint(PoseStack pose, MultiBufferSource buffers, int light) {
+    /** Draws it from the middle of the book's head, in the book's pixels. */
+    void paint(PoseStack pose, MultiBufferSource buffers, int light) {
         if (lines.isEmpty()) {
             return;
         }
@@ -133,7 +125,7 @@ public final class Slip implements StationBehavior, NodePainter {
         }
         wide += 2.0F * MARGIN;
         float high = lines.size() * LINE + 2.0F * MARGIN - 1.0F;
-        // Units run right and down as on the page; the node is on the book's top edge, the slip comes up from behind it.
+        // Units run right and down as on the page; it starts at the book's top edge, the slip comes up from behind it.
         pose.pushPose();
         pose.last().pose().mul(new Matrix4f(-UNIT, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -UNIT, 0.0F, 0.0F, UNIT, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F));
         pose.translate(aside - wide / 2.0F, -high * Ink.ease(up), 0.0F);

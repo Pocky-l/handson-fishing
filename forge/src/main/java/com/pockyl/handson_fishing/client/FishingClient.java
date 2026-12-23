@@ -11,7 +11,7 @@ import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.journal.AnglerJournal;
-import com.pockyl.handson_fishing.client.journal.Slip;
+import com.pockyl.handson_fishing.client.journal.VrJournal;
 import com.pockyl.handson_fishing.client.rod.RodModels;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
 import com.pockyl.handson_fishing.client.rod.TackleRenderer;
@@ -72,12 +72,13 @@ public final class FishingClient {
 
     private static void setup(FMLClientSetupEvent event) {
         DiegesisClient.registerBehavior(HandsOnFishing.id("rod"), view -> new RodBehavior());
+        // Before the rod's: a hand that points at the open journal is the journal's, unless it has a line to see to.
+        VrJournal.register();
         WorldHands.register(HandsOnFishing.id("rod"), RodHandling.get());
         // Before the rod's: a hand with a catch in it holds nothing else.
         WorldHands.registerLook(HandsOnFishing.id("catch"), new HandCatch.Look());
         WorldHands.registerLook(HandsOnFishing.id("rod"), new RodLook());
         DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
-        DiegesisClient.addBehavior(HandsOnFishing.id("journal"), view -> new Slip());
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {
