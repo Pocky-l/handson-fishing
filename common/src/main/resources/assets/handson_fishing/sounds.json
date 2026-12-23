@@ -32,7 +32,7 @@
     "subtitle": "subtitles.handson_fishing.fishing.creak"
   },
   "fishing.thrash": {
-    "sounds": [{"type": "event", "name": "aquaculture:fish_flop", "volume": 0.45, "pitch": 1.0}],
+    "sounds": [{"type": "event", "name": "minecraft:entity.cod.flop", "volume": 0.45, "pitch": 1.0}],
     "subtitle": "subtitles.handson_fishing.fishing.thrash"
   },
   "fishing.lost": {
