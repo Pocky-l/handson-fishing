@@ -6,13 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0+1.21.11] - Unreleased
 ### Added
-- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: hold the trigger, swing the rod and let go in the swing to cast, lift it to strike, turn the reel's crank with the other hand to bring the line in.
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike, turn the reel's crank with the other hand.
 - In VR a cast flies where the rod's tip was going as you let go, further the harder you swing.
 - In VR the line is as long as it is: moving the rod drags the float along, and a rod without a reel lifts its line, or its fish, out of the water when you raise it.
 - In VR the bend of the rod and the pull in your hands tell how hard the fish fights, and swinging the rod against its run turns it round.
 - In VR you take the catch off the hook by hand, look at it, and keep it or let it swim off.
-- In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand, with the rod's statistics on a card beside it. A short press of the inventory button opens and closes this, a held one opens the inventory.
-- In VR the Angler's Journal opens in the air before you: grip it to carry it, pull it with both hands to size it, turn its pages by hand or point at them and press the trigger. It can hang there while you fish.
+- In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand. A short press of the inventory button opens this, a held one opens the inventory.
+- In VR the Angler's Journal opens in the air before you: carry it, size it with both hands, turn its pages by hand or point at them. It can hang there while you fish.
 
 ### Changed
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
