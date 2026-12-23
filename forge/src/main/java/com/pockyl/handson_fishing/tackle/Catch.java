@@ -368,7 +368,7 @@ public final class Catch {
     /** Whether, and why, a fish that circled the bait turns away; the angler is told each reason the first time. */
     TurnAway turnAway() {
         if (tackle.randomSource().nextFloat() < tackle.stats().wary()) {
-            Hints.tell(tackle.angler(), Hints.SHY);
+            tackle.tell(Hints.SHY);
             return TurnAway.SHY;
         }
         if (refuses) {
@@ -393,7 +393,7 @@ public final class Catch {
     private void tellTooStrong() {
         int power = comingWeight < 0.0D || comingKind == null ? 0 : CatchRoll.power(comingKind, comingWeight);
         String monster = Aquaculture.loaded() ? Hints.MONSTER : Hints.MONSTER_ALONE;
-        Hints.tell(tackle.angler(), power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
+        tackle.tell(power >= CatchRoll.MONSTER ? monster : Hints.TOO_STRONG);
     }
 
     /**
@@ -529,6 +529,10 @@ public final class Catch {
         // With Starcatcher: what the angler wears or has drunk makes the fish easier, or harder, to reel in and to keep on.
         CatchEffects worn = Starcatcher.effects(tackle.angler(), ItemStack.EMPTY);
         fight.tiring(worn.stamina()).escaping(worn.slack(), worn.tearing(), worn.neverLost());
+        if (tackle.hands.active()) {
+            // The hand has to come to the reel yet, or the arm down again.
+            fight.settling(FightStates.HAND_READY);
+        }
         landedWith = withRod;
         tackle.reelTicks = TackleEntity.REEL_HOLD;
         ItemStack shown = first.copy();

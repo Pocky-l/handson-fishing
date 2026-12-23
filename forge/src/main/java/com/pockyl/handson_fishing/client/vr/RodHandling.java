@@ -67,6 +67,7 @@ public final class RodHandling implements HandUse {
     private final SwingCast swing = new SwingCast();
     private final LiftStrike lift = new LiftStrike();
     private final RodSweep sweep = new RodSweep();
+    private final BiteLog bite = new BiteLog();
     /** The finger is on the line. */
     private boolean finger;
     /** The trigger went down for something else (the rod put in hand or being built), and has to be let go first. */
@@ -250,6 +251,10 @@ public final class RodHandling implements HandUse {
             fedRod = pose.rod;
             swing.ease(Config.vrCastEase());
             cast = swing.tick(pose.palm, pose.rod, pose.eyes, pose.look, held || byBook && down, seconds);
+            lift.ease(Config.vrStrikeEase());
+            if (lift.tick(pose.palm, pose.rod, pose.eyes, pose.look, seconds)) {
+                strike(AnglerLink.of(player));
+            }
         }
         if (byBook) {
             if (cast != null || !down && !swing.waits()) {
@@ -268,6 +273,14 @@ public final class RodHandling implements HandUse {
         }
         if (due != null) {
             castDue(player, rodHand, now);
+        }
+    }
+
+    /** The rod was lifted or jerked: the server is told wherever that may strike, a moment before the bite is seen here as well. */
+    private void strike(@Nullable TackleEntity tackle) {
+        if (tackle != null && (tackle.state().biting() || tackle.state().empty() || tackle.state() == TackleState.FIGHT && tackle.surfaced())) {
+            HandsLink.send(new HandsNetwork.Lift());
+            bite.struck();
         }
     }
 
@@ -323,9 +336,13 @@ public final class RodHandling implements HandUse {
 
     /** Each cast and each finger opened for nothing: always while the mod is developed, else when the config says so. */
     private static void log(String text) {
-        if (!FMLLoader.isProduction() || Config.vrCastLog()) {
+        if (logs()) {
             HandsOnFishing.LOGGER.info("Cast by hand: {}", text);
         }
+    }
+
+    static boolean logs() {
+        return !FMLLoader.isProduction() || Config.vrCastLog();
     }
 
     /** Where the last cast came down, once it has. */
@@ -352,6 +369,7 @@ public final class RodHandling implements HandUse {
     /** No rod to cast with: a trigger that is down has to be let go before it holds the next line. */
     private void noCast() {
         swing.reset();
+        lift.reset();
         finger = false;
         letGo = false;
         due = null;
@@ -368,6 +386,7 @@ public final class RodHandling implements HandUse {
         }
         if (player != null) {
             watch(player);
+            bite.tick(AnglerLink.of(player), rodHand != null, lift);
         } else {
             sent = null;
         }
@@ -375,7 +394,6 @@ public final class RodHandling implements HandUse {
         HeldRod.Moment moment = hand == null ? null : HeldRod.moment(player, rodHand, hand.position());
         Pose pose = moment == null ? null : Pose.of(rodHand, moment.feet());
         if (pose == null) {
-            lift.reset();
             sweep.reset();
             CrankHand.letGo();
             told = false;
@@ -383,26 +401,21 @@ public final class RodHandling implements HandUse {
         }
         double seconds = Math.max(0.0D, (moment.nanos() - lastPose) / 1.0E9D);
         lastPose = moment.nanos();
-        out(player, tackle, rodHand, pose, moment.feet().add(0.0D, player.getEyeHeight(), 0.0D), seconds);
+        out(player, tackle, rodHand, pose, moment.feet(), seconds);
     }
 
     /** The line is out. */
-    private void out(LocalPlayer player, TackleEntity tackle, InteractionHand rodHand, Pose pose, Vec3 eyes, double seconds) {
-        lift.ease(Config.vrStrikeEase());
-        boolean fight = tackle.state() == TackleState.FIGHT;
-        if (lift.tick(pose.palm, pose.rod, pose.eyes, pose.look, seconds) && (tackle.state().biting() || fight && tackle.surfaced())) {
-            HandsLink.send(new HandsNetwork.Lift());
-        }
+    private void out(LocalPlayer player, TackleEntity tackle, InteractionHand rodHand, Pose pose, Vec3 feet, double seconds) {
         HeldRod held = HeldRod.of(player);
         float share = 0.0F;
         if (held != null && cranks(tackle)) {
-            share = CrankHand.tick(held, pose.hand, WorldHands.hand(free(rodHand)).orElse(null), seconds);
+            share = CrankHand.tick(held, pose.hand, WorldHands.hand(free(rodHand)).orElse(null), feet, pose.eyes, pose.look, seconds);
         } else {
             CrankHand.letGo();
         }
         float heading = sweep.tick(pose.rod, pose.look);
         // Without a tip the server takes the line as a mouse's: it accepts none so far off.
-        Vec3 tip = held == null ? NOWHERE : held.straightTip().subtract(eyes);
+        Vec3 tip = held == null ? NOWHERE : held.straightTip().subtract(feet.add(0.0D, player.getEyeHeight(), 0.0D));
         tell(share, heading, HandCatch.waitsFor(player, tackle), tip);
     }
 

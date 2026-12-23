@@ -18,10 +18,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
+import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.hands.CrankTurn;
 import com.pockyl.handson_fishing.registry.FishingEntities;
@@ -32,6 +35,7 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
 import com.pockyl.handson_fishing.rod.TackleTable;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -536,6 +540,37 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         }
     }
 
+    /** Whether tracked hands struck a moment before this bite, which is struck by that now. */
+    boolean struckEarly() {
+        Player holder = angler();
+        if (holder == null || !hands.takeStrike()) {
+            return false;
+        }
+        strikeByHand(holder);
+        return true;
+    }
+
+    /** What went wrong, or why: a mouse player is told the first time, one with tracked hands always, for there it is harder to see. */
+    void tell(String hint) {
+        if (hands.active()) {
+            Hints.say(angler(), hint);
+        } else {
+            Hints.tell(angler(), hint);
+        }
+    }
+
+    /** A fish that tracked hands had at the bait or on the line got away: while the mod is developed the log says how. */
+    void lost(String why) {
+        if (FMLLoader.isProduction() || !hands.worked()) {
+            return;
+        }
+        FishFight fight = onLine.fight();
+        HandsOnFishing.LOGGER.info("Fish lost: {}; {} for {} ticks, tension {}, crank at most {} in the last second{}", why, state, stateTicks,
+                String.format(Locale.ROOT, "%.2f", tension()), String.format(Locale.ROOT, "%.2f", hands.lately()),
+                fight == null ? "" : String.format(Locale.ROOT, ", hooked %d ticks ago, slack for %d, tear %.2f, stamina %.2f, power %d",
+                        onLine.fightTicks(), fight.slackTicks(), fight.tear(), fight.stamina(), fight.power()));
+    }
+
     /** The rod in tracked hands was lifted with something at the bait: the strike. Server only. */
     void strikeByHand(Player player) {
         if (state.biting() && !onLine.strike(player) && state != TackleState.HIT) {
@@ -733,6 +768,10 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         if (state.biting() && holder != null) {
             strikeByHand(holder);
             return;
+        }
+        if (state == TackleState.APPROACH || state == TackleState.CHASE) {
+            lost("the line was lifted out before it bit");
+            tell(Hints.EARLY);
         }
         Vec3 toward = tip.subtract(position()).multiply(1.0D, 0.0D, 1.0D);
         toward = toward.lengthSqr() < 1.0E-4D ? Vec3.ZERO : toward.normalize();

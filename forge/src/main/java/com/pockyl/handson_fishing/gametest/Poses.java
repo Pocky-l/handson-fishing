@@ -13,7 +13,7 @@ import java.util.Random;
 
 /**
  * Made-up poses of a player with tracked hands, for the recognisers' tests: a few poses in time, eased from one to the next as a limb
- * moves, read ninety times a second (a headset's frames; a tick's twenty for the lift) with the noise of a real tracker. Places are metres from the feet in the player's own
+ * moves, read ninety times a second (a headset's frames) with the noise of a real tracker. Places are metres from the feet in the player's own
  * frame (right, up, ahead); the whole series faces any way.
  */
 final class Poses {
@@ -136,10 +136,12 @@ final class Poses {
     static List<Double> strikes(List<Pose> poses) {
         LiftStrike lift = new LiftStrike();
         List<Double> told = new ArrayList<>();
+        double last = poses.get(0).time;
         for (Pose pose : poses) {
-            if (lift.tick(pose.palm, pose.rod, pose.head, pose.look, TICK)) {
+            if (lift.tick(pose.palm, pose.rod, pose.head, pose.look, pose.time - last)) {
                 told.add(pose.time);
             }
+            last = pose.time;
         }
         return told;
     }

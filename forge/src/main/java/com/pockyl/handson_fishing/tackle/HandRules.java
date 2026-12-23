@@ -51,11 +51,14 @@ public final class HandRules {
         return true;
     }
 
-    /** The rod was lifted: a strike, where a use strikes, a tired catch hoisted out of the water; nothing while there is nothing at the hook. */
+    /** The rod was lifted: a strike, where a use strikes, a tired catch hoisted out of the water; nothing while there is nothing at the hook, but what comes to it in the next moment is struck. */
     public static boolean lift(Player player) {
         TackleEntity tackle = AnglerLink.of(player);
         if (tackle != null && able(player) && tackle.state() == TackleState.FIGHT) {
             return tackle.hoist();
+        }
+        if (tackle != null && able(player) && tackle.state().empty()) {
+            tackle.hands.struck();
         }
         if (tackle == null || !able(player) || !tackle.state().biting()) {
             return false;

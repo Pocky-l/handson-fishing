@@ -16,8 +16,9 @@ import java.util.Arrays;
  * <p>The hand need not hold anything: one that is only near ({@link #hover()}) turns the crank once it has gone round far enough to
  * mean it. Only the way a reel winds in is worth anything ({@link #WINDS}): over the top away from the angler. A reel does not turn back.
  *
- * <p>Fed once a tick while the free hand is at the crank, with the palm in the rod's own frame ({@link #inRod}): moving or
- * turning the rod, walking and turning round then turn no crank. Let go: {@link #reset()}.
+ * <p>Fed once a tick while the free hand is at the crank ({@link #fromCrank}), with the palm in the rod's own frame ({@link #inRod}) and
+ * how far the hand went by itself ({@link HandWay}). Only that turns the crank: a hand held still turns nothing however the rod, or the
+ * player, moves about it. Let go: {@link #reset()}.
  */
 public final class CrankTurn {
     /**
@@ -53,6 +54,8 @@ public final class CrankTurn {
     /** Radians a second, and metres a second along the way round, under which the hand stands. */
     private static final double STANDS = 0.8D;
     private static final double STANDS_SPEED = 0.03D;
+    /** Metres a second the hand has to go by itself, over the last steps together, to turn anything: a tracker's noise stays under it. */
+    private static final double OWN_SPEED = 0.04D;
     /** Radians and metres a resting hand has to go round before it turns the crank, and seconds for that: a tremble never gets there. */
     private static final double SETS_OFF = 0.6D;
     private static final double SETS_OFF_WAY = 0.012D;
@@ -89,6 +92,11 @@ public final class CrankTurn {
     private double gone;
     private double stood;
     private double waited;
+    /** What the hand went by itself since the last step, in the rod's frame. */
+    private double ownY;
+    private double ownZ;
+    private final double[] wentY = new double[READ_OVER];
+    private final double[] wentZ = new double[READ_OVER];
     private double ease = 1.0D;
 
     /** {@code palm} from the crank's axle, both in the world in metres, as the rod turned by {@code rod} has it. */
@@ -98,20 +106,32 @@ public final class CrankTurn {
     }
 
     /**
+     * Metres from the crank to {@code from} (as {@link #inRod}): from the disc its knob goes round on, {@code radius} metres wide, anywhere
+     * between the drum and the knob, {@code across} metres along the axle.
+     */
+    public static double fromCrank(Vec3 from, double across, double radius) {
+        double beside = from.x - Mth.clamp(from.x, Math.min(across, 0.0D), Math.max(across, 0.0D));
+        return Math.hypot(beside, Math.max(0.0D, Math.hypot(from.y, from.z) - radius));
+    }
+
+    /**
      * The hand this tick.
      *
      * @param palm    metres from the axle in the rod's own frame, the axle along X
+     * @param went    metres the hand went by itself since the last call, along the axes of {@code palm}
      * @param seconds since the last call
      * @return radians the crank turned since, about +X (from +Y toward +Z)
      */
-    public double tick(Vec3 palm, double seconds) {
-        if (!Turns.finite(palm) || !(seconds >= 0.0D) || seconds > LONGEST) {
+    public double tick(Vec3 palm, Vec3 went, double seconds) {
+        if (!Turns.finite(palm) || !Turns.finite(went) || !(seconds >= 0.0D) || seconds > LONGEST) {
             boolean near = hovers;
             reset();
             hovers = near;
             return 0.0D;
         }
         waited += seconds;
+        ownY += went.y;
+        ownZ += went.z;
         if (!known) {
             take(palm);
             return 0.0D;
@@ -125,7 +145,10 @@ public final class CrankTurn {
         z = palm.z;
         int oldest = steps % READ_OVER;
         lastTimes[oldest] = dt;
-        double speed = Math.hypot(y - lastY[oldest], z - lastZ[oldest]) / Arrays.stream(lastTimes).sum();
+        wentY[oldest] = ownY;
+        wentZ[oldest] = ownZ;
+        double own = Math.hypot(Arrays.stream(wentY).sum(), Arrays.stream(wentZ).sum()) / Arrays.stream(lastTimes).sum();
+        double speed = Math.min(own, Math.hypot(y - lastY[oldest], z - lastZ[oldest]) / Arrays.stream(lastTimes).sum());
         lastY[oldest] = y;
         lastZ[oldest] = z;
         // Learnt from a hand on the move only: one that rests would draw the centre under itself.
@@ -143,12 +166,21 @@ public final class CrankTurn {
         radius += (Math.hypot(fromY, fromZ) - radius) * Turns.share(dt, RADIUS_OVER);
         double before = angle;
         angle = Math.atan2(fromZ, fromY);
-        double turned = Mth.wrapDegrees((angle - before) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
-        if (radius < LEAST_RADIUS || radius > MOST_RADIUS || Math.abs(turned) > THROUGH || flat()) {
+        // A turn is one that the rod sees and the hand made: not the rod moving past a hand at rest, nor both moving together.
+        double seenByRod = wrap(angle - before);
+        double byHand = wrap(angle - Math.atan2(fromZ - ownZ, fromY - ownY));
+        double turned = seenByRod * byHand <= 0.0D ? 0.0D : Math.abs(byHand) < Math.abs(seenByRod) ? byHand : seenByRod;
+        ownY = 0.0D;
+        ownZ = 0.0D;
+        if (radius < LEAST_RADIUS || radius > MOST_RADIUS || Math.abs(turned) > THROUGH || own < OWN_SPEED || flat()) {
             turned = 0.0D;
         }
         even(turned, dt);
         return turned;
+    }
+
+    private static double wrap(double radians) {
+        return Mth.wrapDegrees(radians * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
     }
 
     /** Whether the hand goes to and fro rather than round. */
@@ -186,6 +218,11 @@ public final class CrankTurn {
         return angle;
     }
 
+    /** Whether the hand goes round now, either way: a hand that rests at the crank does not, whatever the rod does. */
+    public boolean goes() {
+        return turning || Math.abs(gone) >= SETS_OFF && Math.abs(gone) * radius >= SETS_OFF_WAY;
+    }
+
     /** Radians a second, evened out; its sign is the way round. */
     public double rate() {
         return rate;
@@ -217,6 +254,8 @@ public final class CrankTurn {
     private void take(Vec3 palm) {
         known = true;
         waited = 0.0D;
+        ownY = 0.0D;
+        ownZ = 0.0D;
         y = palm.y;
         z = palm.z;
         double out = Math.hypot(y, z);
@@ -231,6 +270,8 @@ public final class CrankTurn {
         reachBoth = 0.0D;
         Arrays.fill(lastY, y);
         Arrays.fill(lastZ, z);
+        Arrays.fill(wentY, 0.0D);
+        Arrays.fill(wentZ, 0.0D);
         Arrays.fill(lastTurns, 0.0D);
         Arrays.fill(lastTimes, 0.0D);
         rest();

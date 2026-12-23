@@ -44,6 +44,8 @@ final class SpoonStates {
     private static final double GRAB = 0.45D;
     /** Ticks the fish holds the spoon before it lets go, before the rod's sensitivity; the line's tension meanwhile. */
     static final int HIT_WINDOW = 30;
+    /** Ticks more a tracked hand (VR) has: it lifts a whole rod where a finger clicks. */
+    static final int HAND_LATE = 20;
     static final float HIT_TENSION = 0.9F;
     /** Blocks a tick the fish holding the spoon swims off. */
     private static final double HOLD_SWIM = 0.05D;
@@ -135,7 +137,7 @@ final class SpoonStates {
 
         @Override
         public void enter(TackleEntity tackle) {
-            left = tackle.onLine.strikeWindow();
+            left = tackle.onLine.strikeWindow() + (tackle.hands.active() ? HAND_LATE : 0);
             tackle.reelTicks = 0;
             tackle.setTension(HIT_TENSION);
             tackle.setFlags(TackleEntity.HOLDS);
@@ -149,6 +151,9 @@ final class SpoonStates {
             LiveFish fish = tackle.onLine.fish;
             if (fish == null || !fish.alive()) {
                 tackle.onLine.restart();
+                return;
+            }
+            if (tackle.struckEarly()) {
                 return;
             }
             heading += (float) tackle.randomSource().triangle(0.0D, 0.08D);
@@ -166,6 +171,7 @@ final class SpoonStates {
             tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
             if (--left <= 0) {
                 // Held too long without a strike: it spits the spoon out.
+                tackle.lost("no strike while it had the spoon");
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.GONE_EVENT);
                 tackle.onLine.restart();
             }

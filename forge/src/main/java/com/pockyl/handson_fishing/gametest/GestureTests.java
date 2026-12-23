@@ -11,10 +11,14 @@ import org.joml.Vector3f;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.hands.CrankTurn;
+import com.pockyl.handson_fishing.hands.HandWay;
 import com.pockyl.handson_fishing.hands.RodSweep;
 import com.pockyl.handson_fishing.hands.SwingCast;
 
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.DoubleFunction;
 
@@ -255,6 +259,122 @@ public final class GestureTests {
         helper.succeed();
     }
 
+    /** No rest is asked for, no pose and no way but ahead and down: a hand that sways, nods along or cranks strikes the moment it jerks. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void anyJerkStrikes(GameTestHelper helper) {
+        Poses.Key ahead = key(0.0D, 0.25D, 1.1D, 0.4D, 20.0D, 0.0D);
+        Poses.Key[] sways = swaying(ahead, 0.04D, 8.0D, 0.6D, 8);
+        strikes(helper, "swaying about", 0, sways);
+        strikes(helper, "the rod's hand while the other cranks", 0, swaying(ahead, 0.02D, 5.0D, 0.5D, 12));
+        strikes(helper, "walking with the rod", 0, swaying(ahead, 0.03D, 4.0D, 0.27D, 16));
+        double end = sways[sways.length - 1].time();
+        strikes(helper, "a lift out of the swaying", 1, and(sways, key(end + 0.25D, 0.25D, 1.2D, 0.4D, 50.0D, 0.0D)));
+        strikes(helper, "a lift with the rod held high", 1, key(0.0D, 0.25D, 1.3D, 0.35D, 60.0D, 0.0D), key(0.25D, 0.25D, 1.55D, 0.2D, 75.0D, 0.0D));
+        strikes(helper, "the upright rod jerked back", 1, key(0.0D, 0.25D, 1.2D, 0.45D, 80.0D, 0.0D), key(0.25D, 0.25D, 1.2D, 0.2D, 115.0D, 0.0D));
+        strikes(helper, "the level rod drawn back", 1, key(0.0D, 0.25D, 1.1D, 0.55D, 5.0D, 0.0D), key(0.25D, 0.25D, 1.12D, 0.1D, 5.0D, 0.0D));
+        strikes(helper, "a jerk aside", 1, ahead, key(0.25D, 0.35D, 1.1D, 0.35D, 20.0D, 45.0D));
+        strikes(helper, "the rod put ahead", 0, ahead, key(0.3D, 0.25D, 1.1D, 0.7D, 15.0D, 0.0D));
+        helper.succeed();
+    }
+
+    /** {@code times} ways to and fro, {@code seconds} each: {@code metres} at the palm, {@code degrees} at the rod. */
+    private static Poses.Key[] swaying(Poses.Key pose, double metres, double degrees, double seconds, int times) {
+        Poses.Key[] keys = new Poses.Key[times];
+        for (int i = 0; i < times; i++) {
+            int way = i % 2 == 0 ? 1 : -1;
+            keys[i] = new Poses.Key(i * seconds, pose.palm().add(way * metres * 0.5D, way * metres * 0.5D, 0.0D), pose.up() + way * degrees * 0.5D,
+                    pose.aside() + way * degrees * 0.5D, 0.0D, 0.0D, pose.eyes());
+        }
+        return keys;
+    }
+
+    private static Poses.Key[] and(Poses.Key[] keys, Poses.Key last) {
+        Poses.Key[] all = Arrays.copyOf(keys, keys.length + 1);
+        all[keys.length] = last;
+        return all;
+    }
+
+    /**
+     * The free hand still, at the side, at the belly, by the reel or on it: whatever the rod does (a cast, a strike, swaying, trembling,
+     * the player walking, turning round) turns no crank, neither for the server nor drawn. Going round while the rod sways it winds in full.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void onlyTheHandTurnsTheCrank(GameTestHelper helper) {
+        Poses.Key ahead = key(0.0D, 0.25D, 1.1D, 0.4D, 20.0D, 0.0D);
+        Map<String, Poses.Key[]> rods = new LinkedHashMap<>();
+        rods.put("a cast", new Poses.Key[] {REST, BACK, BACK.at(0.55D), FORWARD, REST.at(1.6D), BACK.at(2.0D), FORWARD.at(2.4D)});
+        rods.put("strikes", new Poses.Key[] {ahead, key(0.2D, 0.25D, 1.3D, 0.35D, 60.0D, 0.0D), ahead.at(0.8D), key(1.0D, 0.25D, 1.3D, 0.35D, 60.0D, 0.0D)});
+        rods.put("swaying", swaying(ahead, 0.1D, 25.0D, 0.4D, 24));
+        rods.put("trembling", trembling(ahead));
+        rods.put("turning round", round(ahead, 1.0D, 0.1D));
+        Vec3 reel = ahead.palm().add(0.0D, 0.02D, 0.09D);
+        for (Vec3 off : new Vec3[] {Vec3.ZERO, new Vec3(-0.06D, 0.05D, 0.0D), new Vec3(-0.2D, 0.0D, 0.0D), new Vec3(0.0D, -0.3D, 0.0D), new Vec3(-0.5D, 0.0D, 0.0D),
+                new Vec3(-0.45D, -0.4D, -0.45D), new Vec3(-0.3D, -0.1D, -0.3D)}) {
+            for (var rod : rods.entrySet()) {
+                for (boolean holds : new boolean[] {false, true}) {
+                    Turned still = byTheRod(rod.getValue(), time -> reel.add(off), holds, rod.getKey().equals("turning round"));
+                    check(helper, still.any == 0.0F && still.least == 0.0F, "a still hand " + off + " from the reel, " + rod.getKey() + ", holding " + holds + ": " + still);
+                }
+            }
+        }
+        for (String what : List.of("swaying", "trembling")) {
+            Turned turns = byTheRod(what.equals("swaying") ? swaying(ahead, 0.04D, 10.0D, 0.5D, 16) : rods.get(what), null, true, false);
+            check(helper, turns.average > 0.9F, "cranking, the rod " + what + ": " + turns);
+        }
+        // The hand has to be at the reel: from the disc the knob goes round on.
+        check(helper, CrankTurn.fromCrank(new Vec3(-0.05D, 0.05D, 0.0D), -0.1D, 0.07D) == 0.0D
+                && Math.abs(CrankTurn.fromCrank(new Vec3(-0.05D, 0.0D, 0.2D), -0.1D, 0.07D) - 0.13D) < 1.0E-6D
+                && Math.abs(CrankTurn.fromCrank(new Vec3(-0.4D, 0.0D, 0.0D), -0.1D, 0.07D) - 0.3D) < 1.0E-6D, "metres from the crank");
+        helper.succeed();
+    }
+
+    /**
+     * What a free hand makes of the crank while the rod goes by {@code keys}: {@code hand} from the feet in the player's own frame, or null
+     * for one that turns the crank of the moving rod. {@code least}: 1 when the drawn crank would have gone round. {@code rides}: it turns
+     * with the body.
+     */
+    private static Turned byTheRod(Poses.Key[] keys, DoubleFunction<Vec3> hand, boolean holds, boolean rides) {
+        CrankTurn crank = new CrankTurn();
+        HandWay way = new HandWay();
+        if (!holds) {
+            crank.hover();
+        }
+        Random random = new Random(3L);
+        double turned = 0.0D;
+        float any = 0.0F;
+        float went = 0.0F;
+        float sum = 0.0F;
+        int counted = 0;
+        List<Poses.Pose> poses = Poses.play(Poses.TICK, 0.0D, 3L, keys);
+        for (Poses.Pose pose : poses) {
+            // As a hand has it, with no twist of its own: turned about the vertical, then lowered from upright.
+            Vec3 points = pose.rod();
+            Quaternionf rod = new Quaternionf().rotateY((float) Math.atan2(points.x, points.z))
+                    .rotateX((float) Math.atan2(points.horizontalDistance(), points.y));
+            Vec3 axle = pose.palm().add(pose.rod().scale(0.1D));
+            Vec3 noise = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.0015D);
+            Vec3 palm;
+            if (hand == null) {
+                palm = axle.add(new Vec3(rod.transform(circle(0.07D, CrankTurn.WINDS * 1.0D, 0.0D, 0.0D).apply(pose.time()).toVector3f())));
+            } else {
+                double yaw = rides ? Math.atan2(-pose.rod().x, pose.rod().z) * Mth.RAD_TO_DEG : 0.0D;
+                palm = Poses.facing(hand.apply(pose.time()), yaw);
+            }
+            palm = palm.add(noise);
+            Vec3 own = way.tick(palm, pose.head(), pose.look());
+            Vec3 from = CrankTurn.inRod(palm, axle, rod);
+            double step = crank.tick(from, from.subtract(CrankTurn.inRod(palm.subtract(own), axle, rod)), Poses.TICK);
+            turned += step;
+            any = Math.max(any, crank.share());
+            went = Math.max(went, crank.goes() && !crank.hovers() ? 1.0F : 0.0F);
+            if (pose.time() > poses.get(0).time() + 1.5D) {
+                sum += crank.share();
+                counted++;
+            }
+        }
+        return new Turned(turned / Mth.TWO_PI, went, any, sum / Math.max(1, counted), any);
+    }
+
     /** A crank turned small or wide, off its axle or aslant: every turn is counted, and a calm one the way it winds is worth a held use. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void crankCountsTurns(GameTestHelper helper) {
@@ -294,7 +414,8 @@ public final class GestureTests {
         check(helper, pausing.least < 0.5F && pausing.most > 0.95F, "a pause at the top of a turn stands the reel, the next turn goes on: " + pausing);
         CrankTurn stops = new CrankTurn();
         for (double time = 0.0D; time < 2.25D; time += Poses.TICK) {
-            stops.tick(circle(0.06D, CrankTurn.WINDS * 1.0D, 0.0D, 0.0D).apply(Math.min(2.0D, time)), Poses.TICK);
+            Vec3 palm = circle(0.06D, CrankTurn.WINDS * 1.0D, 0.0D, 0.0D).apply(Math.min(2.0D, time));
+            stops.tick(palm, palm.subtract(circle(0.06D, CrankTurn.WINDS * 1.0D, 0.0D, 0.0D).apply(Math.min(2.0D, time - Poses.TICK))), Poses.TICK);
         }
         check(helper, stops.share() == 0.0F, "a quarter of a second after the hand stops the reel stands: " + stops.share());
         helper.succeed();
@@ -323,11 +444,15 @@ public final class GestureTests {
     public static void crankRidesWithTheRod(GameTestHelper helper) {
         CrankTurn crank = new CrankTurn();
         double turned = 0.0D;
+        Vec3 last = null;
         for (int i = 0; i < 60; i++) {
             Quaternionf rod = new Quaternionf().rotateY(i * 0.1F).rotateX(0.5F * (float) Math.sin(i * 0.2D));
             Vec3 axle = new Vec3(i * 0.05D, 1.0D + 0.2D * Math.sin(i * 0.3D), 0.0D);
             Vec3 palm = axle.add(new Vec3(rod.transform(new Vector3f(0.03F, 0.05F, 0.02F))));
-            turned += Math.abs(crank.tick(CrankTurn.inRod(palm, axle, rod), Poses.TICK));
+            Vec3 from = CrankTurn.inRod(palm, axle, rod);
+            Vec3 own = last == null ? Vec3.ZERO : from.subtract(CrankTurn.inRod(last, axle, rod));
+            turned += Math.abs(crank.tick(from, own, Poses.TICK));
+            last = palm;
         }
         check(helper, turned < 0.01D && crank.share() == 0.0F, "the rod waved about turned the crank by " + turned);
         helper.succeed();
@@ -384,9 +509,11 @@ public final class GestureTests {
     private static void strikes(GameTestHelper helper, String what, int times, Poses.Key... keys) {
         for (double facing : FACINGS) {
             for (int seed = 0; seed < SEEDS; seed++) {
-                List<Double> told = Poses.strikes(Poses.play(Poses.TICK, facing, seed, keys));
-                check(helper, told.size() == times,
-                        what + " strikes " + times + " times: " + told + " (facing " + facing + ", seed " + seed + ")");
+                for (double step : new double[] {Poses.FRAME, Poses.TICK}) {
+                    List<Double> told = Poses.strikes(Poses.play(step, facing, seed, keys));
+                    check(helper, told.size() == times,
+                            what + " strikes " + times + " times: " + told + " (facing " + facing + ", seed " + seed + ", every " + step + " s)");
+                }
             }
         }
     }
@@ -445,13 +572,16 @@ public final class GestureTests {
         float any = 0.0F;
         Random random = new Random(7L);
         double turned = 0.0D;
+        Vec3 last = null;
         float least = 1.0F;
         float most = 0.0F;
         float sum = 0.0F;
         int counted = 0;
         for (double time = 0.0D; time <= seconds; time += Poses.TICK) {
             Vec3 noise = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.0015D);
-            turned += crank.tick(way.apply(time).add(noise), Poses.TICK);
+            Vec3 palm = way.apply(time).add(noise);
+            turned += crank.tick(palm, last == null ? Vec3.ZERO : palm.subtract(last), Poses.TICK);
+            last = palm;
             any = Math.max(any, crank.share());
             if (time > 1.5D) {
                 least = Math.min(least, crank.share());

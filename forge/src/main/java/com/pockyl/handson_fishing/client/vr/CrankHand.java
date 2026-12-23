@@ -18,6 +18,7 @@ import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.client.rod.CastMotion;
 import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.hands.CrankTurn;
+import com.pockyl.handson_fishing.hands.HandWay;
 import com.pockyl.handson_fishing.hands.RodGrip;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
@@ -31,9 +32,9 @@ import com.pockyl.handson_fishing.tackle.TackleEntity;
  * and stops. Then the crank is {@link CastMotion}'s again.
  */
 public final class CrankHand {
-    /** Metres from the crank's axle within which a hand comes to it, and beyond which it has left it. */
-    private static final double REACH = 0.3D;
-    private static final double LEAVES = 0.55D;
+    /** Metres from the disc the knob goes round on within which a hand comes to the crank, and beyond which it has left it. */
+    private static final double REACH = 0.13D;
+    private static final double LEAVES = 0.22D;
     /** Seconds the crank takes to come round to the hand (it began elsewhere, it stood still). */
     private static final double COMES_ROUND = 0.08D;
     /** Degrees a frame the hand may go round and the crank follow at once; more is a hand through the middle. */
@@ -52,6 +53,7 @@ public final class CrankHand {
     private static final double KNOCK = 45.0D;
 
     private static final CrankTurn TURN = new CrankTurn();
+    private static final HandWay WAY = new HandWay();
     /** The free hand while it is at the crank, whether it turns it yet or not. */
     @Nullable
     private static InteractionHand hand;
@@ -81,9 +83,9 @@ public final class CrankHand {
         if (reel == null) {
             return false;
         }
-        double across = (RodAssets.knob(reel).x() - RodGrip.AXIS) * rod.pixel() / WorldHands.scale() / 16.0D;
-        // From the axle between the drum and the knob: a hand at either is at the crank.
-        return from.subtract(Mth.clamp(from.x, Math.min(across, 0.0D), Math.max(across, 0.0D)), 0.0D, 0.0D).length() <= metres;
+        Vector3fc at = RodAssets.knob(reel);
+        double pixel = rod.pixel() / WorldHands.scale() / 16.0D;
+        return CrankTurn.fromCrank(from, (at.x() - RodGrip.AXIS) * pixel, Math.hypot(at.y() - RodGrip.AXLE_Y, at.z() - RodGrip.AXLE_Z) * pixel) <= metres;
     }
 
     /** The hand shut at the crank: it means it from the first bit of a turn on. */
@@ -101,7 +103,7 @@ public final class CrankHand {
         hand = at.hand();
         TURN.reset();
         TURN.hover();
-        TURN.tick(rod.fromAxle(rodHand, at.position()), 0.0D);
+        TURN.tick(rod.fromAxle(rodHand, at.position()), Vec3.ZERO, 0.0D);
     }
 
     /** The hand turns the crank from here on. */
@@ -140,8 +142,15 @@ public final class CrankHand {
         return hand == which;
     }
 
-    /** One tick of the free hand {@code at}, wherever it is; what its turning is worth against a held button. */
-    static float tick(HeldRod rod, WorldHand rodHand, @Nullable WorldHand at, double seconds) {
+    /**
+     * One tick of the free hand {@code at}, wherever it is, the player's feet at {@code feet} and their head at {@code eyes} (metres from
+     * there) looking along {@code look}; what its turning is worth against a held button.
+     */
+    static float tick(HeldRod rod, WorldHand rodHand, @Nullable WorldHand at, Vec3 feet, Vec3 eyes, Vec3 look, double seconds) {
+        if (at == null) {
+            WAY.reset();
+        }
+        Vec3 own = at == null ? Vec3.ZERO : WAY.tick(at.position().subtract(feet).scale(1.0D / WorldHands.scale()), eyes, look);
         Vec3 from = at == null ? null : rod.fromAxle(rodHand, at.position());
         if (from == null || !within(rod, from, hand == null ? REACH : LEAVES)) {
             letGo();
@@ -153,7 +162,7 @@ public final class CrankHand {
         }
         boolean hovered = TURN.hovers();
         TURN.ease(Config.vrCrankEase());
-        TURN.tick(from, seconds);
+        TURN.tick(from, from.subtract(rod.fromAxle(rodHand, at.position().subtract(own.scale(WorldHands.scale())))), seconds);
         if (hovered && !TURN.hovers()) {
             begins(rod);
         }
@@ -187,6 +196,13 @@ public final class CrankHand {
 
     private static void turn(@Nullable TackleEntity tackle, Vec3 palm, boolean locked, double dt) {
         double now = RodGrip.crankDegrees(TURN.angleOf(palm), knob);
+        if (!TURN.goes()) {
+            // The hand rests: the crank stands, however the rod moves by it, and is taken up again where it is. Only a fish draws it.
+            last = now;
+            way = now;
+            drawn -= tackle != null && tackle.slipping() ? CREEPS * CrankTurn.WINDS * dt : 0.0D;
+            return;
+        }
         double step = Mth.wrapDegrees(now - last);
         last = now;
         double off = Mth.wrapDegrees(drawn - way) - (step - Mth.clamp(step, -FOLLOWS, FOLLOWS));

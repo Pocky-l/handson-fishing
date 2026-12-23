@@ -26,11 +26,17 @@ public final class SwingCast {
      * The speed that casts as far as the tackle can. A real rod's peak is about 6 rad/s in a caster's hands; a controller weighs
      * nothing, and an arm with a snap of the wrist turns it two to three times as fast: 5 to 6 m/s relaxed, 11 to 14 thrown hard.
      */
-    public static final double FULL_SPEED = 14.0D;
+    public static final double FULL_SPEED = 12.5D;
     /** Seconds before and after the finger opened in which the swing is looked for: fingers open early and late. */
     public static final double BEFORE = 0.3D;
     public static final double AFTER = 0.2D;
-    /** What of the speed counts when the finger opened with the rod all but at rest again, or before it went. */
+    /**
+     * Seconds after the swing's fastest moment real fingers open (64 to 108 ms in a real session): the best timing, all of the speed
+     * counts. So it does within {@link #WELL} of it; further off less and less, down to {@link #WORST} at {@link #BADLY}.
+     */
+    public static final double OPENS = 0.09D;
+    private static final double WELL = 0.09D;
+    private static final double BADLY = 0.2D;
     public static final double WORST = 0.8D;
     /** Metres the point gets from where it is at its fastest: a hand that trembles is quick for a moment and goes nowhere. */
     private static final double LEAST_WAY = 0.045D;
@@ -247,7 +253,7 @@ public final class SwingCast {
                 way = motion;
             }
         }
-        double kept = Mth.lerp(Math.min(1.0D, released.speed / fastest.speed), WORST, 1.0D);
+        double kept = Mth.clampedMap(Math.abs(openedAt - fastest.pose.time - OPENS), WELL, BADLY, 1.0D, WORST);
         float yaw = (float) Mth.wrapDegrees(heading(way));
         double raw = (fastest.speed * kept - CLEAR_SPEED) / (FULL_SPEED - CLEAR_SPEED);
         float power = power(fastest.speed * kept);

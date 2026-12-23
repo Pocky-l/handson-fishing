@@ -67,6 +67,11 @@ final class FightStates {
     private static final double SLACK = 0.3D;
     private static final double MOST_DRAWN = 0.4D;
 
+    /** Ticks a fish hooked by a tracked hand (VR) stays on whatever happens: time to see it and to get ready. */
+    static final int HAND_READY = 100;
+    /** Ticks of slack after which tracked hands are warned. */
+    private static final int SLACK_TOLD = 25;
+
     private FightStates() {
     }
 
@@ -81,6 +86,8 @@ final class FightStates {
         /** The angler lifted the rod over the catch at the surface (VR): out it comes. */
         private boolean hoisted;
         private boolean surfaced;
+        private boolean toldSlack;
+        private boolean toldTight;
         private Vec3 fishSpeed = Vec3.ZERO;
         /**
          * Blocks of line out to the fish: it gets no further unless the drag slips. Level, from the angler; from a rod's tip in a tracked
@@ -111,6 +118,8 @@ final class FightStates {
             surfaceTicks = 0;
             surfaced = false;
             hoisted = false;
+            toldSlack = false;
+            toldTight = false;
             fishSpeed = Vec3.ZERO;
             sunk = 0.0D;
             lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, straight(tackle,
@@ -132,6 +141,7 @@ final class FightStates {
             boolean reeling = turn > 0.0F;
             if (tackle.onLine.fish != null && !tackle.onLine.fish.alive()) {
                 // Gone from the line (killed, or gone from the world): the only way a hooked fish is lost.
+                tackle.lost("it died or left the world");
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.GONE_EVENT);
                 tackle.onLine.restart();
                 return;
@@ -145,6 +155,10 @@ final class FightStates {
             float swept = haveYaw ? Mth.wrapDegrees(angler.getYRot() - lastYaw) : 0.0F;
             lastYaw = angler.getYRot();
             haveYaw = true;
+            if (tackle.hands.active()) {
+                fight.taut(isTaut(tackle));
+                warn(tackle, fight);
+            }
             Float rodSwept = tackle.hands.sweep(fight.side() != 0);
             fight.pull(-(rodSwept != null ? rodSwept : swept) * fight.side());
             fight.tick(turn, tackle.randomSource());
@@ -177,6 +191,27 @@ final class FightStates {
                 tackle.setSide(0, 0.0F);
                 tackle.to(TackleState.LIFT);
             }
+        }
+
+        /** Whether the rod in a tracked hand holds the line to the fish straight. */
+        private boolean isTaut(TackleEntity tackle) {
+            Vec3 tip = tackle.rodTip();
+            if (tip == null) {
+                return false;
+            }
+            Vec3 out = tackle.onLine.catchAt().subtract(tip);
+            return tackle.pole() ? out.length() >= tackle.poleLine() + tackle.depth() - SLACK : out.horizontalDistance() >= level(tackle) - SLACK;
+        }
+
+        /** Tracked hands are told once each time the line lies slack or is about to tear the hook out, before the fish is lost by it. */
+        private void warn(TackleEntity tackle, FishFight fight) {
+            boolean slack = fight.slackTicks() >= SLACK_TOLD;
+            boolean tight = fight.tear() >= FishFight.FORCE_WARN;
+            if (slack && !toldSlack || tight && !toldTight) {
+                Hints.say(tackle.angler(), slack ? Hints.SLACK : Hints.TIGHT);
+            }
+            toldSlack = slack;
+            toldTight = tight;
         }
 
         /** Lifts the catch out by the rod, if it lies tired at the surface. */
@@ -424,7 +459,8 @@ final class FightStates {
         private static void escape(TackleEntity tackle, Player angler, FishFight.Escape how) {
             tackle.level().broadcastEntityEvent(tackle, how == FishFight.Escape.TORN ? TackleEntity.TORN_EVENT : TackleEntity.THROWN_EVENT);
             Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
-            Hints.tell(angler, how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
+            tackle.lost(how == FishFight.Escape.TORN ? "cranked on at the line's top until the hook tore out" : "it shook the hook off a slack line");
+            tackle.tell(how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
             tackle.onLine.restart(ESCAPE_SPEED);
         }
 
@@ -459,6 +495,7 @@ final class FightStates {
         private void scared(TackleEntity tackle, Player angler) {
             swimmer = null;
             swimmerCame = 0.0D;
+            tackle.lost("scared by a swimmer");
             tackle.level().broadcastEntityEvent(tackle, TackleEntity.THROWN_EVENT);
             Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
             tackle.onLine.restart(ESCAPE_SPEED);

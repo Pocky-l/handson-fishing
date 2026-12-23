@@ -239,6 +239,51 @@ public final class HandLineTests {
         });
     }
 
+    // ---- The strike and what follows ----
+
+    /** A rod lifted a moment before the fish bites strikes as it does; lifted long before, or with nothing there, it does not. */
+    @GameTest(template = "pool", timeoutTicks = 60)
+    public static void strikeAMomentEarlyCounts(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, false);
+        TackleEntity tackle = angler.tackle();
+        each(helper, angler, tick -> {
+            hold(angler, Anglers.TIP);
+            if (tick == 3 || tick == 25) {
+                check(helper, !HandRules.lift(angler.player()) && tackle.state() == TackleState.WAIT, "nothing at the hook yet");
+            }
+            if (tick == 15 || tick == 30) {
+                tackle.onLine().arrive();
+            }
+            if (tick == 17) {
+                check(helper, tackle.state() == TackleState.NIBBLE, "a lift long before is forgotten: " + tackle.state());
+                tackle.to(TackleState.WAIT);
+            }
+            if (tick < 32) {
+                return false;
+            }
+            check(helper, tackle.state() == TackleState.FIGHT, "0.25 s early it hooks the fish: " + tackle.state());
+            return true;
+        });
+    }
+
+    /** Hooked by hands, a fish stays on while they do nothing, the rod raised by the strike and lowered again: they come to the reel first. */
+    @GameTest(template = "pool", timeoutTicks = 200)
+    public static void hookedFishWaitsForTheHands(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, false);
+        TackleEntity tackle = angler.tackle();
+        each(helper, angler, tick -> {
+            // Up by the strike within a quarter of a second, held, then down: the line lies slack.
+            Vec3 at = tick < 25 ? Anglers.TIP.lerp(UP, Math.min(1.0D, tick / 5.0D)) : UP.lerp(Anglers.TIP, Math.min(1.0D, (tick - 25) / 8.0D));
+            hold(angler, at);
+            if (tick == 1) {
+                tackle.onLine().hook(List.of(new ItemStack(Items.SALMON)), angler.rod());
+            }
+            check(helper, tackle.state() == TackleState.FIGHT, "still on, tick " + tick + ": " + tackle.state());
+            check(helper, tackle.onLine().fight().slackTicks() == 0 && tackle.onLine().fight().tear() == 0.0F, "nothing counts against them yet, tick " + tick);
+            return tick == 99;
+        });
+    }
+
     // ---- The reel ----
 
     /** The rod drawn back draws the float with it; lowered again it leaves slack, which the crank takes up before it draws anything. */

@@ -31,6 +31,12 @@ final class HandLine {
     private Float followed;
     /** Ticks in a row the crank has been turned. */
     private int turned;
+    /** Ticks a strike made before anything was at the hook still counts: a hand that saw it coming, or heard of it late. */
+    static final int EARLY = 6;
+    private int sinceStrike = Integer.MAX_VALUE;
+    /** What the crank was worth in the ticks of the last second, for the log. */
+    private final float[] shares = new float[20];
+    private int ticks;
 
     /** {@code newTip}: null when it is nowhere it may be, then the last one stands. */
     void work(float newHeading, float newShare, boolean takesByHand, @Nullable Vec3 newTip) {
@@ -42,6 +48,27 @@ final class HandLine {
         tip = newTip == null ? tip : newTip;
     }
 
+    /** The rod was lifted for a strike with nothing at the hook yet. */
+    void struck() {
+        sinceStrike = 0;
+    }
+
+    /** Whether it was, a moment ago; asked once. */
+    boolean takeStrike() {
+        boolean early = active() && sinceStrike <= EARLY;
+        sinceStrike = early ? Integer.MAX_VALUE : sinceStrike;
+        return early;
+    }
+
+    /** The most the crank was worth in a tick of the last second. */
+    float lately() {
+        float most = share();
+        for (float each : shares) {
+            most = Math.max(most, each);
+        }
+        return most;
+    }
+
     /** The line was cast by hand. */
     void cast() {
         worked = true;
@@ -51,6 +78,8 @@ final class HandLine {
     /** A tick is over. */
     void tick() {
         turned = share() > 0.0F ? turned + 1 : 0;
+        shares[ticks++ % shares.length] = share();
+        sinceStrike = sinceStrike == Integer.MAX_VALUE ? sinceStrike : sinceStrike + 1;
         if (age < Integer.MAX_VALUE) {
             age++;
         }

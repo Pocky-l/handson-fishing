@@ -98,6 +98,9 @@ public final class FishFight {
     private boolean shookNow;
     private float tear;
     private int slackTicks;
+    /** Ticks in which it cannot get away yet, and whether the line is held straight without reeling. */
+    private int safe;
+    private boolean taut;
     @Nullable
     private Escape escape;
     private float tension = 0.5F;
@@ -152,6 +155,17 @@ public final class FishFight {
         tearScale = Math.max(0.1F, tearing);
         held = never;
         return this;
+    }
+
+    /** For the next {@code ticks} nothing the angler does or leaves loses it, and none of that counts later. */
+    public FishFight settling(int ticks) {
+        safe = ticks;
+        return this;
+    }
+
+    /** Whether the line is held straight by the rod itself (tracked hands): then it is not slack, reeled or not. Read by the next {@link #tick}. */
+    public void taut(boolean straight) {
+        taut = straight;
     }
 
     /** One tick of the fight; {@code reeling} while the angler holds use. */
@@ -246,9 +260,15 @@ public final class FishFight {
         float forced = power > 0 && locked ? tear + tearScale / Math.max(12, FORCE_TICKS - FORCE_PER_POWER * power)
                 : Math.max(0.0F, tear - FORCE_HEAL);
         tear = mix(turn, Math.max(0.0F, tear - FORCE_HEAL), forced);
-        if (reeling) {
+        if (safe > 0) {
+            safe--;
+            tear = 0.0F;
             slackTicks = 0;
-        } else if (!running) {
+            escape = null;
+        }
+        if (reeling || taut) {
+            slackTicks = 0;
+        } else if (!running && safe == 0) {
             slackTicks++;
         }
         if (tired() || held) {

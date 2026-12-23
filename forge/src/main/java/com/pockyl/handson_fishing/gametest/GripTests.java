@@ -105,7 +105,9 @@ public final class GripTests {
         crank.ease(ease);
         for (int i = 0; i < 80; i++) {
             double at = CrankTurn.WINDS * 0.35D * Mth.TWO_PI * i * Poses.TICK;
-            crank.tick(new Vec3(0.02D, 0.07D * Math.cos(at), 0.07D * Math.sin(at)), Poses.TICK);
+            double before = at - CrankTurn.WINDS * 0.35D * Mth.TWO_PI * Poses.TICK;
+            Vec3 palm = new Vec3(0.02D, 0.07D * Math.cos(at), 0.07D * Math.sin(at));
+            crank.tick(palm, palm.subtract(0.02D, 0.07D * Math.cos(before), 0.07D * Math.sin(before)), Poses.TICK);
         }
         return crank.share();
     }
