@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0+26.3] - Unreleased
+## [1.2.0+26.3] - 2026-12-23
 ### Added
 - In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike, turn the reel's crank with the other hand.
 - In VR a cast flies where the rod's tip was going as you let go, further the harder you swing.
