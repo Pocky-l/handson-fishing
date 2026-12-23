@@ -9,6 +9,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.compat.lavafishing.LavaFishingTackle;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
+import com.pockyl.handson_fishing.compat.stardew.StardewTackle;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -38,9 +39,12 @@ public final class RodAssets {
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",
             "golden", "prismarine", "neptunium");
-    /** The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind, then those for Starcatcher's and Tide's. */
+    /**
+     * The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind, then those for Starcatcher's,
+     * Tide's and Stardew Fishing's.
+     */
     public static final List<String> FLOATS = Stream.of(List.of(FloatItem.DEFAULT_KIND, "quill", "cork", "glow", "duck", "toadstool",
-            "puffer"), StarcatcherTackle.FLOAT_MODELS, TideTackle.FLOAT_MODELS).flatMap(List::stream).toList();
+            "puffer"), StarcatcherTackle.FLOAT_MODELS, TideTackle.FLOAT_MODELS, StardewTackle.FLOAT_MODELS).flatMap(List::stream).toList();
     /** Where the line leaves a reel other than at the top of the default drum, in the rod frame (the art's notes). */
     private static final Map<String, Vector3fc> REEL_EXITS = Map.of(
             "wooden", new Vector3f(8, 11.5F, 4), "copper", new Vector3f(8, 11.5F, 4), "exposed_copper", new Vector3f(8, 11.5F, 4),

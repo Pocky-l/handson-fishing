@@ -54,6 +54,26 @@
     {
       "id": "starcatcher:cloud_bobber",
       "required": false
+    },
+    {
+      "id": "stardew_fishing:trap_bobber",
+      "required": false
+    },
+    {
+      "id": "stardew_fishing:cork_bobber",
+      "required": false
+    },
+    {
+      "id": "stardew_fishing:sonar_bobber",
+      "required": false
+    },
+    {
+      "id": "stardew_fishing:treasure_bobber",
+      "required": false
+    },
+    {
+      "id": "stardew_fishing:quality_bobber",
+      "required": false
     }
   ]
 }

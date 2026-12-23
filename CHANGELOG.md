@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s rod and tackle templates dress your rod: click the blank with one while building it. Each of the 20 gives a look of its own and one point to one stat. Another template takes its place, and the old one comes back to you.
 - The templates that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) gave only in its minigame come up with their fish: one time in four, and always with a fish of the most stars.
 - A big fish gives more slices on [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight)'s cutting board, a giant whole stacks of them. A small one gives as many as before.
+- [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s treasure chests come up on your rod: now and then with a fish of two stars or more, and some of them are golden. Your luck and its treasure bobber bring them more often.
+- [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s five bobbers go on your rod as floats, each with a look and stats of its own. They never wear out there, and take dye while you build the rod.
+- A legendary fish of [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s caught on your rod says who caught it and when.
 
 ### Changed
 - Fish no longer bite sooner in a one-block pool than in a pond.

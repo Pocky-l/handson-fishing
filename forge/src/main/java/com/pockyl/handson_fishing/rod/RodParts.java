@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.LineStyle;
@@ -110,7 +111,7 @@ public record RodParts(RodMaterial material, @Nullable String skin, @Nullable St
         ItemStack bobber = slots.getStackInSlot(RodTackle.BOBBER);
         return new RodParts(RodMaterial.WOODEN, null, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
                 bait.isEmpty() ? null : bait.getItem(), lineColorOf(line),
-                color(bobber, TideTackle.floatColor(bobber.getItem(), Starcatcher.floatColor(bobber, DyeRamps.AQUACULTURE_BOBBER))),
+                bobberColorOf(bobber),
                 DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
     }
 
@@ -135,6 +136,12 @@ public record RodParts(RodMaterial material, @Nullable String skin, @Nullable St
     /** A line's colour: its dye, else Tide's line's own, else (string, any other line that takes no dye) a pale monofilament. */
     public static int lineColorOf(ItemStack line) {
         return color(line, line.isEmpty() ? DyeRamps.UNDYED_LINE : TideTackle.lineColor(line.getItem(), DyeRamps.UNDYED_LINE));
+    }
+
+    /** A float's colour: Stardew Fishing's bobbers' (their dye or a colour of their own), else its dye, Tide's, Starcatcher's, the classic red. */
+    private static int bobberColorOf(ItemStack bobber) {
+        int plain = color(bobber, TideTackle.floatColor(bobber.getItem(), Starcatcher.floatColor(bobber, DyeRamps.AQUACULTURE_BOBBER)));
+        return StardewFishing.floatColor(bobber, plain);
     }
 
     /** The colour of a dyeable tackle item (a line, a bobber, a spoon). */

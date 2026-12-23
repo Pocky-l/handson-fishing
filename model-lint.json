@@ -36,6 +36,15 @@
       "why": "tone masks: each tone covers only its pixels of a face, the rest is transparent by design"
     },
     {
+      "model": "handson_fishing:item/rod/float/stardew_*",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "intersect"
+      ],
+      "why": "opaque joints: the trap's core through its lid, the chest's latch, the quality float's gem facets and pin, each split into tone layers"
+    },
+    {
       "model": "handson_fishing:item/rod/float/starcatcher_glowing",
       "element": "leaf",
       "face": "*",

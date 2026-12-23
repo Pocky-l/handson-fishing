@@ -9,6 +9,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LavaFishing;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.compat.tide.TideTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -137,6 +138,10 @@ public final class TackleTable {
         Part starcatcher = Starcatcher.bobberPart(bobber);
         if (starcatcher != null) {
             return starcatcher;
+        }
+        Part stardew = StardewFishing.bobberPart(bobber.getItem());
+        if (stardew != null) {
+            return stardew;
         }
         return switch (FloatItem.kindOf(bobber)) {
             // Slim: every nibble shows, fish do not notice it; too light to cast far.

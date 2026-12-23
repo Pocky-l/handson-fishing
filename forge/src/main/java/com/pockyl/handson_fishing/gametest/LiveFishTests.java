@@ -24,6 +24,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
@@ -371,7 +372,8 @@ public final class LiveFishTests {
         tackle.discard();
         // Tide's treasure of the underground, where the pool lies, asks no open water.
         check(helper, shallow == 0 || Tide.loaded(), "no treasure in the shallow pool: " + shallow);
-        check(helper, open > 0, "treasure in open water: " + open);
+        // Stardew Fishing's table takes vanilla's place and has no treasure: its own comes in chests.
+        check(helper, open > 0 != StardewFishing.loaded(), "treasure in open water: " + open);
         helper.succeed();
     }
 

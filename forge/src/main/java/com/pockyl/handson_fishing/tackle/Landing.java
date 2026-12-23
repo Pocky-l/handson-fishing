@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.tackle;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -28,6 +29,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.LilisLuckyLures;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.CastGuard;
@@ -48,6 +50,7 @@ import java.util.List;
  * angler's journal and progress take the fish (and Tide's journal and Starcatcher's guide, with them); a trophy chimes. No fished event is sent: other
  * mods' fishing never sees ours. With Starcatcher a catch may be golden, go into the bucket on the hook alive, come with more of its
  * kind (its hats), bring the rod template it guards or come out of the water as a creature ({@link Starcatcher#landed}).
+ * With Stardew Fishing a good fish may bring up a treasure chest ({@link StardewFishing#chest}).
  */
 final class Landing {
     private Landing() {
@@ -107,6 +110,7 @@ final class Landing {
                 for (int i = 0; i < caught.size(); i++) {
                     ItemStack fish = caught.get(i);
                     Tide.landed(player, fish);
+                    StardewFishing.landed(player, fish);
                     LandedCatch landed = Starcatcher.landed(player, rod, fish, at, tackle.onLine.fightTicks(),
                             perfect && fish == first, fish == first);
                     if (landed.counted()) {
@@ -136,6 +140,9 @@ final class Landing {
                     caught.add(template);
                 }
             }
+            if (angler instanceof ServerPlayer player) {
+                treasure(tackle, player, rod, first, caught, counted);
+            }
             Release.notInHand(angler);
             ItemEntity lying = give(angler, caught, counted, random);
             if (byHand && angler.isAlive() && angler instanceof ServerPlayer player && caught.contains(first)) {
@@ -161,6 +168,32 @@ final class Landing {
         if (!tackle.isRemoved()) {
             tackle.discard();
         }
+    }
+
+    /**
+     * With Stardew Fishing: one of its treasure chests with a good fish, its loot among {@code caught}. One a landing, by the fish that
+     * was fought; none for a fish let go before, which pays nothing twice.
+     */
+    private static void treasure(TackleEntity tackle, ServerPlayer angler, ItemStack rod, ItemStack fish, List<ItemStack> caught,
+                                 List<ItemStack> counted) {
+        if (!tackle.onLine.weighed || tackle.onLine.again || !(tackle.level() instanceof ServerLevel water)) {
+            return;
+        }
+        // By the weight itself: with trophy weights off no stars are on the stack.
+        int stars = Catches.stars(tackle.onLine.share, tackle.onLine.share > 1.0D);
+        StardewFishing.Chest chest = StardewFishing.chest(water, angler, rod, stars, tackle.randomSource());
+        if (chest.isEmpty()) {
+            return;
+        }
+        angler.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + (chest.golden() ? ".chest.golden" : ".chest"),
+                fish.getHoverName()), false);
+        SoundEvent sound = StardewFishing.chestSound(chest.golden());
+        if (sound != null) {
+            angler.level().playSound(null, angler.getX(), angler.getEyeY(), angler.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+        caught.addAll(chest.loot());
+        // Loot is no fish caught, whatever is in it.
+        counted.addAll(chest.loot());
     }
 
     private static int power(TackleEntity tackle) {
