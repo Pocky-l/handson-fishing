@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.loading.FMLLoader;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
@@ -29,8 +30,11 @@ import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
+import com.pockyl.handson_fishing.tackle.CastFlight;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
+
+import java.util.Locale;
 
 /**
  * Tracked hands (VR) at work with the rod: the finger on its trigger, opened in the swing that casts, the lift that strikes and
@@ -41,13 +45,19 @@ import com.pockyl.handson_fishing.tackle.TackleState;
  */
 public final class RodHandling implements HandUse {
     private static final RodHandling INSTANCE = new RodHandling();
-    /** A cast this hard is felt and heard as a good one; under the other as a poor one. */
-    private static final float GOOD = 1.0F;
-    private static final float POOR = 0.7F;
+    /** A cast this far of what the tackle can do is felt and heard as a good one; under the other as a poor one. */
+    private static final float GOOD = 0.45F;
+    private static final float POOR = 0.12F;
     /** How often a session is told how to cast. */
     private static final int TELLS = 3;
     /** Seconds a pose may stay the same before it is one of a hand at rest: a stand-in's hands move by the tick. */
     private static final double STILL = 0.06D;
+    /** Seconds the hand may be unseen before an open finger is judged by what was seen, and a line still coming in is waited for. */
+    private static final double UNSEEN = 0.2D;
+    private static final double COMES_IN = 0.4D;
+    /** Ticks for a cast to show in the world, and to come down. */
+    private static final int ANSWERS = 40;
+    private static final int LANDS = 200;
     /** Blocks the tip has to move to be told again at once. */
     private static final double TIP_MOVED = 0.02D;
     /** The server forgets the hands after five ticks without a word. */
@@ -59,15 +69,28 @@ public final class RodHandling implements HandUse {
     private final RodSweep sweep = new RodSweep();
     /** The finger is on the line. */
     private boolean finger;
-    /** The trigger went down while there was no line to hold, and has to be let go first. */
+    /** The trigger went down for something else (the rod put in hand or being built), and has to be let go first. */
     private boolean spent = true;
+    /** The trigger was down a frame ago; it went down at the open journal, and is that book's until it is up. */
+    private boolean pressed;
+    private boolean byBook;
     /** The pose the swing was last fed with, and when (nanoseconds). */
     private Vec3 fedPalm = Vec3.ZERO;
     private Vec3 fedRod = Vec3.ZERO;
     private long fedAt;
     private long lastPose;
-    /** The finger let go, and what came of it is to be seen; how often its angler was told how to cast. */
+    /** The finger let go, and what came of it is to be seen. */
     private boolean letGo;
+    /** A cast swung while the last line was not in yet, and when. */
+    @Nullable
+    private SwingCast.Cast due;
+    private long dueAt;
+    /** A cast sent to the server, until it is known where it came down: for the log. How often its angler was told how to cast. */
+    @Nullable
+    private String sent;
+    private Vec3 sentFrom = Vec3.ZERO;
+    private int sentTicks;
+    private boolean flew;
     private int tells;
     /** Casts made by hand since the game started: who can cast is told no more. */
     private int casts;
@@ -191,59 +214,149 @@ public final class RodHandling implements HandUse {
      */
     void frame(LocalPlayer player, long now, Vec3 feet) {
         InteractionHand rodHand = AnglerLink.rodHand(player);
-        TackleEntity tackle = AnglerLink.of(player);
-        if (rodHand == null || !HandsLink.available() || tackle != null || building(player, rodHand)
-                || RodData.missing(player.getItemInHand(rodHand)) != null) {
-            noCast();
-            return;
-        }
-        Pose pose = Pose.of(rodHand, feet);
-        if (pose == null) {
+        if (rodHand == null || !HandsLink.available() || building(player, rodHand)) {
             noCast();
             return;
         }
         boolean down = WorldHands.isTriggerDown(rodHand);
-        // Closed while it points at the open journal, it is that book's trigger.
-        spent |= down && !finger && VrJournal.hasTrigger(rodHand);
+        if (down && !pressed && !finger && VrJournal.hasTrigger(rodHand)) {
+            // Closed while it points at the open journal, it is that book's trigger; a throw with it is still told why it is none.
+            spent = true;
+            byBook = true;
+        } else if (!down && pressed && spent && !byBook) {
+            log("none: the trigger went down before the rod was ready");
+        }
+        pressed = down;
         spent &= down;
         boolean held = down && !spent;
-        if (held && !finger) {
+        if (held && !finger && AnglerLink.of(player) == null && RodData.missing(player.getItemInHand(rodHand)) == null) {
             RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
         }
         letGo |= finger && !held;
         double seconds = Math.max(0.0D, (now - fedAt) / 1.0E9D);
-        if (held == finger && seconds < STILL && pose.palm.equals(fedPalm) && pose.rod.equals(fedRod)) {
-            // No new pose yet.
+        Pose pose = Pose.of(rodHand, feet);
+        SwingCast.Cast cast = null;
+        if (pose == null) {
+            // Not seen for a moment, as a hand behind the head: the trigger still is, and the swing goes on when the hand is back.
+            finger = held;
+            if (!down) {
+                swing.open();
+            }
+            cast = seconds > UNSEEN ? swing.unseen() : null;
+        } else if (held != finger || !down && byBook || seconds >= STILL || !pose.palm.equals(fedPalm) || !pose.rod.equals(fedRod)) {
+            finger = held;
+            fedAt = now;
+            fedPalm = pose.palm;
+            fedRod = pose.rod;
+            swing.ease(Config.vrCastEase());
+            cast = swing.tick(pose.palm, pose.rod, pose.eyes, pose.look, held || byBook && down, seconds);
+        }
+        if (byBook) {
+            if (cast != null || !down && !swing.waits()) {
+                byBook = false;
+                atBook(player, rodHand, cast);
+            }
             return;
         }
-        finger = held;
-        fedAt = now;
-        fedPalm = pose.palm;
-        fedRod = pose.rod;
-        swing.ease(Config.vrCastEase());
-        SwingCast.Cast cast = swing.tick(pose.palm, pose.rod, pose.eyes, pose.look, held, seconds);
         if (cast != null) {
-            cast(player, rodHand, cast);
-            casts++;
-        }
-        if (letGo && !swing.waits()) {
+            due = cast;
+            dueAt = now;
             letGo = false;
-            if (Config.vrCastLog()) {
-                HandsOnFishing.LOGGER.info("Cast by hand: {}", swing.said());
-            }
-            if (cast == null && casts == 0 && tells < TELLS && Config.hints()) {
-                // Let go without a swing, as a button is clicked: that casts nothing, and nothing else says why.
-                tells++;
-                player.displayClientMessage(Component.translatable("hint.handson_fishing.cast.vr"), true);
-            }
+        } else if (letGo && !swing.waits()) {
+            letGo = false;
+            stillHand(player, rodHand);
+        }
+        if (due != null) {
+            castDue(player, rodHand, now);
         }
     }
 
-    /** No line to hold now: a trigger that is down has to be let go before it holds the next. */
+    /** The trigger the open journal had is up: a page pressed says nothing more, a throw is told why no line flew. */
+    private void atBook(LocalPlayer player, InteractionHand rodHand, @Nullable SwingCast.Cast cast) {
+        log("none: the trigger went down at the open journal; " + swing.said());
+        if (cast != null && cast.power() >= POOR && !AnglerLink.fishing(player)) {
+            RodFeel.feel(rodHand, HandFeel.SOFT, 1.0F);
+            player.displayClientMessage(Component.translatable("hint.handson_fishing.at_journal.vr"), true);
+        }
+    }
+
+    /** The finger opened and there was no swing: that is felt, and who has not cast yet is told how. */
+    private void stillHand(LocalPlayer player, InteractionHand rodHand) {
+        if (AnglerLink.fishing(player)) {
+            // The trigger does nothing with the line out.
+            return;
+        }
+        log(swing.said());
+        RodFeel.feel(rodHand, HandFeel.SOFT, 1.0F);
+        if (casts == 0 && tells < TELLS && Config.hints()) {
+            tells++;
+            player.displayClientMessage(Component.translatable("hint.handson_fishing.cast.vr"), true);
+        }
+    }
+
+    /** The swung line flies as soon as the last one is in; when something keeps it from that, the hand and the eyes are told what. */
+    private void castDue(LocalPlayer player, InteractionHand rodHand, long now) {
+        Component missing = RodData.missing(player.getItemInHand(rodHand));
+        TackleEntity out = AnglerLink.of(player);
+        if (out != null && (now - dueAt) / 1.0E9D < COMES_IN) {
+            return;
+        }
+        SwingCast.Cast cast = due;
+        due = null;
+        if (out == null && missing == null) {
+            cast(player, rodHand, cast);
+            casts++;
+            sent = swing.said();
+            sentFrom = player.position();
+            sentTicks = 0;
+            flew = false;
+            return;
+        }
+        log((out == null ? "none: the rod lacks a part; " : "none: the line is still out, " + out.state() + "; ") + swing.said());
+        if (out != null && (out.state().biting() || out.state().fighting())) {
+            // A strike or a pull with the trigger down: no cast was meant.
+            return;
+        }
+        RodFeel.feel(rodHand, HandFeel.SOFT, 1.0F);
+        player.displayClientMessage(out == null ? HandWords.of(missing) : Component.translatable("hint.handson_fishing.line_out.vr"), true);
+    }
+
+    /** Each cast and each finger opened for nothing: always while the mod is developed, else when the config says so. */
+    private static void log(String text) {
+        if (!FMLLoader.isProduction() || Config.vrCastLog()) {
+            HandsOnFishing.LOGGER.info("Cast by hand: {}", text);
+        }
+    }
+
+    /** Where the last cast came down, once it has. */
+    private void watch(LocalPlayer player) {
+        if (sent == null) {
+            return;
+        }
+        sentTicks++;
+        TackleEntity tackle = AnglerLink.of(player);
+        CastFlight flight = tackle == null ? null : tackle.flight();
+        boolean flying = tackle != null && (tackle.winding() || tackle.state() == TackleState.FLIGHT);
+        if (tackle == null ? !flew && sentTicks < ANSWERS : flying && sentTicks < LANDS) {
+            flew |= tackle != null;
+            return;
+        }
+        String end = tackle == null ? flew ? "gone in flight" : "the server let no line fly"
+                : String.format(Locale.ROOT, "left at %.2f blocks a tick, came down %.1f blocks off (%s%s)",
+                        flight == null ? 0.0D : flight.launch().velocity().length(), tackle.position().subtract(sentFrom).horizontalDistance(),
+                        tackle.state(), flight != null && flight.runOut() ? ", at its line's end" : "");
+        log(sent + "; " + end);
+        sent = null;
+    }
+
+    /** No rod to cast with: a trigger that is down has to be let go before it holds the next line. */
     private void noCast() {
         swing.reset();
         finger = false;
         letGo = false;
+        due = null;
+        pressed = false;
+        byBook = false;
         spent = true;
     }
 
@@ -252,6 +365,11 @@ public final class RodHandling implements HandUse {
         TackleEntity tackle = rodHand == null ? null : AnglerLink.of(player);
         if (rodHand == null) {
             noCast();
+        }
+        if (player != null) {
+            watch(player);
+        } else {
+            sent = null;
         }
         WorldHand hand = tackle == null || tackle.winding() ? null : WorldHands.hand(rodHand).orElse(null);
         HeldRod.Moment moment = hand == null ? null : HeldRod.moment(player, rodHand, hand.position());
@@ -315,14 +433,14 @@ public final class RodHandling implements HandUse {
         HeldRod rod = HeldRod.of(player);
         // Without a tip the line leaves as from the eyes: no server takes one so far off.
         Vec3 start = rod == null ? NOWHERE : rod.tip().subtract(player.getEyePosition());
-        HandsLink.send(new HandsNetwork.Cast(cast.yaw(), cast.pitch(), cast.strength(), start));
-        if (cast.strength() >= GOOD) {
+        HandsLink.send(new HandsNetwork.Cast(cast.yaw(), cast.power(), start));
+        if (cast.power() >= GOOD) {
             // Let go in the fast of the swing: the line runs off with a song.
             RodFeel.feel(rodHand, HandFeel.POP, 1.0F);
             Vec3 at = rod == null ? player.position() : rod.tip();
-            player.level().playLocalSound(at.x, at.y, at.z, FishingSounds.SING.get(), SoundSource.PLAYERS, 1.0F, 1.2F, false);
+            player.level().playLocalSound(at.x, at.y, at.z, FishingSounds.SING.get(), SoundSource.PLAYERS, 0.6F + 0.4F * cast.power(), 1.0F + 0.3F * cast.power(), false);
         } else {
-            RodFeel.feel(rodHand, cast.strength() >= POOR ? HandFeel.TICK : HandFeel.SOFT, 1.0F);
+            RodFeel.feel(rodHand, cast.power() >= POOR ? HandFeel.TICK : HandFeel.SOFT, 1.0F);
         }
     }
 

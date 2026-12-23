@@ -37,7 +37,7 @@ public final class HandsNetwork {
 
     public static void register() {
         add(0, Cast.class, Cast::write, Cast::read,
-                (message, player) -> HandRules.cast(player, message.yaw, message.pitch, message.strength, message.start));
+                (message, player) -> HandRules.cast(player, message.yaw, message.power, message.start));
         add(1, Lift.class, (message, buffer) -> {
         }, buffer -> new Lift(), (message, player) -> HandRules.lift(player));
         add(2, HandWork.class, HandWork::write, HandWork::read, (message, player) -> HandRules.work(player, message.heading, message.share,
@@ -88,19 +88,18 @@ public final class HandsNetwork {
     }
 
     /**
-     * The rod was swung: the line flies toward {@code yaw} and {@code pitch} (degrees, as a look), {@code strength} times as fast as
-     * a click's cast, from {@code start}: the drawn tip less the player's eyes ({@code getEyePosition}, not the headset), blocks.
+     * The rod was swung: the line flies toward {@code yaw} (degrees, as a look), {@code power} of the way this tackle can do (0 to 1),
+     * from {@code start}: the drawn tip less the player's eyes ({@code getEyePosition}, not the headset), blocks.
      */
-    public record Cast(float yaw, float pitch, float strength, Vec3 start) {
+    public record Cast(float yaw, float power, Vec3 start) {
         public static void write(Cast message, FriendlyByteBuf buffer) {
             buffer.writeFloat(message.yaw);
-            buffer.writeFloat(message.pitch);
-            buffer.writeFloat(message.strength);
+            buffer.writeFloat(message.power);
             writeVec(buffer, message.start);
         }
 
         public static Cast read(FriendlyByteBuf buffer) {
-            return new Cast(number(buffer), number(buffer), number(buffer), readVec(buffer));
+            return new Cast(number(buffer), number(buffer), readVec(buffer));
         }
     }
 

@@ -220,6 +220,7 @@ public final class HandLineTests {
         boolean[] lifted = {false};
         boolean[] eases = {false};
         double[] up = {0.0D};
+        float[] heading = {0.0F};
         each(helper, angler, tick -> {
             if (tick == 1) {
                 tackle.onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
@@ -227,7 +228,9 @@ public final class HandLineTests {
             if (tackle.state() == TackleState.FIGHT) {
                 eases[0] = tackle.onLine().fight().locked() || tackle.tension() > (eases[0] ? 0.3F : 0.75F);
                 up[0] = Math.max(0.0D, Math.min(1.0D, up[0] + (eases[0] ? -0.1D : 0.1D)));
-                hold(angler, new Vec3(0.0D, -0.1D, 1.4D).lerp(new Vec3(0.0D, 0.7D, 0.4D), up[0]));
+                // Against a run aside the rod is swung over, as with a reel.
+                heading[0] -= 4.0F * Math.signum(tackle.onLine().fight().side());
+                HandRules.work(angler.player(), heading[0], 0.0F, false, new Vec3(0.0D, -0.1D, 1.4D).lerp(new Vec3(0.0D, 0.7D, 0.4D), up[0]));
             }
             lifted[0] |= tackle.state() == TackleState.LIFT;
             check(helper, lifted[0] || !tackle.isRemoved() && (tick < 2 || tackle.state() == TackleState.FIGHT), "lost it, tick " + tick

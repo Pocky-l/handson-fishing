@@ -107,7 +107,8 @@ final class WaterStates {
      */
     private static void waiting(TackleEntity tackle) {
         if (tackle.onLine.lureTicks < 0) {
-            tackle.onLine.lureTicks = tackle.onLine.fullWait();
+            tackle.onLine.lureTicks = tackle.onLine.fullWait() + tackle.owed;
+            tackle.owed = 0;
         }
         BlockPos above = tackle.blockPosition().above();
         int step = 1;

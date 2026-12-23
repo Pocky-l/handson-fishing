@@ -75,12 +75,12 @@ public final class GripTests {
         helper.succeed();
     }
 
-    /** The config's ease: a swing too slow to cast casts, a slow turn of the crank is worth twice as much. */
+    /** The config's ease: a slow swing casts further, a slow turn of the crank is worth twice as much. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void easeCountsMore(GameTestHelper helper) {
-        check(helper, slowSwing(1.0D) == null, "a slow swing casts nothing");
+        SwingCast.Cast slow = slowSwing(1.0D);
         SwingCast.Cast eased = slowSwing(2.0D);
-        check(helper, eased != null && Math.abs(eased.yaw()) < 8.0F, "made easier it casts ahead: " + eased);
+        check(helper, slow != null && eased != null && eased.power() > 1.8F * slow.power(), "made easier it casts further: " + eased + " after " + slow);
         float calm = slowTurn(1.0D);
         float easy = slowTurn(2.0D);
         check(helper, calm > 0.2F && Math.abs(easy - 2.0F * calm) < 0.05F, "a slow crank worth " + calm + " is worth " + easy + " made easier");

@@ -125,7 +125,7 @@ final class Poses {
         List<Told> best = List.of();
         for (int i = 0; i < poses.size(); i += 3) {
             List<Told> told = casts(poses, -1.0D, poses.get(i).time);
-            if (!told.isEmpty() && (best.isEmpty() || told.get(0).cast.strength() > best.get(0).cast.strength())) {
+            if (!told.isEmpty() && (best.isEmpty() || told.get(0).cast.power() > best.get(0).cast.power())) {
                 best = told;
             }
         }

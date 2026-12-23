@@ -164,6 +164,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     boolean landed;
     /** The tick the float leaves the rod; pushed on while use is held. */
     int windUp;
+    /** Ticks the bait lies longer before anything comes: what a cast by hand left sooner than the button could have. */
+    int owed;
     final FloatPhysics water = new FloatPhysics();
     /** The water under the float, surface to floor (blocks, as far as 8 down); NaN before it is measured. */
     double waterDepth = Double.NaN;

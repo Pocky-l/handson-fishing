@@ -25,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.hands.HandsNetwork;
-import com.pockyl.handson_fishing.hands.SwingCast;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -63,7 +62,7 @@ public final class HandRulesTests {
     public static void handCastFliesItsWay(GameTestHelper helper) {
         Player player = aloft(helper, true);
         Vec3 tip = new Vec3(0.4D, 0.9D, 1.1D);
-        check(helper, HandRules.cast(player, player.getYRot() + 70.0F, 10.0F, 1.0F, tip), "the swing casts");
+        check(helper, HandRules.cast(player, player.getYRot() + 70.0F, 1.0F, tip), "the swing casts");
         TackleEntity tackle = AnglerLink.of(player);
         check(helper, tackle != null && tackle.state() == TackleState.FLIGHT, "with no swing back");
         CastFlight.Launch launch = tackle.flight().launch();
@@ -73,7 +72,7 @@ public final class HandRulesTests {
         tackle.discard();
 
         Player poled = aloft(helper, false);
-        check(helper, HandRules.cast(poled, poled.getYRot() - 90.0F, 0.0F, 1.0F, new Vec3(1.0D, 0.6D, 0.4D)), "a pole casts");
+        check(helper, HandRules.cast(poled, poled.getYRot() - 90.0F, 1.0F, new Vec3(1.0D, 0.6D, 0.4D)), "a pole casts");
         TackleEntity floating = AnglerLink.of(poled);
         CastFlight flight = floating.flight();
         Vec3 tether = flight.launch().tether();
@@ -91,6 +90,8 @@ public final class HandRulesTests {
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void handCastGoesNoFurther(GameTestHelper helper) {
         Player mouse = aloft(helper, true);
+        // Looking up a little, as whoever wants to throw far does.
+        mouse.setXRot(-20.0F);
         mouse.getMainHandItem().use(helper.getLevel(), mouse, InteractionHand.MAIN_HAND);
         TackleEntity charged = AnglerLink.of(mouse);
         check(helper, charged != null, "a held use casts");
@@ -106,45 +107,63 @@ public final class HandRulesTests {
             helper.assertTrue(best[0] > 0.0D, "the mouse's cast has not left yet");
             for (int i = 0; i < 10; i++) {
                 Player player = aloft(helper, true);
-                check(helper, HandRules.cast(player, player.getYRot(), 0.0F, 99.0F, new Vec3(0.0D, 0.0D, 2.9D)), "a swing past all bounds");
+                check(helper, HandRules.cast(player, player.getYRot(), 99.0F, new Vec3(0.0D, 0.0D, 2.9D)), "a swing past all bounds");
                 TackleEntity tackle = AnglerLink.of(player);
                 double far = furthest(player, tackle);
                 tackle.discard();
                 // Vanilla's throw is a little random; the tip was 2.6 blocks nearer to where the float goes.
                 check(helper, far < best[0] * 1.06D + 2.6D && far <= Cast.REEL_LINE + 0.35D, "flies " + far + " against " + best[0]);
-                check(helper, HandRules.cast(player, player.getYRot(), 0.0F, -5.0F, AT_THE_EYES), "a weak one still casts");
+                check(helper, HandRules.cast(player, player.getYRot(), -5.0F, AT_THE_EYES), "a weak one still casts");
                 TackleEntity weak = AnglerLink.of(player);
                 double near = furthest(player, weak);
                 weak.discard();
-                check(helper, near > 1.5D && near < far * 0.6D, "a weak swing falls short, not at the feet: " + near);
+                check(helper, near > 1.5D && near < far * 0.45D, "a weak swing falls short, not at the feet: " + near);
             }
         });
     }
 
-    /** Right after a line came in no swing is stronger than a click could be; as time goes by it may be, up to a full charge. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void handCastIsNoSoonerCharged(GameTestHelper helper) {
-        Player player = aloft(helper, true);
-        double full = flies(helper, player);
-        double again = flies(helper, player);
-        check(helper, Math.abs(full / again / SwingCast.MOST_STRENGTH - 1.0D) < 0.08D, "at once as a click casts: " + again + " after " + full);
-        helper.runAfterDelay(Cast.REEL_WIND_UP + Cast.CHARGE_FULL / 2, () -> {
-            double half = flies(helper, player);
-            check(helper, half > again && half < full, "half charged: " + half);
-        });
-        helper.runAfterDelay(2 * (Cast.REEL_WIND_UP + Cast.CHARGE_FULL), () -> {
-            check(helper, Math.abs(flies(helper, player) / full - 1.0D) < 0.08D, "a full swing again");
-            helper.succeed();
-        });
+    /**
+     * The harder the swing the further it lands, evenly and over more than three times the way, on a slow rod and a quick one; right after
+     * a line came in as well. A pole's stays within its line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void strengthIsTheWay(GameTestHelper helper) {
+        for (RodMaterial material : new RodMaterial[] {RodMaterial.WOODEN, RodMaterial.NEPTUNIUM}) {
+            double before = 0.0D;
+            double first = 0.0D;
+            StringBuilder all = new StringBuilder(material + " rod:");
+            for (int tenth = 0; tenth <= 10; tenth++) {
+                Player player = aloft(helper, true);
+                player.setItemInHand(InteractionHand.MAIN_HAND, Anglers.rod(material, true, true));
+                double way = lands(helper, player, tenth / 10.0F);
+                all.append(String.format(java.util.Locale.ROOT, " %.1f", way));
+                check(helper, way > before + 0.6D, "a tenth harder is further: " + all);
+                before = way;
+                first = first == 0.0D ? way : first;
+            }
+            HandsOnFishing.LOGGER.info("Blocks from the angler by a cast's power, {}", all);
+            check(helper, before > 3.0D * first && before <= Cast.REEL_LINE + 0.35D, "gentle and hard: " + all);
+        }
+        Player quick = aloft(helper, true);
+        double full = lands(helper, quick, 1.0F);
+        check(helper, Math.abs(lands(helper, quick, 1.0F) / full - 1.0D) < 0.05D, "right after the last one as far");
+        Player poled = aloft(helper, false);
+        double near = lands(helper, poled, 0.0F);
+        double far = lands(helper, poled, 1.0F);
+        check(helper, near < far - 0.3D && far < 1.2D + Cast.HAND_POLE_LINE + 0.1D, "a pole's rig drops within its line: " + near + ", " + far);
+        helper.succeed();
     }
 
-    /** How fast the hardest swing's line leaves; it is taken back at once. */
-    private static double flies(GameTestHelper helper, Player player) {
-        check(helper, HandRules.cast(player, player.getYRot(), 0.0F, 99.0F, AT_THE_EYES), "a swing casts");
+    /** Where a cast of that power comes down on water by the angler's feet; it is taken back at once. */
+    private static double lands(GameTestHelper helper, Player player, float power) {
+        check(helper, HandRules.cast(player, player.getYRot(), power, new Vec3(0.0D, -0.1D, 1.2D)), "a swing casts");
         TackleEntity tackle = AnglerLink.of(player);
-        double speed = tackle.flight().launch().velocity().length();
+        CastFlight flight = new CastFlight(tackle.flight().launch());
+        while (flight.position().y > player.getY() - 0.15D && flight.age() < 200) {
+            flight.step();
+        }
         tackle.discard();
-        return speed;
+        return flight.position().subtract(player.position()).horizontalDistance();
     }
 
     /** A tip beyond reach, behind a wall or nowhere: the line leaves from the eyes, as a use's does. */
@@ -153,13 +172,13 @@ public final class HandRulesTests {
         for (Vec3 tip : List.of(new Vec3(0.0D, 0.0D, HandRules.TIP_REACH + 0.2D), new Vec3(Double.NaN, 0.0D, 0.0D),
                 new Vec3(0.0D, Double.POSITIVE_INFINITY, 0.0D))) {
             Player player = aloft(helper, true);
-            check(helper, HandRules.cast(player, 0.0F, 0.0F, 1.0F, tip), "it still casts");
+            check(helper, HandRules.cast(player, 0.0F, 1.0F, tip), "it still casts");
             fromTheEyes(helper, player, "a tip at " + tip);
         }
         Player player = aloft(helper, true);
         BlockPos wall = BlockPos.containing(player.getEyePosition().add(0.0D, 0.0D, 1.2D));
         helper.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
-        check(helper, HandRules.cast(player, 180.0F, 0.0F, 1.0F, new Vec3(0.0D, 0.0D, 2.4D)), "before a wall it casts");
+        check(helper, HandRules.cast(player, 180.0F, 1.0F, new Vec3(0.0D, 0.0D, 2.4D)), "before a wall it casts");
         fromTheEyes(helper, player, "a tip through a wall");
         helper.getLevel().setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
         helper.succeed();
@@ -173,15 +192,15 @@ public final class HandRulesTests {
         TackleEntity waiting = AnglerLink.of(player);
         helper.runAfterDelay(Cast.REEL_WIND_UP + Cast.CHARGE_FULL + 1, () -> {
             check(helper, waiting != null && waiting.winding(), "held, it waits on the rod");
-            check(helper, HandRules.cast(player, 90.0F, 0.0F, 1.0F, AT_THE_EYES), "the swing casts it");
+            check(helper, HandRules.cast(player, 90.0F, 1.0F, AT_THE_EYES), "the swing casts it");
             check(helper, AnglerLink.of(player) == waiting && waiting.state() == TackleState.FLIGHT, "the same line");
             double speed = waiting.flight().launch().velocity().length();
             Player clicked = aloft(helper, true);
-            check(helper, HandRules.cast(clicked, 90.0F, 0.0F, 1.0F, AT_THE_EYES), "another casts");
+            check(helper, HandRules.cast(clicked, 90.0F, 1.0F, AT_THE_EYES), "another casts");
             TackleEntity plain = AnglerLink.of(clicked);
             double usual = plain.flight().launch().velocity().length();
             check(helper, Math.abs(speed / usual - 1.0D) < 0.08D, "as hard as swung, no charge added: " + speed + " against " + usual);
-            check(helper, !HandRules.cast(player, 0.0F, 0.0F, 1.0F, AT_THE_EYES) && AnglerLink.of(player) == waiting
+            check(helper, !HandRules.cast(player, 0.0F, 1.0F, AT_THE_EYES) && AnglerLink.of(player) == waiting
                     && waiting.state() == TackleState.FLIGHT, "with the line out a swing casts no second one");
             waiting.discard();
             plain.discard();
@@ -193,14 +212,14 @@ public final class HandRulesTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void nonsenseCastsNothing(GameTestHelper helper) {
         ServerPlayer player = (ServerPlayer) Anglers.onBank(helper, true);
-        check(helper, !HandRules.cast(player, 0.0F, 0.0F, 1.0F, AT_THE_EYES), "no rod, no cast");
+        check(helper, !HandRules.cast(player, 0.0F, 1.0F, AT_THE_EYES), "no rod, no cast");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FishingItems.ROD.get()));
-        check(helper, !HandRules.cast(player, 0.0F, 0.0F, 1.0F, AT_THE_EYES), "no line on the rod, no cast");
+        check(helper, !HandRules.cast(player, 0.0F, 1.0F, AT_THE_EYES), "no line on the rod, no cast");
         ItemStack rod = Anglers.rod(RodMaterial.WOODEN, true, true);
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
         for (float none : NO_NUMBERS) {
-            check(helper, !HandRules.cast(player, none, 0.0F, 1.0F, AT_THE_EYES) && !HandRules.cast(player, 0.0F, none, 1.0F, AT_THE_EYES)
-                    && !HandRules.cast(player, 0.0F, 0.0F, none, AT_THE_EYES), "a cast by no number: " + none);
+            check(helper, !HandRules.cast(player, none, 1.0F, AT_THE_EYES) && !HandRules.cast(player, none, 1.0F, AT_THE_EYES)
+                    && !HandRules.cast(player, 0.0F, none, AT_THE_EYES), "a cast by no number: " + none);
         }
         check(helper, !HandRules.lift(player) && !HandRules.take(player) && !HandRules.work(player, 0.0F, 1.0F, true, Anglers.TIP)
                 && !Release.letGo(player, new Vec3(0.0D, -1.0D, 1.0D)), "nothing is out: nothing to strike, reel, take or let go");
@@ -208,17 +227,17 @@ public final class HandRulesTests {
         FriendlyByteBuf cut = new FriendlyByteBuf(Unpooled.buffer());
         cut.writeFloat(12.0F);
         HandsNetwork.Cast read = HandsNetwork.Cast.read(cut);
-        check(helper, read.yaw() == 12.0F && !HandRules.cast(player, read.yaw(), read.pitch(), read.strength(), read.start()),
+        check(helper, read.yaw() == 12.0F && !HandRules.cast(player, read.yaw(), read.power(), read.start()),
                 "a message cut short casts nothing: " + read);
         check(helper, Float.isNaN(HandsNetwork.HandWork.read(cut).share()) && Double.isNaN(HandsNetwork.LetGo.read(cut).at().x),
                 "and is read without a fault");
         int before = player.getStats().getValue(Stats.ITEM_USED.get(rod.getItem()));
-        check(helper, HandRules.cast(player, 1.0E30F, -4.0E9F, Float.MAX_VALUE, new Vec3(1.0E30D, 0.0D, 0.0D)), "huge numbers do");
+        check(helper, HandRules.cast(player, 1.0E30F, Float.MAX_VALUE, new Vec3(1.0E30D, 0.0D, 0.0D)), "huge numbers do");
         TackleEntity tackle = AnglerLink.of(player);
         double speed = tackle.flight().launch().velocity().length();
-        // As a use looking up 60 degrees throws: 1.6 blocks a tick before the rod's own cast.
-        check(helper, speed > 0.5D && speed < 1.65D * Cast.REEL_CAST * SwingCast.MOST_STRENGTH * tackle.stats().cast(),
-                "as a use as steep and full: " + speed);
+        // As a use at its full charge throws: under 1.65 blocks a tick before the rod's own cast.
+        check(helper, speed > 0.5D && speed < 1.65D * Cast.REEL_CAST * (1.0D + Cast.CHARGE_BONUS) * tackle.stats().cast(),
+                "as a full use: " + speed);
         check(helper, player.getStats().getValue(Stats.ITEM_USED.get(rod.getItem())) == before + 1, "counted as a use of the rod");
         tackle.discard();
         leave(helper, player);
@@ -231,7 +250,7 @@ public final class HandRulesTests {
         Player player = aloft(helper, true);
         hooked(player);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD, 3));
-        check(helper, HandRules.cast(player, 0.0F, 0.0F, 1.0F, AT_THE_EYES), "it casts");
+        check(helper, HandRules.cast(player, 0.0F, 1.0F, AT_THE_EYES), "it casts");
         TackleEntity tackle = AnglerLink.of(player);
         check(helper, tackle.baited() && player.getOffhandItem().getCount() < 3, "with the bread from the other hand on the hook");
         tackle.discard();

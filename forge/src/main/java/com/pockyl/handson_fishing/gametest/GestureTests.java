@@ -48,46 +48,80 @@ public final class GestureTests {
     private GestureTests() {
     }
 
-    /** Overhead, sideways from either hand, gently from below, by the wrist alone from a chair: each casts once, ahead (a sideways one aside, as its tip goes). */
+    /** Overhead, sideways from either hand, from below, by the wrist alone from a chair: each casts once, ahead (a sideways one aside). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void swingsCast(GameTestHelper helper) {
-        casts(helper, "an overhead swing", 1.1F, SwingCast.MOST_STRENGTH, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD);
-        casts(helper, "a relaxed overhead swing", 0.95F, 1.15F, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD.at(1.05D));
-        casts(helper, "a hard overhead swing", 1.3F, SwingCast.MOST_STRENGTH, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD.at(0.8D));
-        casts(helper, "a rod kept over the shoulder a while", 1.1F, SwingCast.MOST_STRENGTH, 5.0D, BACK.at(0.0D), BACK.at(4.0D),
-                FORWARD.at(4.35D));
-        casts(helper, "a sideways swing", 1.1F, SwingCast.MOST_STRENGTH, 75.0D, ASIDE, SWEPT);
-        casts(helper, "a left hand's sideways swing", 1.1F, SwingCast.MOST_STRENGTH, 75.0D, key(0.0D, -0.5D, 1.1D, 0.1D, 10.0D, -100.0D),
+        casts(helper, "an overhead swing", 0.3F, 0.7F, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD);
+        casts(helper, "a relaxed overhead swing", 0.2F, 0.5F, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD.at(1.05D));
+        casts(helper, "a hard overhead swing", 0.4F, 0.9F, 5.0D, REST, BACK, BACK.at(0.55D), FORWARD.at(0.8D));
+        casts(helper, "a throw as hard as an arm can", 0.95F, 1.0F, 8.0D, REST, BACK, BACK.at(0.55D), FORWARD.at(0.66D));
+        casts(helper, "a rod kept over the shoulder a while", 0.3F, 0.7F, 5.0D, BACK.at(0.0D), BACK.at(4.0D), FORWARD.at(4.35D));
+        casts(helper, "a sideways swing", 0.3F, 0.8F, 80.0D, ASIDE, SWEPT);
+        casts(helper, "a left hand's sideways swing", 0.3F, 0.8F, 80.0D, key(0.0D, -0.5D, 1.1D, 0.1D, 10.0D, -100.0D),
                 key(0.4D, -0.1D, 1.1D, 0.5D, 15.0D, 15.0D));
-        casts(helper, "a gentle swing from below", 0.9F, 1.15F, 8.0D, BELOW, SWUNG_UP);
-        casts(helper, "a flick of the wrist from a chair", 0.6F, 1.0F, 8.0D,
+        casts(helper, "a swing from below", 0.2F, 0.6F, 8.0D, BELOW, SWUNG_UP);
+        casts(helper, "a flick of the wrist from a chair", 0.1F, 0.4F, 8.0D,
                 key(0.0D, 0.2D, 0.8D, 0.3D, 80.0D, 0.0D).eyes(Poses.SITTING), key(0.2D, 0.2D, 0.8D, 0.3D, 30.0D, 0.0D).eyes(Poses.SITTING));
-        casts(helper, "a swing right after a snap turn", 1.1F, SwingCast.MOST_STRENGTH, 5.0D, -45.0D, REST.turned(-45.0D, -45.0D),
+        casts(helper, "a swing right after a snap turn", 0.3F, 0.7F, 5.0D, -45.0D, REST.turned(-45.0D, -45.0D),
                 REST.turned(0.0D, 0.0D).at(0.001D), BACK.at(0.4D), FORWARD.at(0.75D));
+        // Nothing asked for but a hand that moves: no drawing back, no arm's length, no look that way.
+        Poses.Key ahead = key(0.0D, 0.25D, 1.1D, 0.4D, 45.0D, 0.0D);
+        casts(helper, "a short toss from where the rod is held", 0.03F, 0.3F, 14.0D, ahead, key(0.25D, 0.25D, 1.1D, 0.42D, 20.0D, 0.0D));
+        casts(helper, "the hand put out with a level rod", 0.02F, 0.3F, 14.0D, key(0.0D, 0.25D, 1.1D, 0.2D, 10.0D, 0.0D),
+                key(0.3D, 0.25D, 1.1D, 0.65D, 10.0D, 0.0D));
+        casts(helper, "the rod tossed up", 0.05F, 0.4F, 8.0D, key(0.0D, 0.25D, 1.1D, 0.4D, -20.0D, 0.0D), key(0.25D, 0.25D, 1.2D, 0.4D, 30.0D, 0.0D));
+        casts(helper, "a swing past an angler who looks aside", 0.3F, 0.7F, 5.0D, REST.turned(0.0D, 80.0D), BACK.turned(0.0D, 80.0D),
+                BACK.turned(0.0D, 80.0D).at(0.55D), FORWARD.turned(0.0D, 80.0D));
+        casts(helper, "a swing with the whole body in it", 0.3F, 0.9F, 80.0D, ASIDE.turned(0.0D, 50.0D), SWEPT);
         helper.succeed();
     }
 
-    /** The finger opens in the swing, early or late: full in the fast of it, less to either side. Never, long before or long after: none. */
+    /**
+     * Whenever the finger opens about the swing, the line flies, and nearly as far as in the best moment. Never opened, or opened with the
+     * rod at rest again: none.
+     */
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void releaseIsTimed(GameTestHelper helper) {
+    public static void releaseIsForgiven(GameTestHelper helper) {
         Poses.Key[] keys = {REST, BACK, BACK.at(0.55D), FORWARD, FORWARD.at(1.9D)};
         for (int seed = 0; seed < SEEDS; seed++) {
             List<Poses.Pose> poses = Poses.play(30.0D, seed, keys);
             check(helper, Poses.casts(poses, -1.0D, NEVER).isEmpty(), "never opened, the line stays on the rod");
             check(helper, Poses.casts(poses, NEVER, NEVER).isEmpty(), "the line not held: no cast");
-            check(helper, Poses.casts(poses, -1.0D, 0.3D).isEmpty(), "opened while drawing back: no cast");
             check(helper, Poses.casts(poses, -1.0D, 1.35D).isEmpty(), "opened long after the swing: no cast");
-            // The swing is at its fastest about 0.72; a hand slows as it opens.
-            float best = opened(helper, poses, 0.74D);
-            check(helper, best >= 1.1F, "opened in the fast of it a swing casts in full: " + best);
-            for (double at : new double[] {0.71D, 0.78D, 0.81D}) {
-                check(helper, Math.abs(opened(helper, poses, at) - best) < 0.08F, "opened at " + at + " as good as in full: " + best);
+            float best = opened(helper, poses, 0.72D);
+            for (double at = 0.56D; at < 1.0D; at += 0.04D) {
+                float power = opened(helper, poses, at);
+                check(helper, power >= 0.7F * best && power <= best + 0.05F, "opened at " + at + ": " + power + ", at best " + best);
             }
-            float early = opened(helper, poses, 0.62D);
-            check(helper, early < 0.9F * best && early >= SwingCast.LEAST_STRENGTH, "early, shorter: " + early + ", " + best);
-            float late = opened(helper, poses, 0.95D);
-            float latest = opened(helper, poses, 1.02D);
-            check(helper, late < 0.97F * best && latest < late && latest >= SwingCast.LEAST_STRENGTH, "late, shorter: " + late + ", " + latest + ", " + best);
+            // A press as short as a click in the middle of the swing holds the line too.
+            check(helper, Poses.casts(poses, 0.68D, 0.72D).size() == 1, "held for a moment only");
+        }
+        helper.succeed();
+    }
+
+    /** The hand not seen in the middle of the swing (behind the head), or the trigger let go meanwhile: the line flies all the same. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void unseenHandStillCasts(GameTestHelper helper) {
+        for (int seed = 0; seed < SEEDS; seed++) {
+            SwingCast swing = new SwingCast();
+            int casts = 0;
+            double last = -1.0D;
+            for (Poses.Pose pose : Poses.play(0.0D, seed, REST, BACK, BACK.at(0.55D), FORWARD)) {
+                if (pose.time() > 0.4D && pose.time() < 0.52D) {
+                    continue;
+                }
+                casts += swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), pose.time() < 0.75D, pose.time() - last) == null ? 0 : 1;
+                last = pose.time();
+            }
+            check(helper, casts == 1, "a gap in the back swing: " + casts);
+            swing.reset();
+            for (Poses.Pose pose : Poses.play(0.0D, seed, REST, BACK, BACK.at(0.55D), FORWARD)) {
+                if (pose.time() < 0.75D) {
+                    swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), true, Poses.FRAME);
+                }
+            }
+            swing.open();
+            check(helper, swing.waits() && swing.unseen() != null && !swing.waits(), "let go while the hand is not seen: " + swing.said());
         }
         helper.succeed();
     }
@@ -100,7 +134,7 @@ public final class GestureTests {
     public static void castFliesWhereTheTipWent(GameTestHelper helper) {
         Poses.Key flicked = key(0.0D, 0.25D, 1.05D, 0.3D, 80.0D, 0.0D);
         flies(helper, "overhead", 3.0D, 0.72D, REST, BACK, BACK.at(0.55D), FORWARD);
-        flies(helper, "overhead, hard", 4.0D, 0.67D, REST, BACK, BACK.at(0.55D), FORWARD.at(0.82D));
+        flies(helper, "overhead, hard", 5.0D, 0.67D, REST, BACK, BACK.at(0.55D), FORWARD.at(0.82D));
         flies(helper, "overhead, slow", 3.0D, 0.8D, REST, BACK, BACK.at(0.55D), FORWARD.at(1.05D));
         flies(helper, "aslant", 6.0D, 0.72D, REST, BACK, key(0.55D, 0.3D, 1.5D, 0.0D, 110.0D, 25.0D), key(0.9D, 0.2D, 1.3D, 0.45D, 20.0D, -10.0D));
         // Right in the middle of its turn the rod has gone round forty degrees and the tip goes across: opened sooner it goes ahead.
@@ -121,19 +155,19 @@ public final class GestureTests {
             double turned = Mth.wrapDegrees(told.get(0).cast().yaw() - way[0]);
             check(helper, Math.abs(turned) <= off, what + ", opened at " + at + ", flies " + turned + " degrees off the tip's way");
             double fastest = way[1];
-            for (double before = 0.0D; before <= SwingCast.FASTEST_IN; before += 0.01D) {
-                fastest = Math.max(fastest, Poses.tipWay(facing, at - before, keys)[1]);
+            for (double around = -SwingCast.BEFORE; around <= SwingCast.AFTER; around += 0.01D) {
+                fastest = Math.max(fastest, Poses.tipWay(facing, at + around, keys)[1]);
             }
-            float want = SwingCast.strength(fastest);
-            check(helper, Math.abs(told.get(0).cast().strength() - want) <= 0.12F, what + " casts " + told.get(0).cast().strength() + " for " + want);
-            check(helper, told.get(0).time() - at < 0.06D, "and at once: " + (told.get(0).time() - at));
+            float want = SwingCast.power(fastest);
+            check(helper, told.get(0).cast().power() <= want + 0.04F && told.get(0).cast().power() >= 0.72F * want - 0.04F, what + " casts " + told.get(0).cast().power() + " for " + want);
+            check(helper, told.get(0).time() - at < SwingCast.AFTER + 0.03D, "and at once: " + (told.get(0).time() - at));
         }
     }
 
     private static float opened(GameTestHelper helper, List<Poses.Pose> poses, double at) {
         List<Poses.Told> told = Poses.casts(poses, -1.0D, at);
         check(helper, told.size() == 1 && Math.abs(Mth.wrapDegrees(told.get(0).cast().yaw() - 30.0F)) < 5.0F, "opened at " + at + " one cast ahead: " + told);
-        return told.get(0).cast().strength();
+        return told.get(0).cast().power();
     }
 
     /** The line held on to through a swing is there for the next one, drawn back in between, and opening then counts by that one. */
@@ -141,53 +175,41 @@ public final class GestureTests {
     public static void nextSwingCasts(GameTestHelper helper) {
         for (int seed = 0; seed < SEEDS; seed++) {
             List<Poses.Pose> twice = Poses.play(30.0D, seed, REST, BACK, BACK.at(0.55D), FORWARD, BACK.at(1.35D), BACK.at(1.45D), FORWARD.at(1.8D));
-            check(helper, Poses.casts(twice, -1.0D, 1.3D).isEmpty(), "opened as the rod is drawn again: no cast");
-            check(helper, opened(helper, twice, 1.65D) > 1.05F, "opened in the second swing it casts in full");
+            check(helper, opened(helper, twice, 0.72D) > 0.3F && opened(helper, twice, 1.65D) > 0.3F, "opened in either swing it casts");
         }
         helper.succeed();
     }
 
-    /** A swing at half, at usual and at full strength, and a flick of the wrist from a chair, casts the further the harder. */
+    /** The same swing by an arm a fifth faster each time casts clearly further each time, from a gentle toss to the hardest. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void harderSwingsFlyFurther(GameTestHelper helper) {
         float before = 0.0F;
-        for (double seconds : new double[] {0.8D, 0.6D, 0.45D}) {
-            List<Poses.Told> told = Poses.best(Poses.play(0.0D, 3L, REST, BACK, BACK.at(0.55D), FORWARD.at(0.55D + seconds)));
-            check(helper, told.size() == 1 && told.get(0).cast().strength() > before + 0.1F, "a swing of " + seconds + " s: " + told + " after " + before);
-            before = told.get(0).cast().strength();
+        float first = 0.0F;
+        for (double seconds = 1.6D; seconds > 0.18D; seconds /= 1.2D) {
+            List<Poses.Told> told = Poses.casts(Poses.play(0.0D, 3L, REST, BACK.at(1.5D), BACK.at(1.6D), FORWARD.at(1.6D + seconds)), -9.0D,
+                    1.6D + seconds * 0.5D);
+            check(helper, told.size() == 1 && told.get(0).cast().power() > before * 1.1F + 0.01F, "a swing of " + seconds + " s: " + told + " after " + before);
+            before = told.get(0).cast().power();
+            first = first == 0.0F ? before : first;
         }
+        check(helper, first < 0.15F && before > 0.75F, "over the whole range: " + first + " to " + before);
         helper.succeed();
     }
 
-    /** What an angler does with the rod in hand and the finger on the line without meaning to cast, whenever that finger opens. */
+    /** A finger opened with the hand as good as still, or while the angler only turns, looks or ducks: nothing flies. */
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void otherMotionsCastNothing(GameTestHelper helper) {
+    public static void stillHandCastsNothing(GameTestHelper helper) {
         Poses.Key ahead = key(0.0D, 0.25D, 1.1D, 0.4D, 20.0D, 0.0D);
-        castsNothing(helper, "the back swing", REST, BACK.at(0.3D), BACK.at(1.5D));
-        castsNothing(helper, "a sideways back swing", SWEPT.at(0.0D), ASIDE.at(0.4D), ASIDE.at(1.2D));
-        // Let go while it still comes up ahead that is a swing from below; past upright it is none.
-        for (double opens = 0.5D; opens < 1.0D; opens += 0.05D) {
-            List<Poses.Told> told = Poses.casts(Poses.play(30.0D, 1L, BELOW, BACK.at(0.55D), BACK.at(1.2D)), -9.0D, opens);
-            check(helper, told.isEmpty(), "the rod raised over the shoulder casts nothing at " + opens + ": " + told);
-        }
-        castsNothing(helper, "the rod lowered", key(0.0D, 0.25D, 1.3D, 0.3D, 90.0D, 0.0D), key(0.9D, 0.25D, 1.1D, 0.4D, 5.0D, 0.0D));
-        castsNothing(helper, "the hand put down", key(0.0D, 0.25D, 1.3D, 0.4D, 40.0D, 0.0D), key(0.45D, 0.3D, 0.75D, 0.0D, -60.0D, 0.0D));
-        castsNothing(helper, "the hand put out", ahead, key(0.25D, 0.25D, 1.2D, 0.65D, 15.0D, 0.0D));
-        Poses.Key[] hanging = new Poses.Key[12];
-        Poses.Key[] carried = new Poses.Key[12];
-        for (int i = 0; i < 12; i++) {
-            hanging[i] = i % 2 == 0 ? key(i * 0.5D, 0.3D, 0.78D, -0.2D, -65.0D, 0.0D) : key(i * 0.5D, 0.3D, 0.78D, 0.25D, -30.0D, 0.0D);
-            carried[i] = i % 2 == 0 ? key(i * 0.5D, 0.3D, 1.05D, 0.15D, 15.0D, 0.0D) : key(i * 0.5D, 0.3D, 1.1D, 0.45D, 30.0D, 0.0D);
-        }
-        castsNothing(helper, "walking, the rod hanging", hanging);
-        castsNothing(helper, "walking, the rod ahead", carried);
+        castsNothing(helper, "a resting hand", ahead, ahead.at(2.0D));
+        castsNothing(helper, "the rod moved slowly", ahead, key(2.8D, 0.3D, 1.2D, 0.45D, 50.0D, 10.0D));
         castsNothing(helper, "turning round with the rod", round(ahead, 1.0D, 0.0D));
-        castsNothing(helper, "turning round, the head first", round(ahead, 0.9D, 0.2D));
         castsNothing(helper, "a turn of the stick", ahead, ahead.turned(360.0D, 360.0D).at(1.2D));
         castsNothing(helper, "a snap turn", ahead, ahead.turned(45.0D, 45.0D).at(0.0001D), ahead.turned(45.0D, 45.0D).at(1.0D));
         castsNothing(helper, "a glance aside", ahead, ahead.turned(0.0D, 80.0D).at(0.2D), ahead.turned(0.0D, 80.0D).at(1.0D));
         castsNothing(helper, "ducking", ahead, ahead.eyes(1.1D).at(0.35D));
         castsNothing(helper, "trembling", trembling(ahead));
+        // Straight back: no line flies behind.
+        castsNothing(helper, "the hand drawn back", key(0.0D, 0.25D, 1.1D, 0.6D, 10.0D, 0.0D), key(0.35D, 0.25D, 1.1D, 0.1D, 10.0D, 0.0D));
         helper.succeed();
     }
 
@@ -200,8 +222,8 @@ public final class GestureTests {
         Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
         for (int i = 0; i < 40; i++) {
             Vec3 palm = i % 10 == 5 ? new Vec3(0.0D, 0.0D, 1.6D) : new Vec3(0.2D, 1.4D, i % 10 == 6 ? 0.1D : 0.0D);
-            check(helper, swing.tick(palm, up, head, look, i % 3 != 0, Poses.TICK) == null, "a palm that jumps about casts nothing");
-            check(helper, swing.tick(new Vec3(Double.NaN, 0.0D, 0.0D), up, head, look, i % 3 != 0, Poses.TICK) == null, "nor does no number");
+            check(helper, swing.tick(palm, up, head, look, i % 3 != 0, Poses.FRAME) == null, "a palm that jumps about casts nothing");
+            check(helper, swing.tick(new Vec3(Double.NaN, 0.0D, 0.0D), up, head, look, i % 3 != 0, Poses.FRAME) == null, "nor does no number");
             check(helper, swing.tick(palm, Vec3.ZERO, head, look, i % 3 != 0, Double.NaN) == null, "nor a rod without a way");
         }
         helper.succeed();
@@ -343,8 +365,8 @@ public final class GestureTests {
                 List<Poses.Told> told = Poses.best(Poses.play(facing, seed, keys));
                 check(helper, told.size() == 1, what + " casts once: " + told + " (facing " + facing + ", seed " + seed + ")");
                 SwingCast.Cast cast = told.get(0).cast();
-                check(helper, cast.strength() >= least && cast.strength() <= most, what + " casts as hard as it was: " + cast);
-                check(helper, Math.abs(Mth.wrapDegrees(cast.yaw() - facing)) <= off && cast.pitch() == 0.0F,
+                check(helper, cast.power() >= least && cast.power() <= most, what + " casts as hard as it was: " + cast);
+                check(helper, Math.abs(Mth.wrapDegrees(cast.yaw() - facing)) <= off,
                         what + " casts ahead (" + facing + "): " + cast);
             }
         }

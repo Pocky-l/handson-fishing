@@ -9,7 +9,6 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.hands.CrankTurn;
-import com.pockyl.handson_fishing.hands.SwingCast;
 import com.pockyl.handson_fishing.rod.RodItem;
 
 /**
@@ -18,8 +17,6 @@ import com.pockyl.handson_fishing.rod.RodItem;
  * something came of it. Server only.
  */
 public final class HandRules {
-    /** Degrees up or down a cast by hand may go: steeper ones only fall at the angler's feet. */
-    public static final float MOST_PITCH = 60.0F;
     /** Blocks from the eyes the rod's drawn tip may be, a VR world's scale in it. */
     public static final double TIP_REACH = 3.0D;
     /** Ticks of turning the crank that bring in a line lying on land or a bare hook, which a use takes back at once. */
@@ -29,11 +26,12 @@ public final class HandRules {
     }
 
     /**
-     * The rod was swung: the line flies that way at once, with no swing back of its own; one still on the rod (a use begun, held
-     * while the hand swung) flies now. {@code start}: the tip less the eyes.
+     * The rod was swung: the line flies along {@code yaw} at once, with no swing back of its own; one still on the rod (a use begun, held
+     * while the hand swung) flies now. {@code power}: 0 to 1, from the least to the most this tackle can do. {@code start}: the tip
+     * less the eyes.
      */
-    public static boolean cast(Player player, float yaw, float pitch, float strength, Vec3 start) {
-        if (!Float.isFinite(yaw) || !Float.isFinite(pitch) || !Float.isFinite(strength) || !able(player)) {
+    public static boolean cast(Player player, float yaw, float power, Vec3 start) {
+        if (!Float.isFinite(yaw) || !Float.isFinite(power) || !able(player)) {
             return false;
         }
         TackleEntity tackle = AnglerLink.of(player);
@@ -49,10 +47,7 @@ public final class HandRules {
         tackle.hands.cast();
         // The tip as the angler sees it, else as from the eyes.
         Vec3 from = reached(player, start, ClipContext.Fluid.ANY);
-        // As hard as a use held ever since the last line came in could have made it, and no harder.
-        float charged = Cast.held(tackle.pole(), AnglerLink.sinceLine(player));
-        Cast.launch(tackle, player, new Cast.Throw(Mth.wrapDegrees(yaw), Mth.clamp(pitch, -MOST_PITCH, MOST_PITCH),
-                Mth.clamp(strength, SwingCast.LEAST_STRENGTH, Math.min(SwingCast.MOST_STRENGTH, charged)), from));
+        Cast.launchByHand(tackle, player, Mth.wrapDegrees(yaw), Mth.clamp(power, 0.0F, 1.0F), from);
         return true;
     }
 

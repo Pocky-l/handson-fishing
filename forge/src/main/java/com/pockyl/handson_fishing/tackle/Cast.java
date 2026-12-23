@@ -53,20 +53,31 @@ public final class Cast {
     record Throw(float yaw, float pitch, float strength, @Nullable Vec3 start) {
     }
 
+    /** A cast by a tracked hand (VR) goes up by this many degrees: as a mouse player looks up a little to throw far. */
+    static final float HAND_LOFT = -20.0F;
+    /** What the slowest swing casts of the furthest its tackle can do; a pole's rig drops no nearer than half its short way. */
+    static final double HAND_LEAST = 0.13D;
+    static final double HAND_LEAST_POLE = 0.5D;
+    /** Blocks under the angler's feet at which a cast's length is counted: the water by a bank. */
+    private static final double WATER_UNDER = 0.15D;
+
     private Cast() {
     }
 
     /**
      * Vanilla's cast from a look along {@code yaw} and {@code pitch}, by {@code scale} (the rod's cast, a pole's or a reel's, the
-     * charge): blocks a tick.
+     * charge): blocks a tick. Without {@code random} its middle, else a little off it as vanilla's.
      */
-    static Vec3 velocity(float yaw, float pitch, RandomSource random, double scale) {
+    static Vec3 velocity(float yaw, float pitch, @Nullable RandomSource random, double scale) {
         float cosYaw = Mth.cos(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float sinYaw = Mth.sin(-yaw * Mth.DEG_TO_RAD - Mth.PI);
         float cosPitch = -Mth.cos(-pitch * Mth.DEG_TO_RAD);
         float sinPitch = Mth.sin(-pitch * Mth.DEG_TO_RAD);
         Vec3 aim = new Vec3(-sinYaw, Mth.clamp(-(sinPitch / cosPitch), -5.0F, 5.0F), -cosYaw);
         double length = aim.length();
+        if (random == null) {
+            return aim.scale((0.6D / length + 0.5D) * scale);
+        }
         Vec3 velocity = aim.multiply(0.6D / length + random.triangle(0.5D, 0.0103365D), 0.6D / length + random.triangle(0.5D, 0.0103365D),
                 0.6D / length + random.triangle(0.5D, 0.0103365D));
         return velocity.scale(scale);
@@ -77,6 +88,42 @@ public final class Cast {
         launch(tackle, player, new Throw(player.getYRot(), player.getXRot(), charged(tackle.charge()), null));
     }
 
+    /**
+     * The line leaves a rod swung by a tracked hand: {@code power}, 0 to 1, is the share of its way between the least and the most this
+     * tackle can do, the most being a use held to its full charge. The speed is worked out from that length, so the way grows
+     * evenly with the hand's speed on every rod, whatever its cast, its line's end and the drag of the air make of it.
+     */
+    static void launchByHand(TackleEntity tackle, Player player, float yaw, float power, @Nullable Vec3 tip) {
+        double worn = Starcatcher.effects(player, ItemStack.EMPTY).cast();
+        double scale = tackle.castScale() * tackle.stats().cast() * worn;
+        double most = way(tackle, player, yaw, tip, scale * (1.0F + CHARGE_BONUS));
+        double least = tackle.pole() ? HAND_LEAST_POLE : HAND_LEAST;
+        double wanted = most * (least + (1.0D - least) * power);
+        float low = 0.0F;
+        float high = 1.0F + CHARGE_BONUS;
+        for (int i = 0; i < 16; i++) {
+            float middle = (low + high) * 0.5F;
+            if (way(tackle, player, yaw, tip, scale * middle) < wanted) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        // A mouse player would have had to hold the use that long: what the hand was quicker by, the fish are later by.
+        tackle.owed = Math.max(0, heldFor(tackle.pole(), high) - AnglerLink.sinceLine(player));
+        launch(tackle, player, new Throw(yaw, HAND_LOFT, high, tip));
+    }
+
+    /** How far, level, from where it starts a cast {@code scale} times vanilla's comes down on water by the angler's feet. */
+    private static double way(TackleEntity tackle, Player player, float yaw, @Nullable Vec3 tip, double scale) {
+        CastFlight flight = new CastFlight(from(tackle, player, yaw, tip, velocity(yaw, HAND_LOFT, null, scale)));
+        double water = player.getY() - WATER_UNDER;
+        while (flight.position().y > water && flight.age() < TackleEntity.FLIGHT_LIMIT) {
+            flight.step();
+        }
+        return flight.position().subtract(flight.launch().start()).horizontalDistance();
+    }
+
     /** The float leaves the rod: vanilla's cast, by the rod's cast and the throw; its curve is synced once, and both sides fly it. */
     static void launch(TackleEntity tackle, Player player, Throw thrown) {
         // With Starcatcher: a hat that throws the bobber far speeds our cast too.
@@ -84,14 +131,8 @@ public final class Cast {
         Vec3 velocity = velocity(thrown.yaw(), thrown.pitch(), tackle.randomSource(),
                 tackle.castScale() * thrown.strength() * tackle.stats().cast() * worn);
         boolean pole = tackle.pole();
-        Vec3 tether = pole ? poleTip(player, thrown.yaw()) : null;
-        double line = pole ? tackle.poleLine() : 0.0D;
-        Vec3 start = thrown.start();
-        if (start == null || tether != null && start.distanceTo(tether) > line) {
-            // From the eyes, also for a pole held so far back that its line would jerk the float along.
-            start = start(player);
-        }
-        CastFlight.Launch launch = new CastFlight.Launch(start, velocity, tether, pole ? line : lineFrom(player, start));
+        CastFlight.Launch launch = from(tackle, player, thrown.yaw(), thrown.start(), velocity);
+        Vec3 start = launch.start();
         tackle.flight = new CastFlight(launch);
         tackle.setPos(start.x, start.y, start.z);
         tackle.getEntityData().set(TackleEntity.DATA_LAUNCH, launch.write());
@@ -105,14 +146,23 @@ public final class Cast {
         tackle.to(TackleState.FLIGHT);
     }
 
+    private static CastFlight.Launch from(TackleEntity tackle, Player player, float yaw, @Nullable Vec3 tip, Vec3 velocity) {
+        boolean pole = tackle.pole();
+        Vec3 tether = pole ? poleTip(player, yaw) : null;
+        double line = pole ? tackle.poleLine() : 0.0D;
+        // From the eyes, also for a pole held so far back that its line would jerk the float along.
+        Vec3 start = tip == null || tether != null && tip.distanceTo(tether) > line ? start(player) : tip;
+        return new CastFlight.Launch(start, velocity, tether, pole ? line : lineFrom(player, start));
+    }
+
     /** How much faster a cast held back {@code charge} ticks past its swing leaves. */
     static float charged(int charge) {
         return 1.0F + CHARGE_BONUS * Math.min(1.0F, charge / (float) CHARGE_FULL);
     }
 
-    /** The strength of a cast by the button held {@code ticks} in all, the rod's swing back first. */
-    public static float held(boolean pole, int ticks) {
-        return charged(Math.max(0, ticks - (pole ? POLE_WIND_UP : REEL_WIND_UP)));
+    /** Ticks the button has to be held in all for a cast of that strength, the rod's swing back first. */
+    static int heldFor(boolean pole, float strength) {
+        return (pole ? POLE_WIND_UP : REEL_WIND_UP) + Math.round(Math.max(0.0F, strength - 1.0F) / CHARGE_BONUS * CHARGE_FULL);
     }
 
     /** Where a flight that met {@code hit} comes to rest: on the water, on top of a block, or just off a wall. */

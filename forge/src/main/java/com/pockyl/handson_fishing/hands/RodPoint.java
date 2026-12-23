@@ -12,7 +12,7 @@ final class RodPoint {
     /** Metres from the palm along the rod. */
     static final double ALONG = 0.6D;
     /** Metres a second no hand reaches: the tracking was lost and came back elsewhere. */
-    private static final double LOST_SPEED = 20.0D;
+    static final double LOST_SPEED = 20.0D;
     /** Seconds between two poses: nearer ones are taken as one, after a longer gap the motion starts anew. */
     private static final double SHORTEST = 0.01D;
     private static final double LONGEST = 0.25D;
@@ -34,6 +34,16 @@ final class RodPoint {
     private double snapped;
     private boolean lost;
     private double ease = 1.0D;
+    private final double lostSpeed;
+
+    RodPoint() {
+        this(LOST_SPEED);
+    }
+
+    /** {@code lostSpeed}: metres a second over which the tracking is taken to have been lost. */
+    RodPoint(double lostSpeed) {
+        this.lostSpeed = lostSpeed;
+    }
 
     /**
      * One pose more; true when it makes a step to judge. False for the first pose, one too soon after the last, and one the
@@ -86,7 +96,7 @@ final class RodPoint {
         double upFeet = (height - lastHeight) / dt;
         // The head ducking under a still hand raises nothing, nor does standing up with the rod.
         rise = up > 0.0D && upFeet > 0.0D ? Math.min(up, upFeet) : 0.0D;
-        if (speed > LOST_SPEED) {
+        if (speed > lostSpeed) {
             lost = true;
             return false;
         }

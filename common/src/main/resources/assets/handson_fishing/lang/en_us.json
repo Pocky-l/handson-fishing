@@ -105,6 +105,8 @@
   "hint.handson_fishing.side.vr": "It runs to the side: swing the rod the other way",
   "hint.handson_fishing.cast_far": "Fish keep away from the bank: cast further out, over deeper water",
   "hint.handson_fishing.cast_far.vr": "Fish keep away from the bank: swing harder and let go of the trigger while the rod is at its fastest",
+  "hint.handson_fishing.at_journal.vr": "The trigger turned to the journal: point the rod away from it to cast",
+  "hint.handson_fishing.line_out.vr": "Your line is still out: bring it in before the next cast",
   "hint.handson_fishing.cast.vr": "To cast, hold the trigger, swing the rod and let go while it swings forward",
   "hint.handson_fishing.journal": "An Angler's Journal is in your bag: right click it to see where to start",
   "hint.handson_fishing.journal.vr": "An Angler's Journal is in your bag: use it and it opens in the air before you",
