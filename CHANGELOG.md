@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server and every player need 1.2.0: a side with an older version is refused at the join.
 
 ### Fixed
+- A thrashing fish is heard without [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) too.
 - A fish you have just pulled out of the water is no longer lost if you die, log out or are teleported before it is off the hook: it goes into your inventory, or lies where you died.
 - The rods pictured in the Angler's Journal keep their line on the page, however you hold the book.
 
