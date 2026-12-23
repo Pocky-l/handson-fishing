@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
+- The server and every player need 1.2.0: a side with an older version is refused at the join.
 
 ### Fixed
 - A catch already lifted out of the water is no longer lost when you die, leave the world or are teleported at that moment.

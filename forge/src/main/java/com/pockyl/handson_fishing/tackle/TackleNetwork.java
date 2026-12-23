@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * let go and pressed again, so it sends the strike on its own.
  */
 public final class TackleNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HandsOnFishing.id("tackle"), () -> VERSION,
             VERSION::equals, VERSION::equals);
 
