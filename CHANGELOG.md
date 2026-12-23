@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server and every player need 1.2.0: a side with an older version is refused at the join.
 
 ### Fixed
+- A thrashing fish is heard without [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture) too.
 - A catch already lifted out of the water is no longer lost when you die, leave the world or are teleported at that moment.
 - The fishing music of [True Adaptive Music](https://modrinth.com/mod/true-adaptive-music) plays while you fish with the mod's rod.
 - The rods pictured in the Angler's Journal keep their line on the page, however you hold the book, in VR too.
