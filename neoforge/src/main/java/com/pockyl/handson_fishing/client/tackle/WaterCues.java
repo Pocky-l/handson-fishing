@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import com.pockyl.diegesis.api.client.HandFeel;
+import com.pockyl.handson_fishing.client.vr.RodFeel;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.Stat;
@@ -83,6 +85,7 @@ public final class WaterCues {
             return;
         }
         under(tackle);
+        RodFeel.onEvent(tackle, id);
         RandomSource random = level.random;
         if (id == TackleEntity.NIBBLE_EVENT) {
             int sensitivity = Math.max(0, tackle.stats().get(Stat.SENSITIVITY) - Stat.NEUTRAL);
@@ -266,6 +269,7 @@ public final class WaterCues {
             return;
         }
         under(tackle);
+        RodFeel.tick(tackle, view);
         RandomSource random = level.random;
         TackleState state = tackle.state();
         Player holder = tackle.angler();
@@ -323,6 +327,7 @@ public final class WaterCues {
         if (state == TackleState.FIGHT && locked != view.wasLocked) {
             // The two moments to read: the line comes to its top (stop), and it has eased (reel again).
             sound(reel, locked ? FishingSounds.STRAIN.get() : FishingSounds.READY.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
+            RodFeel.rod(tackle, locked ? HandFeel.KNOCK : HandFeel.TICK, locked ? 0.5F : 0.8F);
         }
         view.wasLocked = locked;
         boolean running = tackle.running();
@@ -342,6 +347,7 @@ public final class WaterCues {
             if (progress > view.sideProgress + 0.004F && tackle.tickCount % 3 == 0) {
                 // Swept against it, the rod loads: its creak rises as the fish comes round.
                 sound(reel, FishingSounds.CREAK.get(), 0.35F + 0.4F * progress, 0.8F + 0.7F * progress);
+                RodFeel.rod(tackle, HandFeel.BUMP, 0.3F + 0.4F * progress);
             }
             view.sideProgress = progress;
         } else {
@@ -355,6 +361,7 @@ public final class WaterCues {
         if (state == TackleState.FIGHT && tackle.slipping() && !tackle.pole() && tackle.tickCount % 2 == 0) {
             // The drag gives line: quick ratchet clicks at the reel.
             sound(reel.subtract(0.0D, 0.4D, 0.0D), FishingSounds.DRAG.get(), 1.0F, 0.9F + random.nextFloat() * 0.15F);
+            RodFeel.rod(tackle, HandFeel.CLICK, 0.35F);
         }
         if (state == TackleState.FIGHT && tackle.surfaced() && tackle.tickCount % (5 + random.nextInt(5)) == 0) {
             Entity live = tackle.fish();
@@ -368,9 +375,10 @@ public final class WaterCues {
             sound(at, fishy ? FishingSounds.THRASH.get() : SoundEvents.GENERIC_SPLASH, fishy ? 1.0F : 0.15F, 0.9F + random.nextFloat() * 0.2F);
         }
         if (state == TackleState.LIFT && (view.liftAge() <= Catch.liftTicks(tackle.pole()) || tackle.tickCount % 4 == 0)) {
-            // Water runs off the catch as it comes out, then drips while it hangs.
-            particle(level, ParticleTypes.FALLING_WATER, tackle.getX() + random.triangle(0.0D, 0.15D), tackle.getY() - 0.2D,
-                    tackle.getZ() + random.triangle(0.0D, 0.15D), 0.0D, 0.0D, 0.0D);
+            // Water runs off the catch as it comes out, then drips while it hangs: one that waits for a tracked hand from where it is drawn.
+            Vec3 from = tackle.waits() ? view.hungAt : tackle.position();
+            particle(level, ParticleTypes.FALLING_WATER, from.x + random.triangle(0.0D, 0.15D), from.y - 0.2D,
+                    from.z + random.triangle(0.0D, 0.15D), 0.0D, 0.0D, 0.0D);
         }
         float tension = view.tension(1.0F);
         if (tension > 0.45F) {
@@ -378,6 +386,7 @@ public final class WaterCues {
             if (tackle.tickCount % every == 0) {
                 float load = (tension - 0.45F) / 0.55F;
                 sound(reel, FishingSounds.CREAK.get(), 0.4F + 0.6F * load, 0.7F + 0.8F * tension);
+                RodFeel.rod(tackle, HandFeel.BUMP, 0.35F + 0.65F * load);
             }
         }
     }

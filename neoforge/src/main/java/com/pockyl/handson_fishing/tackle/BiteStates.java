@@ -23,6 +23,8 @@ final class BiteStates {
     static final float SNAG_TILT = 0.3F;
     /** How far under the surface a fish bitten unseen draws the float. */
     private static final double UNSEEN_UNDER = 0.3D;
+    /** Ticks more a tracked hand (VR) has: its motion, and the headset's picture of the float, come later than a button's. */
+    static final int HAND_LATE = 12;
     /** Ticks the float may be out of the water while something is at the bait before it is gone. */
     private static final int OUT_LIMIT = 20;
 
@@ -72,6 +74,7 @@ final class BiteStates {
             Vec3 hook = tackle.hookPoint();
             Vec3 mouth = LiveFish.mouth(fish.entity(), 1.0F);
             if (++ticks > APPROACH_LIMIT) {
+                tackle.lost("it could not reach the bait");
                 tackle.onLine.letGo(0.15D);
                 tackle.to(TackleState.WAIT);
                 return;
@@ -95,6 +98,7 @@ final class BiteStates {
             Catch.TurnAway away = tackle.onLine.wary ? tackle.onLine.turnAway() : Catch.TurnAway.NONE;
             if (away != Catch.TurnAway.NONE) {
                 tackle.onLine.letGo(away == Catch.TurnAway.SHY ? SHY_DART : CALM_OFF);
+                tackle.lost("turned away from the bait, " + away);
                 tackle.onLine.lureTicks = tackle.onLine.halfWait();
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.GONE_EVENT);
                 tackle.to(TackleState.WAIT);
@@ -117,7 +121,7 @@ final class BiteStates {
 
         @Override
         public void tick(TackleEntity tackle) {
-            if (!atBait(tackle) || !WaterStates.ride(tackle, Vec3.ZERO, 0.6D)) {
+            if (tackle.struckEarly() || !atBait(tackle) || !WaterStates.ride(tackle, Vec3.ZERO, 0.6D)) {
                 return;
             }
             LiveFish fish = tackle.onLine.fish;
@@ -157,7 +161,7 @@ final class BiteStates {
 
         @Override
         public void enter(TackleEntity tackle) {
-            left = tackle.onLine.strikeWindow();
+            left = tackle.onLine.strikeWindow() + (tackle.hands.active() ? HAND_LATE : 0);
             tackle.setTension(0.55F);
             if (tackle.onLine.fish != null) {
                 tackle.setFlags(TackleEntity.HOLDS);
@@ -191,7 +195,8 @@ final class BiteStates {
             }
             if (--left <= 0) {
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.GONE_EVENT);
-                Hints.tell(tackle.angler(), Hints.MISSED);
+                tackle.lost("no strike while it took");
+                tackle.tell(Hints.MISSED);
                 tackle.onLine.restart();
             }
         }
@@ -238,6 +243,7 @@ final class BiteStates {
         if (WaterSurface.water(tackle.level(), tackle.blockPosition()) || WaterSurface.water(tackle.level(), tackle.blockPosition().below())) {
             tackle.onLine.outOfWater = 0;
         } else if (++tackle.onLine.outOfWater > OUT_LIMIT) {
+            tackle.lost("the float was out of the water");
             tackle.onLine.restart();
             return false;
         }

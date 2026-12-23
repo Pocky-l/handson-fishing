@@ -12,13 +12,16 @@
     "RetiredRodsLootMixin"
   ],
   "client": [
+    "client.AdaptiveMusicHookMixin",
     "client.CameraUnboundHookMixin",
     "client.EntityRendererMixin",
     "client.FishMountRendererMixin",
     "client.FocusControllerMixin",
     "client.ImmersiveFishingHookMixin",
     "client.ItemRendererMixin",
-    "client.LivingEntityRendererMixin"
+    "client.KeyMappingAccessor",
+    "client.LivingEntityRendererMixin",
+    "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

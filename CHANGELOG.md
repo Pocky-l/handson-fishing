@@ -4,9 +4,23 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.8+1.21.1] - 2026-12-23
+## [1.2.0+1.21.1] - Unreleased
+### Added
+- In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: hold the trigger, swing the rod and let go in the swing to cast, lift it to strike, turn the reel's crank with the other hand to bring the line in.
+- In VR a cast flies where the rod's tip was going as you let go, further the harder you swing.
+- In VR the line is as long as it is: moving the rod drags the float along, and a rod without a reel lifts its line, or its fish, out of the water when you raise it.
+- In VR the bend of the rod and the pull in your hands tell how hard the fish fights, and swinging the rod against its run turns it round.
+- In VR you take the catch off the hook by hand, look at it, and keep it or let it swim off.
+- In VR you build the rod in your hands: parts, dyes, bait and materials go on and come off by hand, with the rod's statistics on a card beside it. A short press of the inventory button opens and closes this, a held one opens the inventory.
+- In VR the Angler's Journal opens in the air before you: grip it to carry it, pull it with both hands to size it, turn its pages by hand or point at them and press the trigger. It can hang there while you fish.
+
+### Changed
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.29.
+
 ### Fixed
 - A fish you have just pulled out of the water is no longer lost if you die, log out or are teleported before it is off the hook: it goes into your inventory, or lies where you died.
+- The fishing music of [True Adaptive Music](https://modrinth.com/mod/true-adaptive-music) plays while you fish with the mod's rod.
+- The rods pictured in the Angler's Journal keep their line on the page, however you hold the book, in VR too.
 
 ## [1.1.7+1.21.1] - 2026-12-18
 ### Added

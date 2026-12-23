@@ -103,6 +103,13 @@ final class StickTests {
         ItemStack two = new ItemStack(Items.IRON_INGOT, 2);
         check(helper, !BlankMaterials.install(rod, two) && two.getCount() == 2, "two ingots are too few and nothing is taken");
         check(helper, !BlankMaterials.install(rod, new ItemStack(Items.STICK, 64)), "a stick installs nothing");
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack ten = new ItemStack(Items.IRON_INGOT, 10);
+        player.getInventory().setItem(5, new ItemStack(Items.GOLD_INGOT, 20));
+        check(helper, BlankMaterials.paidWith(player, two) == two, "with no other stack a piece of two pays nothing more");
+        player.getInventory().setItem(6, ten);
+        check(helper, BlankMaterials.paidWith(player, two) == ten && BlankMaterials.paidWith(player, ten) == ten,
+                "a hand's piece of a stack of two is paid from the stack of ten");
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 5);
         check(helper, BlankMaterials.install(rod, iron) && iron.getCount() == 2, "three iron ingots install iron and are taken");
         check(helper, RodData.material(rod) == RodMaterial.IRON && rod.getMaxDamage() == 125 && rod.getDamageValue() == 0,
@@ -195,7 +202,7 @@ final class StickTests {
      * reel the line is tied to the tip and the cast goes {@link TackleEntity#POLE_CAST} as far.
      */
     static void castNeedsReelAndLine(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.moveTo(helper.absoluteVec(new Vec3(1.5D, 2.0D, 1.5D)));
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, rod);
@@ -238,7 +245,7 @@ final class StickTests {
             helper.setBlock(1, y, 2, net.minecraft.world.level.block.Blocks.GLASS);
         }
         helper.setBlock(1, 0, 1, net.minecraft.world.level.block.Blocks.STONE);
-        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.moveTo(helper.absoluteVec(new Vec3(1.5D, 6.0D, 0.5D)));
         ItemStack rod = new ItemStack(FishingItems.ROD.get());
         // On a reel, so the line runs out as the hook sinks: a pole's line is only Cast.POLE_LINE long.

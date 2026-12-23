@@ -8,7 +8,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
+import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.vr.HandCatch;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
 
 import java.util.Arrays;
 
@@ -47,6 +50,11 @@ public final class LateLines {
     @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+            if (WorldHands.isFirstEye() && RodTips.cameraPass() && !Hanging.shadowPass()) {
+                HeldRod.beforeLevel(partialTick);
+                HandCatch.beforeLevel(partialTick);
+            }
             if (count > 0) {
                 // Recorded last frame and never drawn: this setup has no late stage.
                 stageCame = false;

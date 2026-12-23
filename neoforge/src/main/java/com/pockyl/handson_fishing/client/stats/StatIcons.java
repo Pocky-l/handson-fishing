@@ -26,7 +26,7 @@ public final class StatIcons {
     }
 
     @SuppressWarnings("removal")
-    private static TextureAtlasSprite sprite(Stat stat) {
+    static TextureAtlasSprite sprite(Stat stat) {
         Minecraft minecraft = Minecraft.getInstance();
         if (stat == Stat.TROPHY) {
             return minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.fromNamespaceAndPath("minecraft", "item/pufferfish"));

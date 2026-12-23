@@ -6,6 +6,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import com.pockyl.handson_fishing.client.vr.RodHandling;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleNetwork;
@@ -13,7 +14,8 @@ import com.pockyl.handson_fishing.tackle.TackleState;
 
 /**
  * The angler's own client while a fish has their spoon: the held use (the reel) is dropped, as the fish holds the line, and a
- * click after the button was let go is the strike, sent to the server. A button held through the hit never hooks the fish.
+ * click after the button was let go is the strike, sent to the server. A button held through the hit never hooks the fish. In
+ * tracked hands (VR) no click does: the rod is lifted.
  */
 public final class SpoonStrike {
     /** The hit being watched: the tackle's id, or -1. */
@@ -65,7 +67,7 @@ public final class SpoonStrike {
         }
         event.setCanceled(true);
         event.setSwingHand(false);
-        if (watching == hit.getId() && released && !sent) {
+        if (watching == hit.getId() && released && !sent && !RodHandling.works()) {
             sent = true;
             TackleNetwork.strike();
         }

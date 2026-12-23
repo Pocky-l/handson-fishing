@@ -26,6 +26,14 @@ final class CastStates {
      */
     private static final int CLOUD_HANG = 40;
     private static final int CLOUD_DROP = 6;
+    /** Ticks a rig lifted out by a rod in a tracked hand is kept out of the water it leaves. */
+    private static final int OFF_THE_WATER = 6;
+    /** How it swings on its line: the share of its speed kept a tick, its top speed, and the most the line pulls it, blocks a tick. */
+    private static final double SWINGS_ON = 0.96D;
+    private static final double MOST_SWING = 0.9D;
+    private static final double MOST_PULL = 0.8D;
+    /** Ticks after which a pole's rig lying by the angler is taken for in. */
+    private static final int LIES = 30;
 
     private CastStates() {
     }
@@ -145,12 +153,20 @@ final class CastStates {
 
         @Override
         public void tick(TackleEntity tackle) {
-            if (WaterSurface.water(tackle.level(), tackle.blockPosition())) {
+            Vec3 tip = tackle.rodTip();
+            if ((tip == null || tackle.stateTicks > OFF_THE_WATER) && WaterSurface.water(tackle.level(), tackle.blockPosition())) {
                 if (WaterSurface.lava(tackle.level(), tackle.blockPosition()) && !LavaRoll.fishes(tackle)) {
                     LavaRoll.refuse(tackle);
                     return;
                 }
                 tackle.to(tackle.floats() ? TackleState.SETTLE : tackle.spoon() ? TackleState.SPOON : TackleState.SINK);
+                return;
+            }
+            if (tackle.crankedIn()) {
+                return;
+            }
+            if (tip != null) {
+                hangFrom(tackle, tip);
                 return;
             }
             Vec3 motion = tackle.getDeltaMovement();
@@ -167,10 +183,50 @@ final class CastStates {
         }
     }
 
+    /**
+     * Out of the water on the line of a rod in a tracked hand: a weight on a string. It falls and swings, the hand lifts, drags and
+     * throws it about, lowered over water it is back in it. A raised rod that has brought it to the angler has the line in.
+     */
+    private static void hangFrom(TackleEntity tackle, Vec3 tip) {
+        Vec3 from = tackle.position();
+        Vec3 motion = tackle.getDeltaMovement().add(0.0D, -0.04D, 0.0D);
+        if (tackle.onGround()) {
+            motion = motion.multiply(0.5D, 1.0D, 0.5D);
+        }
+        tackle.move(MoverType.SELF, motion);
+        boolean lies = tackle.onGround();
+        Vec3 out = tackle.position().subtract(tip);
+        double line = tackle.lineLength(tip);
+        if (out.length() > line) {
+            tackle.move(MoverType.SELF, out.normalize().scale(Math.max(line - out.length(), -MOST_PULL)));
+        }
+        // What it really moved by, the string's pull in it: so it swings on.
+        Vec3 moved = tackle.position().subtract(from);
+        tackle.setDeltaMovement(moved.length() > MOST_SWING ? moved.normalize().scale(MOST_SWING) : moved.scale(SWINGS_ON));
+        Player angler = tackle.angler();
+        boolean lain = lies && tackle.stateTicks > LIES && angler != null
+                && tackle.position().subtract(angler.position()).horizontalDistance() <= TackleEntity.COMES_TO_HAND;
+        if (tackle.pole() && tackle.stateTicks > OFF_THE_WATER && (lain || tackle.toHand(tip))) {
+            tackle.lineOut();
+        } else if (lies && tackle.stateTicks > TackleEntity.GROUND_LIFE) {
+            tackle.discard();
+        }
+    }
+
     /** Without a float nothing holds the hook up: it sinks slowly to the bottom and lies there; nothing bites it. */
     static final class Sink implements TackleState.Behaviour {
         @Override
         public void tick(TackleEntity tackle) {
+            if (tackle.crankedIn()) {
+                return;
+            }
+            Vec3 tip = tackle.pole() ? tackle.rodTip() : null;
+            if (tip != null && tackle.stateTicks > OFF_THE_WATER && (tackle.position().distanceTo(tip) - tackle.poleLine() > 0.4D
+                    || tackle.onGround() && !WaterSurface.water(tackle.level(), tackle.blockPosition()))) {
+                // A bare hook on a pole raised: out it comes.
+                tackle.liftedOut(tip);
+                return;
+            }
             Vec3 motion = tackle.getDeltaMovement();
             tackle.setDeltaMovement(motion.x * DRIFT, Mth.lerp(SINK_EASE, motion.y, -SINK_SPEED), motion.z * DRIFT);
             tackle.move(MoverType.SELF, tackle.getDeltaMovement());
@@ -178,20 +234,22 @@ final class CastStates {
         }
     }
 
-    /** A pole's line holds what hangs on it out of the water: never further from the tip, moved along it, never through a block. */
+    /** A pole's line, or that of any rod in a tracked hand, holds what hangs on it: never further from the tip, moved along it, never through a block. */
     private static void hangOnLine(TackleEntity tackle) {
         Player angler = tackle.angler();
-        if (!tackle.pole() || angler == null) {
+        Vec3 held = tackle.rodTip();
+        if (!tackle.pole() && held == null || angler == null) {
             return;
         }
-        Vec3 tip = Cast.poleTip(angler);
+        Vec3 tip = held == null ? tackle.poleTip(angler) : held;
+        double line = held == null ? tackle.poleLine() : tackle.lineLength(tip);
         Vec3 out = tackle.position().subtract(tip);
         double distance = out.length();
-        if (distance <= Cast.POLE_LINE) {
+        if (distance <= line) {
             return;
         }
         Vec3 along = out.scale(1.0D / distance);
-        tackle.move(MoverType.SELF, along.scale(Cast.POLE_LINE - distance));
+        tackle.move(MoverType.SELF, along.scale(line - distance));
         Vec3 motion = tackle.getDeltaMovement();
         double away = motion.dot(along);
         if (away > 0.0D) {

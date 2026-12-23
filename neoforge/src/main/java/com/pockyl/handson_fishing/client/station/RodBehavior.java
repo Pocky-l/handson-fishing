@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
@@ -19,10 +20,14 @@ import org.joml.Vector3fc;
 import com.pockyl.diegesis.api.client.NodeView;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.scene.OnHand;
 import com.pockyl.diegesis.api.scene.Visual;
 import com.pockyl.diegesis.api.state.StationState;
+import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
+import com.pockyl.handson_fishing.client.vr.HeldRod;
+import com.pockyl.handson_fishing.hands.RodBench;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.FloatItem;
@@ -38,6 +43,7 @@ import com.pockyl.handson_fishing.station.RodStation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The rod's held scene on the client. Each place is offered only once what it goes on is there (the line once a reel is on, hook
@@ -91,11 +97,11 @@ public final class RodBehavior implements StationBehavior {
     /** Pixels under the part the way home ends, seen at the foot of the screen. */
     private static final float HOME_DROP = 10.0F;
     /** The places, by the order of {@link #parts}: reel, line, hook, bobber, bait, spoon. */
-    private static final int REEL = 0;
-    private static final int LINE = 1;
-    private static final int HOOK = 2;
-    private static final int BOBBER = 3;
-    private static final int BAIT = 4;
+    static final int REEL = 0;
+    static final int LINE = 1;
+    static final int HOOK = 2;
+    static final int BOBBER = 3;
+    static final int BAIT = 4;
     private static final int LURE = 5;
     /** Scene pixels (at the scene's size) under the tip: the middle of a hanging spoon, its place. */
     private static final float LURE_UNDER = 3.45F;
@@ -128,6 +134,38 @@ public final class RodBehavior implements StationBehavior {
     /** Where the rod's tip is now and how big the rod is against its size in the scene (the player turns and sizes it). */
     private final Vector3f tip = new Vector3f(RodScene.TIP_X, RodScene.TIP_Y, RodScene.TIP_Z);
     private float size = 1.0F;
+    /** The scene as it lies in the tracked hand that holds the rod (VR); null on a flat screen. */
+    @Nullable
+    private RodInHand inHand;
+
+    @Override
+    public Optional<OnHand> onHand(StationView view, Optional<OnHand> own) {
+        if (inHand == null) {
+            inHand = new RodInHand(view.heldHand().orElse(InteractionHand.MAIN_HAND));
+        }
+        Vector3f hold = Config.vrRodHold();
+        HeldRod rod = HeldRod.in(view.heldHand().orElse(InteractionHand.MAIN_HAND));
+        if (rod != null && rod.left()) {
+            // The scene itself is not mirrored, only the rod in it.
+            hold.x = -hold.x;
+        }
+        return Optional.of(RodBench.onHand(Config.vrRodAngle(), Config.vrRodSize(), hold));
+    }
+
+    @Override
+    public boolean onHandGrip(StationView view, InteractionHand hand, String node) {
+        return inHand != null && inHand.grip(view, hand);
+    }
+
+    @Override
+    public boolean wantsHand(StationView view, InteractionHand hand) {
+        return inHand != null && inHand.wants(view, hand);
+    }
+
+    @Override
+    public boolean onHandLetGo(StationView view, InteractionHand hand, ItemStack stack) {
+        return inHand != null && inHand.letGo(view, hand, stack);
+    }
 
     @Override
     public void onSceneReady(StationView view) {
@@ -177,9 +215,14 @@ public final class RodBehavior implements StationBehavior {
         // Drawn every frame (a paused game too), so the rod's parts keep comparing against it, and its panel is drawn over it.
         if (view.isFocused()) {
             buildingAt = System.currentTimeMillis();
-            buildingScreen = Minecraft.getInstance().screen;
+            // Built in a tracked hand there is no screen of its own: one opened over it (the inventory) gets no panel.
+            buildingScreen = inHand == null ? Minecraft.getInstance().screen : null;
         }
-        hang(view);
+        if (inHand == null) {
+            hang(view);
+        } else {
+            inHand.frame(view, deltaSeconds);
+        }
         preview(view, deltaSeconds);
         ratchet(view);
         for (int i = later.size() - 1; i >= 0; i--) {
@@ -203,7 +246,7 @@ public final class RodBehavior implements StationBehavior {
     @Override
     public boolean onItemClick(StationView view, String node, ItemStack stack, int button, boolean shift) {
         // The blank's own place, or anywhere else on the rod: the rod's box is hit first where the two meet.
-        if (("blank".equals(node) || "rod".equals(node)) && installs(view.heldStack(), stack)) {
+        if (("blank".equals(node) || "rod".equals(node)) && installs(view.heldStack(), inHand == null ? stack : RodInHand.whole(stack))) {
             view.sendAction(RodStation.ACTION_INSTALL, new CompoundTag());
             // The new blank goes on with a little sway of what hangs from its tip.
             SceneMotion.swing(SWING_HOOK);
@@ -228,6 +271,10 @@ public final class RodBehavior implements StationBehavior {
         if (rod.isEmpty()) {
             return;
         }
+        if (inHand != null) {
+            // Before what came off is told from what the hand took.
+            inHand.look(view);
+        }
         // Only the player who builds the rod compares parts against it and gets its panel: everyone around runs this scene too.
         if (view.isFocused()) {
             building = rod;
@@ -245,14 +292,15 @@ public final class RodBehavior implements StationBehavior {
         visible(view, "bobber", line && !spoon);
         visible(view, "bait", hook && !spoon);
         visible(view, "lure", RodSlots.lureCarrierOn(rod));
-        visible(view, "blank", installs(rod, carried()));
+        visible(view, "blank", inHand == null && installs(rod, carried()));
         bobberOn = bobber;
         changes(view, rod, tackle);
     }
 
     /**
      * The ghosts: each empty place shows its part faintly; with a part on the cursor only the place it goes to shows, that very
-     * part, breathing. Every frame, so the breath is smooth.
+     * part, breathing. Every frame, so the breath is smooth. In a tracked hand (VR) what the free fist holds is what is carried, and the
+     * part stands out where letting go puts it on.
      */
     private void preview(StationView view, float dt) {
         ItemStack rod = view.heldStack();
@@ -270,9 +318,14 @@ public final class RodBehavior implements StationBehavior {
         // Every ghost breathes from 10% to 40% and back, slowly: with an empty hand at each empty place, with a part on
         // the cursor at the place it goes to.
         float breath = 0.5F - 0.5F * Mth.cos(view.age() * Mth.TWO_PI / BREATH);
-        int alpha = Math.max(SHADER_CUT + 2, Math.round((BREATH_LOW + (BREATH_PEAK - BREATH_LOW) * breath) * 255.0F));
+        int alpha = inHand != null && inHand.ready() ? RodInHand.READY
+                : Math.max(SHADER_CUT + 2, Math.round((BREATH_LOW + (BREATH_PEAK - BREATH_LOW) * breath) * 255.0F));
         float reelShown = ghost(view, "reel_ghost", !reel && (!carrying || target == REEL), alpha, dt);
-        view.node("reel_ghost_crank").ifPresent(crank -> crank.setTint(Math.round(reelShown) << 24 | 0xFFFFFF));
+        if (inHand != null) {
+            inHand.ghost("reel_ghost_crank", Math.round(reelShown));
+        } else {
+            view.node("reel_ghost_crank").ifPresent(crank -> crank.setTint(Math.round(reelShown) << 24 | 0xFFFFFF));
+        }
         ghost(view, "coil_ghost", reel && !line && (!carrying || target == LINE), alpha, dt);
         ghost(view, "knot_ghost", !reel && !line && (!carrying || target == LINE), alpha, dt);
         boolean spoon = RodData.hasLure(rod);
@@ -280,17 +333,9 @@ public final class RodBehavior implements StationBehavior {
         ghost(view, "hook_ghost", line && !hook && !spoon && (!carrying || target == HOOK), alpha, dt);
         // A spoon is the other way to rig the line's end, not a part missing: its see-through spoon shows only while one is carried.
         ghost(view, "lure_ghost", target == LURE, alpha, dt);
-        // The hook, float and bait hang close together: only a place that takes what is carried (or, with an empty hand, one
-        // with a part to take) catches the click, so the float's place never swallows the hook's.
-        var slots = RodSlots.tackle(rod);
-        // The line's place wraps the reel's drum: with no line to take or to put on, it lets the click through to the reel.
-        // A dye goes onto the line or the float already on the rod.
-        boolean dye = carried.getItem() instanceof DyeItem;
-        enabled(view, "line", carrying ? slots.mayPlace(RodSlots.LINE, carried) || dye && line : line);
-        enabled(view, "hook", carrying ? slots.mayPlace(RodSlots.HOOK, carried) : hook);
-        enabled(view, "bobber", carrying ? slots.mayPlace(RodSlots.BOBBER, carried) || dye && bobber : bobber);
-        enabled(view, "bait", carrying ? slots.mayPlace(RodSlots.BAIT, carried) : !slots.get(RodSlots.BAIT).isEmpty());
-        enabled(view, "lure", carrying ? RodSlots.lure(rod).mayPlace(0, carried) && !spoon || dye && spoon : spoon);
+        if (inHand == null) {
+            offer(view, rod, carried, line, bobber, hook, spoon);
+        }
         if (target == REEL) {
             String kind = reelKind(carried);
             model(view, "reel_ghost", RodAssets.reel(kind));
@@ -317,6 +362,22 @@ public final class RodBehavior implements StationBehavior {
         }
     }
 
+    /** Which places take the cursor's click now. */
+    private static void offer(StationView view, ItemStack rod, ItemStack carried, boolean line, boolean bobber, boolean hook, boolean spoon) {
+        boolean carrying = !carried.isEmpty();
+        // The hook, float and bait hang close together: only a place that takes what is carried (or, with an empty hand, one
+        // with a part to take) catches the click, so the float's place never swallows the hook's.
+        var slots = RodSlots.tackle(rod);
+        // The line's place wraps the reel's drum: with no line to take or to put on, it lets the click through to the reel.
+        // A dye goes onto the line or the float already on the rod.
+        boolean dye = carried.getItem() instanceof DyeItem;
+        enabled(view, "line", carrying ? slots.mayPlace(RodSlots.LINE, carried) || dye && line : line);
+        enabled(view, "hook", carrying ? slots.mayPlace(RodSlots.HOOK, carried) : hook);
+        enabled(view, "bobber", carrying ? slots.mayPlace(RodSlots.BOBBER, carried) || dye && bobber : bobber);
+        enabled(view, "bait", carrying ? slots.mayPlace(RodSlots.BAIT, carried) : !slots.get(RodSlots.BAIT).isEmpty());
+        enabled(view, "lure", carrying ? RodSlots.lure(rod).mayPlace(0, carried) && !spoon || dye && spoon : spoon);
+    }
+
     /** A part that went on clicks into place; one taken goes into the hand; what came off with it flies home. */
     private void changes(StationView view, ItemStack rod, ItemStackHandler tackle) {
         Item[] now = parts(rod, tackle);
@@ -341,7 +402,7 @@ public final class RodBehavior implements StationBehavior {
                     SceneMotion.unwind();
                 }
                 if ((carried.isEmpty() || !carried.is(before[place])) && home < HOMES) {
-                    flyHome(view, home++, before[place], placeAt(view, place));
+                    flyHome(view, home++, before[place], place);
                 }
             }
         }
@@ -415,7 +476,7 @@ public final class RodBehavior implements StationBehavior {
     }
 
     /** The tackle slot a dye carried to {@code node} colours (the line or the float on the rod; the spoon's part), or -1. */
-    private static int dyes(ItemStack rod, String node, ItemStack carried) {
+    static int dyes(ItemStack rod, String node, ItemStack carried) {
         if (!(carried.getItem() instanceof DyeItem) || rod.isEmpty()) {
             return -1;
         }
@@ -449,7 +510,15 @@ public final class RodBehavior implements StationBehavior {
     }
 
     /** A copy of {@code item} hops from {@code from} (scene pixels) down to the inventory at the foot of the screen. */
-    private void flyHome(StationView view, int home, Item item, Vector3f from) {
+    private void flyHome(StationView view, int home, Item item, int place) {
+        if (inHand != null) {
+            view.node("home_" + home).ifPresent(node -> {
+                inHand.home(view, node, item, place, HOME_TIME);
+                homeLeft[home] = HOME_TIME;
+            });
+            return;
+        }
+        Vector3f from = placeAt(view, place);
         view.node("home_" + home).ifPresent(node -> {
             Vector3fc base = node.definition().transform().pos();
             // Down past the scene to the foot of the screen, where the drawer is: the plane well under the rod keeps the way off
@@ -525,7 +594,11 @@ public final class RodBehavior implements StationBehavior {
         return RodAssets.REELS.contains(kind) ? kind : "wooden";
     }
 
-    private static ItemStack carried() {
+    /** What is carried to the rod: on the cursor, or in the free hand's fist (VR). */
+    private ItemStack carried() {
+        if (inHand != null) {
+            return inHand.fist();
+        }
         Player player = Minecraft.getInstance().player;
         return player == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
     }
@@ -607,6 +680,10 @@ public final class RodBehavior implements StationBehavior {
         float step = 255.0F * dt / FADE_TIME;
         now = now < wanted ? Math.min(wanted, now + step) : Math.max(wanted, now - step);
         fades.put(node, now);
+        if (inHand != null) {
+            inHand.ghost(node, Math.round(now));
+            return now;
+        }
         float at = now;
         view.node(node).ifPresent(found -> {
             boolean visible = at > 0.0F;

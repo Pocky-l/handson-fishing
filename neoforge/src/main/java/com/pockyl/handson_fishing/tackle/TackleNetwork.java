@@ -17,7 +17,8 @@ import com.pockyl.handson_fishing.HandsOnFishing;
  * let go and pressed again, so it sends the strike on its own.
  */
 public final class TackleNetwork {
-    private static final String VERSION = "1";
+    /** 2: the tackle tells the line out of a tracked hand (1.2.0); an older side does not know that value of the entity. */
+    private static final String VERSION = "2";
 
     private TackleNetwork() {
     }
