@@ -42,7 +42,7 @@ import java.util.WeakHashMap;
 /**
  * What hangs from a rod's tip while it is not cast: the line as a rope ({@link LineRope}) that follows the rod through the world,
  * the float at its end, the hook under the float and the bait on the hook, each a model in its own frame around its attach point.
- * In an inventory slot it hangs straight down the screen and keeps still.
+ * In an inventory slot and on a page it hangs straight down and keeps still.
  */
 final class Hanging {
     /** How far a rod without a reel hangs its float when held: about down to the grip, the float at the hand. */
@@ -102,11 +102,12 @@ final class Hanging {
     /**
      * The float under the tip, the hook under the float, the bait on the hook, and the line between them, all in the rod's model
      * pixels of {@code toView}. Without a float the hook hangs at the line's end; without either the line's end hangs free. A spoon
-     * hangs at the line's end in place of all three. {@code eye}: what the models turn their faces to.
+     * hangs at the line's end in place of all three. {@code eye}: what the models turn their faces to. {@code still}: down in a picture
+     * of a rod, in its model's space, where all hangs straight and still; null in the world, where it hangs as a rope.
      */
     static void dangle(PoseStack pose, MultiBufferSource buffers, LineRibbon line, RodParts parts, @Nullable LivingEntity holder,
-            ItemDisplayContext context, ItemStack stack, Matrix4f toView, Matrix4f toModel, Vector3f tip, Vector3f eye, int light,
-            int overlay) {
+            ItemDisplayContext context, @Nullable Vector3f still, ItemStack stack, Matrix4f toView, Matrix4f toModel, Vector3f tip,
+            Vector3f eye, int light, int overlay) {
         RodLibrary library = RodLibrary.current();
         // A spoon takes the line's end: the float, the hook and the bait wait unused in their slots, not drawn.
         boolean spoon = parts.spoon();
@@ -121,14 +122,12 @@ final class Hanging {
         Vector3f bottom;
         Vector3f eyelet;
         Vector3f hookUp;
-        if (context == ItemDisplayContext.GUI) {
-            // The GUI's pose turns y over: its screen's down is +y there.
-            Vector3f down = toModel.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f()).normalize();
-            attach = new Vector3f(down).mul(drop).add(tip);
+        if (still != null) {
+            attach = new Vector3f(still).mul(drop).add(tip);
             path = new Vector3f[] {new Vector3f(tip), attach};
-            up = new Vector3f(down).negate();
-            bottom = new Vector3f(down).mul(floatBottom).add(attach);
-            eyelet = floats ? new Vector3f(down).mul(RodLayout.HOOK_DROP).add(bottom) : attach;
+            up = new Vector3f(still).negate();
+            bottom = new Vector3f(still).mul(floatBottom).add(attach);
+            eyelet = floats ? new Vector3f(still).mul(RodLayout.HOOK_DROP).add(bottom) : attach;
             hookUp = up;
         } else {
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -146,8 +145,8 @@ final class Hanging {
             long now = System.nanoTime();
             CastMotion.ReelIn reelIn = holder == null ? null : CastMotion.reelIn(holder);
             // The shadow pass's tip is seen from the sun: the rope keeps what the camera's pass made of it. In VR the second eye sees
-            // what the first one did.
-            boolean shadow = ShadowPass.active() || !WorldHands.isFirstEye();
+            // what the first one did, unless it did not draw this rope: one never begun has its points at the world's origin.
+            boolean shadow = ShadowPass.active() || !WorldHands.isFirstEye() && rope.started();
             Vec3[] seed = shadow || holder == null ? null : SEEDS.remove(key(holder, context));
             if (shadow) {
                 // Drawn as it is.

@@ -73,6 +73,13 @@ final class ComposedRod implements BakedModel {
         return cast && held && CastMotion.bend(RodExtras.holder(), Minecraft.getInstance().getFrameTime()) >= RodBend.MIN;
     }
 
+    /** How this rod lies on a page that draws it as a picture. */
+    PagePicture onPage() {
+        PoseStack icon = new PoseStack();
+        transforms.getTransform(ItemDisplayContext.GUI).apply(false, icon);
+        return PagePicture.of(icon.last().pose());
+    }
+
     /** Whether the crank is drawn apart now: it turns in the hands of the one this rod is drawn for. */
     boolean crankApart() {
         return crank != null && CastMotion.crankTurning(RodExtras.holder());

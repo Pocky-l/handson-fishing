@@ -97,6 +97,11 @@ final class LineRope {
         oldZ = new double[segments + 1];
     }
 
+    /** Whether it has been laid out at a tip yet. */
+    boolean started() {
+        return started;
+    }
+
     int segments() {
         return segments;
     }

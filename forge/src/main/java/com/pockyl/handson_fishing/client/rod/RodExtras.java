@@ -32,14 +32,14 @@ import java.util.List;
 /**
  * What code adds over a composed rod wherever it is drawn: the line along the rod from the reel (none without a reel: the line is
  * tied to the tip) and, while it is not cast, what hangs from the tip ({@link Hanging}: the line as a rope, the float, the hook
- * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot "down" is the screen's and nothing
- * swings. A rod without a line has none of it.
+ * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot "down" is the screen's, in a
+ * book the page's ({@link PagePicture}), and nothing swings. A rod without a line has none of it.
  */
 public final class RodExtras {
     /** Who holds the item being drawn, if anyone: told by the item renderer around each held item. */
     @Nullable
     private static LivingEntity holder;
-    /** How far the eye is put in front of an inventory slot: the view there is orthographic, every ray straight on. */
+    /** How far the eye is put in front of an inventory slot or a page: the view there is taken straight on. */
     private static final float GUI_EYE = 1000.0F;
 
     private RodExtras() {
@@ -121,7 +121,8 @@ public final class RodExtras {
                 line.path(along(parts.reel(), bend));
             }
             if (rig.away() && (!rod.cast || CastMotion.holding(angler))) {
-                Hanging.dangle(pose, faces, line, parts, angler, Hanging.context(hand), stack, toView, toModel, tip, viewer, light, overlay);
+                Hanging.dangle(pose, faces, line, parts, angler, Hanging.context(hand), null, stack, toView, toModel, tip, viewer, light,
+                        overlay);
             }
         }
         if (rod.crankApart()) {
@@ -231,20 +232,33 @@ public final class RodExtras {
         if (bend != null) {
             bend.apply(tip);
         }
-        Vector3f eye = gui ? toModel.transformPosition(toView.transformPosition(new Vector3f(tip)).add(0.0F, 0.0F, GUI_EYE))
-                : toModel.transformPosition(new Vector3f());
+        PagePicture page = context == ItemDisplayContext.NONE && PagePicture.pressed(toView) ? rod.onPage() : null;
+        boolean picture = gui || page != null;
+        Vector3f down = null;
+        Vector3f eye;
+        if (page != null) {
+            down = page.down();
+            eye = new Vector3f(page.front()).mul(GUI_EYE).add(tip);
+        } else if (gui) {
+            // The GUI's pose turns y over: its screen's down is +y there.
+            down = toModel.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
+            eye = toModel.transformPosition(toView.transformPosition(new Vector3f(tip)).add(0.0F, 0.0F, GUI_EYE));
+        } else {
+            eye = toModel.transformPosition(new Vector3f());
+        }
         LineRibbon line = new LineRibbon(buffers.getBuffer(FishingRenderTypes.LINE), pose.last().pose(), eye, light,
                 DyeRamps.of(parts.lineColor()), parts.lineStyle(), RodLayout.LINE_WIDTH);
         if (parts.reel() != null) {
             // Without a reel the line is tied to the tip and starts there.
             line.path(along(parts.reel(), bend));
         }
-        if (rod.cast && !gui) {
+        if (rod.cast && !picture) {
             RodTips.record(holder, context, toView, tip);
         }
         if (!rod.cast || CastMotion.holding(holder)) {
             // Uncast, and while the rod swings back to cast: the line hangs as a rope from the tip (Hanging).
-            Hanging.dangle(pose, buffers, line, parts, gui ? null : holder, context, stack, toView, toModel, tip, eye, light, overlay);
+            Hanging.dangle(pose, buffers, line, parts, picture ? null : holder, context, down, stack, toView, toModel, tip, eye, light,
+                    overlay);
         }
         if (rod.crankApart()) {
             Hanging.crank(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.crank, CastMotion.crank(holder, partialTick), light,

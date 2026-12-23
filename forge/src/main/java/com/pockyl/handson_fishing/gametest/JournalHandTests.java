@@ -5,6 +5,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -12,6 +13,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.journal.BookPlace;
 import com.pockyl.handson_fishing.client.journal.BookPlace.Hand;
 import com.pockyl.handson_fishing.client.journal.WorkingHand;
+import com.pockyl.handson_fishing.client.rod.PagePicture;
 
 /** The journal hung in the air for tracked hands (VR): where it comes up, carried, handed over, sized, and which hand works it. */
 @GameTestHolder(HandsOnFishing.MOD_ID)
@@ -108,6 +110,27 @@ public final class JournalHandTests {
         helper.assertTrue(worker.settle(both, new boolean[] {false, true}, new boolean[] {false, true}) == OFF, "the one that presses");
         helper.assertTrue(worker.settle(both, none, none) == OFF, "it keeps the book");
         helper.assertTrue(worker.settle(new boolean[] {true, false}, none, none) == MAIN, "until it points elsewhere");
+        helper.succeed();
+    }
+
+    /** A rod pictured in the book hangs its line down the page, however the book is held; a rod in a scene is no picture. */
+    @GameTest(template = "empty")
+    public static void picturedRodHangsDownThePage(GameTestHelper helper) {
+        Matrix4f icon = new Matrix4f().translate(0.1F, 0.0F, 0.0F).rotateXYZ(0.4F, -0.7F, 0.9F).scale(0.6F);
+        PagePicture page = PagePicture.of(icon);
+        for (int i = 0; i < 12; i++) {
+            Matrix4f book = new Matrix4f().translate(3.0F, -2.0F, 5.0F).rotateXYZ(i * 0.7F, i * 1.1F, i * 0.3F).scale(0.01F + i * 0.01F);
+            Matrix4f onPage = new Matrix4f(book).scale(44.0F, -44.0F, 0.5F).mul(icon);
+            Matrix4f inScene = new Matrix4f(book).scale(44.0F, -44.0F, 44.0F).mul(icon);
+            helper.assertTrue(PagePicture.pressed(onPage), "A rod on a page is a picture");
+            helper.assertFalse(PagePicture.pressed(inScene), "A rod in a scene is a thing");
+            Vector3f down = onPage.transformDirection(new Vector3f(page.down())).normalize();
+            Vector3f pageDown = book.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
+            helper.assertTrue(down.distance(pageDown) < 1.0E-3F, "The line hangs down the page, not " + down);
+            Vector3f front = onPage.transformDirection(new Vector3f(page.front())).normalize();
+            helper.assertTrue(front.distance(book.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F)).normalize()) < 1.0E-3F,
+                    "The line is turned to the reader, not " + front);
+        }
         helper.succeed();
     }
 }
