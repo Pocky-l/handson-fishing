@@ -27,7 +27,8 @@ import com.pockyl.handson_fishing.tackle.TackleEntity;
  * the first bit of a turn count. What that is worth is {@link CrankTurn}'s, once a tick; here is what is seen and felt of it, once
  * a frame: the drawn crank goes round with the hand, however wide or narrow its circle, and the drawn hand stays where the
  * controller is, for one drawn on the knob is harder to turn. A line at its top holds the crank still and knocks at the
- * hand; a fish that takes line draws it back; left, it runs on a moment and stops. Then the crank is {@link CastMotion}'s again.
+ * hand, and so does one turned backwards, which a reel does not go; a fish that takes line draws it back; left, it runs on a moment
+ * and stops. Then the crank is {@link CastMotion}'s again.
  */
 public final class CrankHand {
     /** Metres from the crank's axle within which a hand comes to it, and beyond which it has left it. */
@@ -190,23 +191,29 @@ public final class CrankHand {
         last = now;
         double off = Mth.wrapDegrees(drawn - way) - (step - Mth.clamp(step, -FOLLOWS, FOLLOWS));
         way += step;
-        if (locked) {
+        boolean slips = tackle != null && tackle.slipping() && TURN.share() == 0.0F;
+        boolean back = step * CrankTurn.WINDS < 0.0D && !slips;
+        if (locked || back) {
             pushed += Math.abs(step);
-            if (!wasLocked || pushed >= KNOCK) {
+            if (locked && !wasLocked || pushed >= KNOCK) {
                 pushed = 0.0D;
                 RodFeel.feel(hand, HandFeel.BUMP, 1.0F);
             }
             return;
         }
-        pushed = 0.0D;
-        if (tackle != null && tackle.slipping() && TURN.share() == 0.0F) {
-            drawn -= CREEPS * dt;
+        pushed = Math.max(0.0D, pushed - Math.abs(step));
+        if (slips) {
+            drawn -= CREEPS * CrankTurn.WINDS * dt;
             return;
         }
         // By the shortest way round to where the hand is; the turns gone by do not matter.
         double from = drawn;
         drawn = way + off * Math.exp(-dt / COMES_ROUND);
         drawn += 360.0D * Math.round((from + step - drawn) / 360.0D);
+        if ((drawn - from) * CrankTurn.WINDS < 0.0D) {
+            // It stood while the hand went back: it waits for the hand to come round to it.
+            drawn = from;
+        }
     }
 
     private static void ticks(LocalPlayer player) {

@@ -115,6 +115,8 @@ public final class CastMotion {
      */
     private static final float REEL_BACK = 26.0F;
     private static final float REEL_ARM = -2.0F;
+    /** In a tracked hand the drawn way is this much shorter than the line at full length, px: from the float's tie to the bent rod's tip. */
+    private static final float HAND_TIES = 4.0F;
     /** The cast line of a pole sags with the slack it has; at most this share of its span. */
     private static final float MAX_SAG = 0.5F;
     /**
@@ -608,8 +610,8 @@ public final class CastMotion {
 
     /**
      * The cast line from the float ({@code from}) to the rod's tip ({@code to}), in the bobber renderer's pixels. A reel lets out
-     * what it needs and the line hangs as vanilla's, lowest near the float; a pole's line is as long as it is, so it sags by its
-     * slack and pulls straight at full length.
+     * what it needs and the line hangs as vanilla's, lowest near the float; a pole's line is as long as it is, and so is every line in a
+     * tracked hand: it sags by its slack and pulls straight at full length.
      */
     public static Vector3f[] castLine(TackleEntity bobber, Vector3f from, Vector3f to, int steps) {
         Vector3f span = new Vector3f(to).sub(from);
@@ -623,9 +625,9 @@ public final class CastMotion {
             // The catch hangs from the tip: its weight pulls the line straight.
             taut = 1.0F;
         }
-        if (bobber.pole()) {
+        if (bobber.pole() || bobber.handLine() > 0.0F && !bobber.state().fighting()) {
             float chord = span.length();
-            float line = (float) Cast.POLE_LINE * 16.0F + 4.0F;
+            float line = bobber.handLine() > 0.0F ? bobber.handLine() * 16.0F - HAND_TIES : (float) (bobber.flight() == null ? Cast.POLE_LINE : bobber.flight().launch().line()) * 16.0F + 4.0F;
             float slack = Math.max(0.0F, line - chord);
             // A hanging line's depth for its slack, by the parabola's arc length: L = d + 8 s^2 / (3 d).
             float sag = Math.min((float) Math.sqrt(3.0F * chord * slack / 8.0F), chord * MAX_SAG);

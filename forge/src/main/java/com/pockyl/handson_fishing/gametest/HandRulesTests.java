@@ -202,7 +202,7 @@ public final class HandRulesTests {
             check(helper, !HandRules.cast(player, none, 0.0F, 1.0F, AT_THE_EYES) && !HandRules.cast(player, 0.0F, none, 1.0F, AT_THE_EYES)
                     && !HandRules.cast(player, 0.0F, 0.0F, none, AT_THE_EYES), "a cast by no number: " + none);
         }
-        check(helper, !HandRules.lift(player) && !HandRules.take(player) && !HandRules.work(player, 0.0F, 1.0F, true)
+        check(helper, !HandRules.lift(player) && !HandRules.take(player) && !HandRules.work(player, 0.0F, 1.0F, true, Anglers.TIP)
                 && !Release.letGo(player, new Vec3(0.0D, -1.0D, 1.0D)), "nothing is out: nothing to strike, reel, take or let go");
         check(helper, AnglerLink.of(player) == null, "no line went out");
         FriendlyByteBuf cut = new FriendlyByteBuf(Unpooled.buffer());
@@ -288,7 +288,7 @@ public final class HandRulesTests {
                     check(helper, HandRules.lift(angler.player()), "the lift is heard");
                 }
             } else if (state == TackleState.FIGHT && !tackle.onLine().fight().locked()) {
-                HandRules.work(angler.player(), 0.0F, 1.0F, false);
+                HandRules.work(angler.player(), 0.0F, 1.0F, false, Anglers.TIP);
             }
             if (state == TackleState.LIFT) {
                 check(helper, rests[0] >= 60, "it stays in the water while nothing is done: " + rests[0]);
@@ -319,7 +319,7 @@ public final class HandRulesTests {
             } else if (tackle.state() == TackleState.HIT) {
                 check(helper, HandRules.lift(player) && tackle.state() == TackleState.FIGHT, "the lift hooks it: " + tackle.state());
             } else if (tackle.state() != TackleState.FIGHT) {
-                HandRules.work(player, 0.0F, 1.0F, false);
+                HandRules.work(player, 0.0F, 1.0F, false, Anglers.TIP);
             }
         });
         helper.succeedWhen(() -> {
@@ -329,14 +329,15 @@ public final class HandRulesTests {
     }
 
     /**
-     * An empty line comes in by the crank's share: turned calmly as fast as with use held, turned half as fast half as far, and with
-     * both at once no faster; a barely moved crank brings in nothing, and one that falls silent stops.
+     * An empty line comes in by the crank's share: turned calmly about as fast as with use held, turned half as fast half as far; the
+     * button adds nothing to it and alone is worth nothing. A barely moved crank brings in nothing, and one that falls silent stops.
      */
     @GameTest(template = "pool", timeoutTicks = 60)
     public static void crankReelsItsShare(GameTestHelper helper) {
         Anglers.pour(helper);
-        float[] shares = {0.0F, 1.0F, 0.5F, 0.5F, 7.0F, 0.1F, Float.NaN};
-        boolean[] uses = {true, false, false, true, false, false, false};
+        // The first is a mouse's, of whom no hands are heard.
+        float[] shares = {0.0F, 1.0F, 0.5F, 0.5F, 7.0F, 0.1F, Float.NaN, 0.0F};
+        boolean[] uses = {true, false, false, true, false, false, false, true};
         Player[] players = new Player[shares.length];
         TackleEntity[] tackles = new TackleEntity[shares.length];
         double[] from = new double[shares.length];
@@ -356,12 +357,14 @@ public final class HandRulesTests {
                     from[i] = tackles[i].getZ();
                 }
                 if (tick[0] >= 5 && tick[0] < 21) {
+                    if (i > 0) {
+                        HandRules.work(players[i], 0.0F, shares[i], false, Anglers.TIP);
+                    }
                     if (uses[i]) {
                         tackles[i].use(players[i]);
                     }
-                    HandRules.work(players[i], 0.0F, shares[i], false);
                     if (tick[0] == 10) {
-                        float worth = uses[i] ? 1.0F : shares[i] == 0.1F || Float.isNaN(shares[i]) ? 0.0F : Math.min(1.0F, shares[i]);
+                        float worth = i == 0 ? 1.0F : shares[i] == 0.1F || Float.isNaN(shares[i]) ? 0.0F : Math.min(1.0F, shares[i]);
                         check(helper, tackles[i].reelShare() == worth, "worth " + worth + ": " + tackles[i].reelShare());
                     }
                 }
@@ -373,11 +376,11 @@ public final class HandRulesTests {
                 in[i] = from[i] - tackles[i].getZ();
             }
             String all = Arrays.toString(in);
-            check(helper, in[0] > 1.0D && Math.abs(in[1] / in[0] - 1.0D) < 0.1D, "a calm turn as a held use: " + all);
+            check(helper, in[0] > 1.0D && Math.abs(in[1] / in[0] - 1.0D) < 0.2D, "a calm turn as a held use: " + all);
             check(helper, in[2] / in[0] > 0.35D && in[2] / in[0] < 0.65D, "half as fast, half as far: " + all);
-            check(helper, Math.abs(in[3] / in[0] - 1.0D) < 0.1D && Math.abs(in[4] / in[0] - 1.0D) < 0.1D,
-                    "never faster than a use: " + all);
-            check(helper, Math.abs(in[5]) < 0.3D && Math.abs(in[6]) < 0.3D, "no turn, no line in: " + all);
+            check(helper, Math.abs(in[3] - in[2]) < 0.2D, "the button adds nothing to the crank: " + all);
+            check(helper, Math.abs(in[4] - in[1]) < 0.2D, "never faster than a calm turn: " + all);
+            check(helper, Math.abs(in[5]) < 0.3D && Math.abs(in[6]) < 0.3D && Math.abs(in[7]) < 0.3D, "no turn, no line in: " + all);
         });
         helper.runAfterDelay(32, () -> {
             for (TackleEntity tackle : tackles) {
@@ -399,7 +402,7 @@ public final class HandRulesTests {
         helper.onEachTick(() -> {
             tick[0]++;
             if (tick[0] <= 2 || tick[0] >= 20) {
-                HandRules.work(player, 0.0F, 0.6F, false);
+                HandRules.work(player, 0.0F, 0.6F, false, Anglers.TIP);
             }
             if (tick[0] == 19) {
                 check(helper, !tackle.isRemoved(), "a touch of the crank leaves the line out");
@@ -475,7 +478,7 @@ public final class HandRulesTests {
             }
             turned[0] = tick[0] > 6 && fight.side() == 0;
             // The rod in jerks, as messages come: 12 degrees every third tick, the head the other way; or only the head, against the fish.
-            HandRules.work(player, rod ? -4.0F * (tick[0] / 3 * 3) : 20.0F, 0.0F, false);
+            HandRules.work(player, rod ? -4.0F * (tick[0] / 3 * 3) : 20.0F, 0.0F, false, Anglers.TIP);
             player.setYRot(player.getYRot() + (rod ? 5.0F : -4.0F));
         });
         helper.succeedWhen(() -> {
@@ -503,15 +506,18 @@ public final class HandRulesTests {
         lifted(helper, Items.COD, true, (angler, hung) -> hung >= 200 && hung <= 215);
     }
 
-    /** The button takes the waiting catch as well: a fresh press, not the one still held from reeling. */
+    /** No button takes the catch that hangs for the hand, held or pressed anew. */
     @GameTest(template = "pool", timeoutTicks = 200)
-    public static void useTakesTheWaitingCatch(GameTestHelper helper) {
+    public static void useTakesNoWaitingCatch(GameTestHelper helper) {
         lifted(helper, Items.COD, true, (angler, hung) -> {
             if (hung <= 40 && hung % 4 == 0 || hung == 60) {
                 angler.use();
             }
-            check(helper, hung >= 60 || !angler.tackle().isRemoved(), "the held button took it, tick " + hung);
-            return hung >= 60 && hung <= 62;
+            if (hung == 80) {
+                check(helper, !angler.tackle().isRemoved(), "a button took it");
+                HandRules.take(angler.player());
+            }
+            return hung >= 80 && hung <= 82;
         });
     }
 
@@ -596,7 +602,7 @@ public final class HandRulesTests {
                 tackle.to(TackleState.LIFT);
             }
             if (takes && tick[0] % 10 == 5) {
-                HandRules.work(angler.player(), 0.0F, 0.0F, true);
+                HandRules.work(angler.player(), 0.0F, 0.0F, true, Anglers.TIP);
             }
             boolean may = hanging.mayLand(angler, tick[0] - 5);
             if (tackle.isRemoved()) {
@@ -616,7 +622,7 @@ public final class HandRulesTests {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
         angler.tackle().onLine().hook(List.of(new ItemStack(kind)), angler.rod());
         angler.tackle().to(TackleState.LIFT);
-        HandRules.work(angler.player(), 0.0F, 0.0F, true);
+        HandRules.work(angler.player(), 0.0F, 0.0F, true, Anglers.TIP);
         check(helper, HandRules.take(angler.player()), "the hand closes on it while it swings in");
         return angler;
     }

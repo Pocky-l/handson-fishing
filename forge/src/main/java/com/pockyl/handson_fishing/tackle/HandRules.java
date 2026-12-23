@@ -47,7 +47,8 @@ public final class HandRules {
             return false;
         }
         tackle.hands.cast();
-        Vec3 from = start(player, start);
+        // The tip as the angler sees it, else as from the eyes.
+        Vec3 from = reached(player, start, ClipContext.Fluid.ANY);
         // As hard as a use held ever since the last line came in could have made it, and no harder.
         float charged = Cast.held(tackle.pole(), AnglerLink.sinceLine(player));
         Cast.launch(tackle, player, new Cast.Throw(Mth.wrapDegrees(yaw), Mth.clamp(pitch, -MOST_PITCH, MOST_PITCH),
@@ -64,25 +65,23 @@ public final class HandRules {
         if (tackle == null || !able(player) || !tackle.state().biting()) {
             return false;
         }
-        if (tackle.state() == TackleState.HIT) {
-            tackle.strikeSpoon(player);
-        } else {
-            RodItem.useLine(player.level(), player, tackle);
-        }
+        tackle.strikeByHand(player);
         return true;
     }
 
     /**
      * The hands at work while the line is out: the way the rod is held over, how much of a held use the crank is worth, whether the
-     * catch is taken by hand.
+     * catch is taken by hand, and the rod's tip less the eyes. A rod with no reel has no crank: only its tip pulls.
      */
-    public static boolean work(Player player, float heading, float share, boolean takes) {
+    public static boolean work(Player player, float heading, float share, boolean takes, Vec3 tip) {
         TackleEntity tackle = AnglerLink.of(player);
         if (tackle == null || !Float.isFinite(heading) || !Float.isFinite(share)) {
             return false;
         }
         float turns = Mth.clamp(share, 0.0F, 1.0F);
-        tackle.hands.work(Mth.wrapDegrees(heading), turns < CrankTurn.LEAST_SHARE ? 0.0F : turns, takes);
+        Vec3 at = reached(player, tip, ClipContext.Fluid.NONE);
+        tackle.hands.work(Mth.wrapDegrees(heading), tackle.pole() || turns < CrankTurn.LEAST_SHARE ? 0.0F : turns, takes,
+                at == null ? null : tip);
         return true;
     }
 
@@ -96,16 +95,16 @@ public final class HandRules {
         return player.isAlive() && !player.isRemoved() && !player.isSpectator() && !player.isSleeping();
     }
 
-    /** Where the line leaves from: the tip as the angler sees it when it is in reach with nothing between, else as from the eyes. */
+    /** The rod's tip, {@code offset} from the eyes, when it is in reach with nothing between; else null. */
     @Nullable
-    private static Vec3 start(Player player, Vec3 offset) {
+    private static Vec3 reached(Player player, Vec3 offset, ClipContext.Fluid fluid) {
         // Not "greater than": a number that is none is out of reach as well.
         if (!(offset.lengthSqr() <= TIP_REACH * TIP_REACH)) {
             return null;
         }
         Vec3 eyes = player.getEyePosition();
         Vec3 tip = eyes.add(offset);
-        ClipContext sight = new ClipContext(eyes, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player);
+        ClipContext sight = new ClipContext(eyes, tip, ClipContext.Block.COLLIDER, fluid, player);
         return player.level().clip(sight).getType() == HitResult.Type.MISS ? tip : null;
     }
 }

@@ -48,6 +48,9 @@ final class SpoonStates {
     /** Blocks a tick the fish holding the spoon swims off. */
     private static final double HOLD_SWIM = 0.05D;
 
+    /** The most a rod in a tracked hand draws the spoon a tick, blocks. */
+    private static final double MOST_DRAWN = 0.6D;
+
     private SpoonStates() {
     }
 
@@ -206,14 +209,24 @@ final class SpoonStates {
         double floor = WaterSurface.floor(level, at);
         double low = Math.min(surface - 0.1D, Math.max(floor + OVER_BOTTOM, surface - SINK_TO));
         Vec3 step;
-        if (tackle.reeling()) {
-            Vec3 toward = new Vec3(angler.getX() - at.x, 0.0D, angler.getZ() - at.z);
+        Vec3 tip = tackle.rodTip();
+        double pull = WaterStates.REEL_PULL * tackle.stats().retrieve() * tackle.reelShare();
+        double taut = 0.0D;
+        if (tip != null) {
+            // In a tracked hand the crank takes in line, and what draws the spoon is the line, straight from the tip.
+            if (tackle.reeling()) {
+                tackle.takeIn(tip, pull);
+            }
+            taut = Math.min(MOST_DRAWN, Math.max(0.0D, at.distanceTo(tip) - tackle.lineLength(tip)));
+            pull = taut;
+        }
+        if (tackle.reeling() || taut > 0.0D) {
+            Vec3 toward = tackle.reelTip(angler).subtract(at).multiply(1.0D, 0.0D, 1.0D);
             double distance = toward.horizontalDistance();
-            if (distance <= WaterStates.REEL_IN) {
+            if (tackle.reeling() && at.subtract(angler.position()).horizontalDistance() <= WaterStates.REEL_IN || distance < 0.1D) {
                 tackle.lineOut();
                 return false;
             }
-            double pull = WaterStates.REEL_PULL * tackle.stats().retrieve() * tackle.reelShare();
             double high = Math.max(low, surface - SWIM_AT);
             double vy = Mth.clamp(high - at.y, -FLUTTER, RISE);
             if (at.y < low) {
@@ -231,6 +244,11 @@ final class SpoonStates {
             if (moving && WaterSurface.water(level, BlockPos.containing(over)) && over.y < surface - 0.05D) {
                 next = over;
             } else if (step.horizontalDistanceSqr() > 1.0E-6D) {
+                if (tip != null && !tackle.reeling()) {
+                    // The rod alone lifts it over the bank: it hangs on the line and may go back in.
+                    tackle.liftedOut(tip);
+                    return false;
+                }
                 // At the bank: out of the water, cast again.
                 tackle.lineOut();
                 return false;

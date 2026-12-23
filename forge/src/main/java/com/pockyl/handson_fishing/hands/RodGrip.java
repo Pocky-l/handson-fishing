@@ -30,11 +30,6 @@ public final class RodGrip {
     public static final float AXIS = 8.0F;
     public static final float AXLE_Y = 10.0F;
     public static final float AXLE_Z = 4.0F;
-    /** Degrees over the level from which a raised pole pulls at all, and in full: a level hand holds it at about 30. */
-    public static final double PULLS_FROM = 25.0D;
-    public static final double PULLS_FULL = 55.0D;
-    /** Degrees from which a pole held up takes its empty line out of the water. */
-    public static final double TAKES_IN = 70.0D;
     private static final float PIXEL = 1.0F / 16.0F;
 
     private RodGrip() {
@@ -73,20 +68,6 @@ public final class RodGrip {
      */
     public static double crankDegrees(double angle, Vector3fc knob) {
         return angle * Mth.RAD_TO_DEG - restDegrees(knob);
-    }
-
-    /**
-     * How hard a pole held this way pulls at its fish, against a held use button: a pole has no reel, raising it is what brings the
-     * fish in. Nothing until it stands {@link #PULLS_FROM} degrees over the level, all of it from {@link #PULLS_FULL}.
-     */
-    public static float polePull(Vec3 rod) {
-        return (float) Mth.clamp((raised(rod) - PULLS_FROM) / (PULLS_FULL - PULLS_FROM), 0.0D, 1.0D);
-    }
-
-    /** Degrees a rod pointing along {@code rod} stands over the level, the least of all for no way. */
-    public static double raised(Vec3 rod) {
-        double length = rod.length();
-        return length > 1.0E-6D ? Math.asin(Mth.clamp(rod.y / length, -1.0D, 1.0D)) * Mth.RAD_TO_DEG : -90.0D;
     }
 
     private static double restDegrees(Vector3fc knob) {

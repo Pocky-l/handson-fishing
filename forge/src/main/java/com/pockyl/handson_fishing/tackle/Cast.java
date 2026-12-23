@@ -33,6 +33,11 @@ public final class Cast {
     /** A pole's line in the world, blocks from its tip; the tip is this far ahead of the eyes, at their height. */
     public static final double POLE_LINE = 3.5D;
     /**
+     * The same in tracked hands (VR), where the pole is as long as it is seen and its tip where the hand has it: a line so long that
+     * a pole raised by the arm lifts it out of the water.
+     */
+    public static final double HAND_POLE_LINE = 2.2D;
+    /**
      * A reel's line, blocks out from the angler (level): a cast run out to it is checked there and drops; a fish never takes more.
      * Under the angler's link (32 blocks), so a long cast is never lost.
      */
@@ -80,12 +85,13 @@ public final class Cast {
                 tackle.castScale() * thrown.strength() * tackle.stats().cast() * worn);
         boolean pole = tackle.pole();
         Vec3 tether = pole ? poleTip(player, thrown.yaw()) : null;
+        double line = pole ? tackle.poleLine() : 0.0D;
         Vec3 start = thrown.start();
-        if (start == null || tether != null && start.distanceTo(tether) > POLE_LINE) {
+        if (start == null || tether != null && start.distanceTo(tether) > line) {
             // From the eyes, also for a pole held so far back that its line would jerk the float along.
             start = start(player);
         }
-        CastFlight.Launch launch = new CastFlight.Launch(start, velocity, tether, pole ? POLE_LINE : lineFrom(player, start));
+        CastFlight.Launch launch = new CastFlight.Launch(start, velocity, tether, pole ? line : lineFrom(player, start));
         tackle.flight = new CastFlight(launch);
         tackle.setPos(start.x, start.y, start.z);
         tackle.getEntityData().set(TackleEntity.DATA_LAUNCH, launch.write());

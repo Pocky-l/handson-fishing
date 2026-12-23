@@ -8,7 +8,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +18,7 @@ import com.pockyl.diegesis.api.client.WorldHand;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.hands.HandsNetwork;
 import com.pockyl.handson_fishing.hands.LiftStrike;
 import com.pockyl.handson_fishing.hands.RodGrip;
@@ -32,47 +32,49 @@ import com.pockyl.handson_fishing.tackle.TackleEntity;
 import com.pockyl.handson_fishing.tackle.TackleState;
 
 /**
- * Tracked hands (VR) at work with the rod: the finger of its hand on the line, let go in the swing that casts, the lift that strikes
- * and hoists, the free hand on the crank, a pole raised to pull, the rod swept against a running fish. What the motions mean is
- * told by the recognisers of {@code hands}, what comes of them is the server's ({@link HandsNetwork}). The use button holds the
- * line for a cast as the finger does; with the line out it works as on a flat screen, and is all there is on a server without
- * that channel.
+ * Tracked hands (VR) at work with the rod: the finger on its trigger, opened in the swing that casts, the lift that strikes and
+ * hoists, the free hand on the crank, the rod's tip that drags the line and all that hangs on it, the rod swept against a running
+ * fish. What the motions mean is told by the recognisers of {@code hands}, what comes of them is the server's ({@link HandsNetwork}).
+ * The trigger is the only button there is, and only for the cast: the use button works no line that hands hold, in or out. A server
+ * without that channel is fished on by the buttons.
  */
 public final class RodHandling implements HandUse {
     private static final RodHandling INSTANCE = new RodHandling();
-    /** Ticks a pole is held up before that takes its empty line in: a strike that missed goes as high, but does not stay there. */
-    private static final int HELD_UP = 10;
-    /** A cast let go this well in time is felt and heard as a good one; under the other as a poor one. */
-    private static final float GOOD = 0.97F;
-    private static final float POOR = 0.75F;
-    /** Ticks after the line was let go in which a swing may still take it along, and how often a session is told how to cast. */
-    private static final int MAY_FLY = 18;
+    /** A cast this hard is felt and heard as a good one; under the other as a poor one. */
+    private static final float GOOD = 1.0F;
+    private static final float POOR = 0.7F;
+    /** How often a session is told how to cast. */
     private static final int TELLS = 3;
+    /** Seconds a pose may stay the same before it is one of a hand at rest: a stand-in's hands move by the tick. */
+    private static final double STILL = 0.06D;
+    /** Blocks the tip has to move to be told again at once. */
+    private static final double TIP_MOVED = 0.02D;
     /** The server forgets the hands after five ticks without a word. */
     private static final int TELL_EVERY = 4;
+    private static final Vec3 NOWHERE = new Vec3(0.0D, -1000.0D, 0.0D);
 
     private final SwingCast swing = new SwingCast();
     private final LiftStrike lift = new LiftStrike();
     private final RodSweep sweep = new RodSweep();
-    /** The hand whose finger has the line, the rod's; null when none has. */
-    @Nullable
-    private InteractionHand finger;
+    /** The finger is on the line. */
+    private boolean finger;
+    /** The trigger went down while there was no line to hold, and has to be let go first. */
+    private boolean spent = true;
+    /** The pose the swing was last fed with, and when (nanoseconds). */
+    private Vec3 fedPalm = Vec3.ZERO;
+    private Vec3 fedRod = Vec3.ZERO;
+    private long fedAt;
     private long lastPose;
-    /** The use button holds the line; or it went down while there was no line to hold, and has to be let go first. */
-    private boolean button;
-    private boolean spent;
-    /** Ticks left for a line let go to fly; whether it was held a tick ago; how often its angler was told how to cast. */
-    private int mayFly;
-    private boolean held;
+    /** The finger let go, and what came of it is to be seen; how often its angler was told how to cast. */
+    private boolean letGo;
     private int tells;
     /** Casts made by hand since the game started: who can cast is told no more. */
     private int casts;
-    /** Ticks a pole with nothing on its line has been held up. */
-    private int heldUp;
     /** The server was told of hands at work and is to hear when they stop. */
     private boolean told;
     private float toldShare;
     private float toldHeading;
+    private Vec3 toldTip = Vec3.ZERO;
     private int sinceTold;
 
     private RodHandling() {
@@ -110,7 +112,7 @@ public final class RodHandling implements HandUse {
     @Override
     public boolean takesHand(InteractionHand hand) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && hand == AnglerLink.rodHand(player) && (hand == finger || AnglerLink.fishing(player));
+        return player != null && hand == AnglerLink.rodHand(player) && (finger || AnglerLink.fishing(player));
     }
 
     @Override
@@ -127,15 +129,12 @@ public final class RodHandling implements HandUse {
             return;
         }
         if (hand.hand() == rodHand) {
-            if (!AnglerLink.fishing(player)) {
-                finger = rodHand;
-                RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
-            }
+            // Its trigger is read each frame ({@link #frame}); its grip only holds the rod.
             return;
         }
         if (HandCatch.reaches(player, hand)) {
             // Said first that a hand takes it: the lift may be a tick old, and the server gives it to none it has not heard of.
-            HandsLink.send(new HandsNetwork.HandWork(toldHeading, 0.0F, true));
+            HandsLink.send(new HandsNetwork.HandWork(toldHeading, 0.0F, true, toldTip));
             HandCatch.take(player, hand.hand());
             return;
         }
@@ -150,9 +149,6 @@ public final class RodHandling implements HandUse {
     public void release(InteractionHand hand) {
         if (HandCatch.isHeldBy(hand)) {
             HandCatch.open(hand);
-        }
-        if (hand == finger) {
-            finger = null;
         }
     }
 
@@ -173,109 +169,138 @@ public final class RodHandling implements HandUse {
         }
     }
 
-    private void tick(@Nullable LocalPlayer player) {
-        boolean down = Minecraft.getInstance().options.keyUse.isDown();
-        button &= down;
-        spent &= down;
-        InteractionHand rodHand = player == null || !WorldHands.isTracking() ? null : AnglerLink.rodHand(player);
-        WorldHand hand = rodHand == null ? null : WorldHands.hand(rodHand).orElse(null);
-        WorldHead head = hand == null ? null : WorldHands.head().orElse(null);
-        if (head == null) {
-            rest();
-            return;
-        }
-        HeldRod.Moment moment = HeldRod.moment(player, rodHand, hand.position());
-        double seconds = Math.max(0.0D, (moment.nanos() - lastPose) / 1.0E9D);
-        lastPose = moment.nanos();
-        float scale = WorldHands.scale();
-        Vec3 palm = hand.position().subtract(moment.feet()).scale(1.0D / scale);
-        Vec3 eyes = head.position().subtract(moment.feet()).scale(1.0D / scale);
-        Vec3 rod = RodGrip.way(hand.rotation(), Config.vrRodAngle());
-        boolean link = HandsLink.available();
-        TackleEntity tackle = AnglerLink.of(player);
-        if (tackle == null && building(player, rodHand)) {
-            rest();
-            return;
-        }
-        if (tackle != null) {
-            spent |= down && !button;
-        }
-        if (tackle == null || tackle.winding()) {
-            lift.reset();
-            sweep.reset();
-            CrankHand.letGo();
-            told = false;
-            if (!link || RodData.missing(player.getItemInHand(rodHand)) != null) {
-                swing.reset();
-                return;
+    /** The rod's hand and the head as one moment has them, in metres of the player from their feet. */
+    private record Pose(WorldHand hand, Vec3 palm, Vec3 rod, Vec3 eyes, Vec3 look) {
+        @Nullable
+        static Pose of(InteractionHand rodHand, @Nullable Vec3 feet) {
+            WorldHand hand = WorldHands.hand(rodHand).orElse(null);
+            WorldHead head = hand == null || feet == null ? null : WorldHands.head().orElse(null);
+            if (head == null) {
+                return null;
             }
-            swing.ease(Config.vrCastEase());
-            boolean holds = finger == rodHand || button;
-            SwingCast.Cast cast = swing.tick(palm, rod, eyes, head.forward(), holds, seconds);
-            if (cast != null) {
-                cast(player, rodHand, cast);
-                mayFly = 0;
-                casts++;
-            } else if (held && !holds) {
-                mayFly = MAY_FLY;
-            } else if (holds) {
-                mayFly = 0;
-            } else if (mayFly > 0 && --mayFly == 0 && casts == 0 && tells < TELLS && Config.hints()) {
+            float scale = 1.0F / WorldHands.scale();
+            return new Pose(hand, hand.position().subtract(feet).scale(scale), RodGrip.way(hand.rotation(), Config.vrRodAngle()),
+                    head.position().subtract(feet).scale(scale), head.forward());
+        }
+    }
+
+    /**
+     * Once a frame, at {@code now} (nanoseconds) with the player's feet at {@code feet}: the finger and the swing. Not by the tick, in which
+     * a swung rod turns thirty degrees and an opened finger is seen late.
+     */
+    void frame(LocalPlayer player, long now, Vec3 feet) {
+        InteractionHand rodHand = AnglerLink.rodHand(player);
+        TackleEntity tackle = AnglerLink.of(player);
+        if (rodHand == null || !HandsLink.available() || tackle != null || building(player, rodHand)
+                || RodData.missing(player.getItemInHand(rodHand)) != null) {
+            noCast();
+            return;
+        }
+        Pose pose = Pose.of(rodHand, feet);
+        if (pose == null) {
+            noCast();
+            return;
+        }
+        boolean down = WorldHands.isTriggerDown(rodHand);
+        spent &= down;
+        boolean held = down && !spent;
+        if (held && !finger) {
+            RodFeel.feel(rodHand, HandFeel.TICK, 1.0F);
+        }
+        letGo |= finger && !held;
+        double seconds = Math.max(0.0D, (now - fedAt) / 1.0E9D);
+        if (held == finger && seconds < STILL && pose.palm.equals(fedPalm) && pose.rod.equals(fedRod)) {
+            // No new pose yet.
+            return;
+        }
+        finger = held;
+        fedAt = now;
+        fedPalm = pose.palm;
+        fedRod = pose.rod;
+        swing.ease(Config.vrCastEase());
+        SwingCast.Cast cast = swing.tick(pose.palm, pose.rod, pose.eyes, pose.look, held, seconds);
+        if (cast != null) {
+            cast(player, rodHand, cast);
+            casts++;
+        }
+        if (letGo && !swing.waits()) {
+            letGo = false;
+            if (Config.vrCastLog()) {
+                HandsOnFishing.LOGGER.info("Cast by hand: {}", swing.said());
+            }
+            if (cast == null && casts == 0 && tells < TELLS && Config.hints()) {
                 // Let go without a swing, as a button is clicked: that casts nothing, and nothing else says why.
                 tells++;
                 player.displayClientMessage(Component.translatable("hint.handson_fishing.cast.vr"), true);
             }
-            held = holds;
+        }
+    }
+
+    /** No line to hold now: a trigger that is down has to be let go before it holds the next. */
+    private void noCast() {
+        swing.reset();
+        finger = false;
+        letGo = false;
+        spent = true;
+    }
+
+    private void tick(@Nullable LocalPlayer player) {
+        InteractionHand rodHand = player == null || !WorldHands.isTracking() ? null : AnglerLink.rodHand(player);
+        TackleEntity tackle = rodHand == null ? null : AnglerLink.of(player);
+        if (rodHand == null) {
+            noCast();
+        }
+        WorldHand hand = tackle == null || tackle.winding() ? null : WorldHands.hand(rodHand).orElse(null);
+        HeldRod.Moment moment = hand == null ? null : HeldRod.moment(player, rodHand, hand.position());
+        Pose pose = moment == null ? null : Pose.of(rodHand, moment.feet());
+        if (pose == null) {
+            lift.reset();
+            sweep.reset();
+            CrankHand.letGo();
+            told = false;
             return;
         }
-        swing.reset();
-        held = false;
-        mayFly = 0;
-        out(player, tackle, rodHand, hand, palm, rod, eyes, head.forward(), seconds);
+        double seconds = Math.max(0.0D, (moment.nanos() - lastPose) / 1.0E9D);
+        lastPose = moment.nanos();
+        out(player, tackle, rodHand, pose, moment.feet().add(0.0D, player.getEyeHeight(), 0.0D), seconds);
     }
 
     /** The line is out. */
-    private void out(LocalPlayer player, TackleEntity tackle, InteractionHand rodHand, WorldHand hand, Vec3 palm, Vec3 rod, Vec3 eyes, Vec3 look,
-            double seconds) {
+    private void out(LocalPlayer player, TackleEntity tackle, InteractionHand rodHand, Pose pose, Vec3 eyes, double seconds) {
         lift.ease(Config.vrStrikeEase());
         boolean fight = tackle.state() == TackleState.FIGHT;
-        if (lift.tick(palm, rod, eyes, look, seconds) && (tackle.state().biting() || fight && tackle.surfaced())) {
+        if (lift.tick(pose.palm, pose.rod, pose.eyes, pose.look, seconds) && (tackle.state().biting() || fight && tackle.surfaced())) {
             HandsLink.send(new HandsNetwork.Lift());
         }
         HeldRod held = HeldRod.of(player);
         float share = 0.0F;
-        if (tackle.pole()) {
-            boolean up = !fight && !tackle.state().biting() && RodGrip.raised(rod) >= RodGrip.TAKES_IN;
-            heldUp = up ? heldUp + 1 : 0;
-            share = fight ? RodGrip.polePull(rod) : heldUp > HELD_UP ? 1.0F : 0.0F;
-        } else if (held != null && cranks(tackle)) {
-            share = CrankHand.tick(held, hand, WorldHands.hand(free(rodHand)).orElse(null), seconds);
+        if (held != null && cranks(tackle)) {
+            share = CrankHand.tick(held, pose.hand, WorldHands.hand(free(rodHand)).orElse(null), seconds);
         } else {
             CrankHand.letGo();
         }
-        float heading = sweep.tick(rod, look);
-        tell(share, heading, fight || tackle.state() == TackleState.LIFT, HandCatch.waitsFor(player, tackle));
+        float heading = sweep.tick(pose.rod, pose.look);
+        // Without a tip the server takes the line as a mouse's: it accepts none so far off.
+        Vec3 tip = held == null ? NOWHERE : held.straightTip().subtract(eyes);
+        tell(share, heading, HandCatch.waitsFor(player, tackle), tip);
     }
 
     /**
-     * Tells the server how the hands work the line: once a tick at most, only while something changes, and often enough that it does
-     * not forget them. In a fight and with the catch out of the water ({@code always}) it hears of them all the time: the rod held
-     * still is something to know, or the head's turning would count for the rod's.
+     * Tells the server how the hands work the line: once a tick at most, only what has changed, and often enough that it does not forget
+     * them: as long as it hears of hands the line is theirs, and no button's.
      */
-    private void tell(float share, float heading, boolean always, boolean takes) {
+    private void tell(float share, float heading, boolean takes, Vec3 tip) {
         sinceTold++;
-        boolean works = share > 0.0F || always;
-        if (!works && !told) {
+        boolean changed = Math.abs(share - toldShare) > 0.02F || Math.abs(Mth.wrapDegrees(heading - toldHeading)) > 0.5F
+                || tip.distanceToSqr(toldTip) > TIP_MOVED * TIP_MOVED;
+        if (told && !changed && sinceTold < TELL_EVERY) {
             return;
         }
-        boolean changed = Math.abs(share - toldShare) > 0.02F || always && Math.abs(Mth.wrapDegrees(heading - toldHeading)) > 0.5F;
-        if (told && works && !changed && sinceTold < TELL_EVERY) {
-            return;
-        }
-        HandsLink.send(new HandsNetwork.HandWork(heading, share, takes));
-        told = works;
+        HandsLink.send(new HandsNetwork.HandWork(heading, share, takes, tip));
+        told = true;
         toldShare = share;
         toldHeading = heading;
+        toldTip = tip;
         sinceTold = 0;
     }
 
@@ -283,57 +308,33 @@ public final class RodHandling implements HandUse {
         return rodHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
-    private void rest() {
-        swing.reset();
-        lift.reset();
-        sweep.reset();
-        finger = null;
-        button = false;
-        spent = Minecraft.getInstance().options.keyUse.isDown();
-        told = false;
-        CrankHand.letGo();
-    }
-
     private static void cast(LocalPlayer player, InteractionHand rodHand, SwingCast.Cast cast) {
         HeldRod rod = HeldRod.of(player);
         // Without a tip the line leaves as from the eyes: no server takes one so far off.
-        Vec3 start = rod == null ? new Vec3(0.0D, -1000.0D, 0.0D) : rod.tip().subtract(player.getEyePosition());
+        Vec3 start = rod == null ? NOWHERE : rod.tip().subtract(player.getEyePosition());
         HandsLink.send(new HandsNetwork.Cast(cast.yaw(), cast.pitch(), cast.strength(), start));
-        if (cast.timing() >= GOOD) {
-            // Let go just in time: the line runs off with a song.
+        if (cast.strength() >= GOOD) {
+            // Let go in the fast of the swing: the line runs off with a song.
             RodFeel.feel(rodHand, HandFeel.POP, 1.0F);
             Vec3 at = rod == null ? player.position() : rod.tip();
             player.level().playLocalSound(at.x, at.y, at.z, FishingSounds.SING.get(), SoundSource.PLAYERS, 1.0F, 1.2F, false);
         } else {
-            RodFeel.feel(rodHand, cast.timing() >= POOR ? HandFeel.TICK : HandFeel.SOFT, 1.0F);
+            RodFeel.feel(rodHand, cast.strength() >= POOR ? HandFeel.TICK : HandFeel.SOFT, 1.0F);
         }
+    }
+
+    /** Whether the local player's hands work the line: tracked, a rod in one of them, and a server that hears them. */
+    public static boolean works() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && WorldHands.isTracking() && AnglerLink.rodHand(player) != null && HandsLink.available();
     }
 
     /**
-     * The use button was pressed with {@code hand}'s stack: whether that is the line held for a cast and nothing the game is to hear of.
-     * With tracked hands the button throws nothing by itself, only a swing does ({@link SwingCast}).
+     * The use button was pressed with {@code hand}'s stack: whether that is a rod the hands work, and nothing the game is to hear of. A rod
+     * that lacks a part says so by its use, one being built has its scene.
      */
-    public static boolean holdsLine(Player player, InteractionHand hand) {
-        return INSTANCE.holds(player, hand);
-    }
-
-    private boolean holds(Player player, InteractionHand hand) {
-        if (player != Minecraft.getInstance().player || !WorldHands.isTracking() || !HandsLink.available() || AnglerLink.rodHand(player) != hand
-                || AnglerLink.fishing(player) || building(player, hand) || RodData.missing(player.getItemInHand(hand)) != null) {
-            return false;
-        }
-        if (!button && !spent) {
-            button = true;
-            RodFeel.feel(hand, HandFeel.TICK, 1.0F);
-        }
-        return true;
-    }
-
-    /** The button that holds the line is down: it uses nothing else that comes before the eyes as the rod swings. */
-    public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
-        if (event.isUseItem() && INSTANCE.button) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-        }
+    public static boolean takesUse(Player player, InteractionHand hand) {
+        return player == Minecraft.getInstance().player && works() && AnglerLink.rodHand(player) == hand && !building(player, hand)
+                && (AnglerLink.fishing(player) || RodData.missing(player.getItemInHand(hand)) == null);
     }
 }

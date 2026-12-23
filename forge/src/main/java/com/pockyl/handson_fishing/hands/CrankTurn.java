@@ -9,12 +9,12 @@ import org.joml.Vector3f;
 import java.util.Arrays;
 
 /**
- * A hand turning the reel's crank: the angle its palm goes round, either way, about a centre learnt from the way it goes (nobody
+ * A hand turning the reel's crank: the angle its palm goes round, about a centre learnt from the way it goes (nobody
  * turns exactly about the axle, and nobody has to), and from it how much of a held use button the turning is worth. A hand resting
  * on the knob, trembling or moved to and fro turns nothing; a circle drawn aslant counts as a level one.
  *
  * <p>The hand need not hold anything: one that is only near ({@link #hover()}) turns the crank once it has gone round far enough to
- * mean it.
+ * mean it. Only the way a reel winds in is worth anything ({@link #WINDS}): over the top away from the angler. A reel does not turn back.
  *
  * <p>Fed once a tick while the free hand is at the crank, with the palm in the rod's own frame ({@link #inRod}): moving or
  * turning the rod, walking and turning round then turn no crank. Let go: {@link #reset()}.
@@ -25,6 +25,8 @@ public final class CrankTurn {
      * spare for one that is not even.
      */
     public static final double FULL_RATE = 5.6D;
+    /** The way round, as the angle is counted, that winds the line in: the hand goes ahead at the top of its turn. */
+    public static final int WINDS = -1;
     /** Turning worth less than this share of a held button is a hand resting; the server takes it for one too. */
     public static final float LEAST_SHARE = 0.15F;
     /** Metres from the centre the hand goes round at: less is trembling, more is a hand that has left the crank. */
@@ -44,9 +46,9 @@ public final class CrankTurn {
     private static final double FLAT_OVER = 0.35D;
     /** Steps the hand's speed and rate are read over, so that the noise of a resting hand reads as none. */
     private static final int READ_OVER = 3;
-    /** Seconds the rate is evened over; a hand that stops may pause this long at the top of a turn before the reel stops too. */
-    public static final double EVEN = 0.15D;
-    public static final double PAUSE = 0.3D;
+    /** Seconds the rate is evened over, and how long a hand has to stand before the reel does: it stops with the hand. */
+    public static final double EVEN = 0.08D;
+    public static final double PAUSE = 0.04D;
     private static final double STOPS = 0.05D;
     /** Radians a second, and metres a second along the way round, under which the hand stands. */
     private static final double STANDS = 0.8D;
@@ -202,13 +204,13 @@ public final class CrankTurn {
         ease = factor;
     }
 
-    /** What the turning is worth now, 0 to 1 (a held use button). */
+    /** What the turning is worth now, 0 to 1 (a held use button); nothing backwards. */
     public float share() {
         return share(rate * ease);
     }
 
     public static float share(double rate) {
-        double share = Math.abs(rate) / FULL_RATE;
+        double share = rate * WINDS / FULL_RATE;
         return share < LEAST_SHARE ? 0.0F : (float) Math.min(1.0D, share);
     }
 
@@ -235,11 +237,13 @@ public final class CrankTurn {
     }
 
     private void even(double turned, double dt) {
+        int before = (steps + READ_OVER - 1) % READ_OVER;
+        double latest = (turned + lastTurns[before]) / (dt + lastTimes[before]);
         lastTurns[steps++ % READ_OVER] = turned;
         double now = Arrays.stream(lastTurns).sum() / Arrays.stream(lastTimes).sum();
         if (!turning) {
             gone += turned - gone * Turns.share(dt, hovers ? MEANS_IT_IN : SETS_OFF_IN);
-            if (Math.abs(gone) >= (hovers ? MEANS_IT : SETS_OFF) && Math.abs(gone) * radius >= SETS_OFF_WAY) {
+            if (gone * WINDS >= (hovers ? MEANS_IT : SETS_OFF) && Math.abs(gone) * radius >= SETS_OFF_WAY) {
                 turning = true;
                 hovers = false;
                 stood = 0.0D;
@@ -247,7 +251,7 @@ public final class CrankTurn {
             }
             return;
         }
-        if (Math.abs(now) >= STANDS && Math.abs(now) * radius >= STANDS_SPEED) {
+        if (Math.abs(latest) >= STANDS && Math.abs(now) * radius >= STANDS_SPEED) {
             stood = 0.0D;
             rate += (now - rate) * Turns.share(dt, EVEN);
             return;

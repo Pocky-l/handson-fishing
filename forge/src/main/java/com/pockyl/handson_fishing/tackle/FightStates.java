@@ -63,6 +63,10 @@ final class FightStates {
     private static final double SHOW_AHEAD = 1.0D;
     private static final double SHOW_RAISE = -0.3D;
 
+    /** With the rod in a tracked hand: slack in the line that is none yet, and the most a sweep of it draws the catch a tick, blocks. */
+    private static final double SLACK = 0.3D;
+    private static final double MOST_DRAWN = 0.4D;
+
     private FightStates() {
     }
 
@@ -78,7 +82,10 @@ final class FightStates {
         private boolean hoisted;
         private boolean surfaced;
         private Vec3 fishSpeed = Vec3.ZERO;
-        /** Blocks of line out to the fish (level, from the angler): it gets no further unless the drag slips. */
+        /**
+         * Blocks of line out to the fish: it gets no further unless the drag slips. Level, from the angler; from a rod's tip in a tracked
+         * hand straight ({@link #level}).
+         */
         private double lineLength;
         /** The reel's retrieve against a plain one's. */
         private double retrieve;
@@ -106,7 +113,8 @@ final class FightStates {
             hoisted = false;
             fishSpeed = Vec3.ZERO;
             sunk = 0.0D;
-            lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, tackle.onLine.catchAt().subtract(angler.position()).horizontalDistance() + 0.5D);
+            lineLength = angler == null ? MAX_LINE : Math.min(MAX_LINE, straight(tackle,
+                    tackle.onLine.catchAt().subtract(tackle.reelTip(angler)).horizontalDistance() + 0.5D));
             // With Starcatcher: a hat that turns its wheel's handle faster or slower turns our reel's so.
             retrieve = TackleStats.of(tackle.onLine.landedWith).retrieve() * Starcatcher.effects(angler, ItemStack.EMPTY).reel();
         }
@@ -164,7 +172,8 @@ final class FightStates {
             if (!surfaced && fight.tired() && hookedTicks >= MIN_HOOKED && nearAngler(tackle, angler)) {
                 surfaced = true;
                 surfaceTicks = 0;
-            } else if (surfaced && ++surfaceTicks >= MIN_SURFACE && (reeling || hoisted)) {
+            } else if (surfaced && ++surfaceTicks >= MIN_SURFACE
+                    && (hoisted || (tackle.pole() && tackle.hands.active() ? tackle.rodRaised() : reeling))) {
                 tackle.setSide(0, 0.0F);
                 tackle.to(TackleState.LIFT);
             }
@@ -186,7 +195,7 @@ final class FightStates {
             boolean reeling = turn > 0.0F;
             boolean pole = tackle.pole();
             Vec3 at = tackle.onLine.catchAt();
-            Vec3 anchor = pole ? tackle.poleTip(angler) : angler.position();
+            Vec3 anchor = pole ? tackle.poleTip(angler) : tackle.reelTip(angler);
             Vec3 toward = new Vec3(anchor.x - at.x, 0.0D, anchor.z - at.z);
             double distance = toward.length();
             toward = distance > 1.0E-4D ? toward.scale(1.0D / distance) : Vec3.ZERO;
@@ -194,7 +203,7 @@ final class FightStates {
             double vz = 0.0D;
             double runX = 0.0D;
             double runZ = 0.0D;
-            boolean gains = reeling && !fight.locked();
+            boolean gains = reeling && !fight.locked() && !takesUpSlack(tackle, distance, turn);
             if (fight.running()) {
                 heading += (float) tackle.randomSource().triangle(0.0D, 0.08D);
                 double speed = fight.runSpeed();
@@ -224,7 +233,7 @@ final class FightStates {
                 heading += (float) tackle.randomSource().triangle(0.0D, 0.8D);
                 vx = Mth.cos(heading) * 0.015D;
                 vz = Mth.sin(heading) * 0.015D;
-            } else if (distance < (pole ? Cast.POLE_LINE + 1.0D : MAX_LINE)) {
+            } else if (distance < (pole ? tackle.poleLine() + 1.0D : MAX_LINE)) {
                 // On the hook a fish never gives in: it panics and swims away from the angler in a zigzag, always pulling, harder
                 // while fresh. The reel gains on it only by what its pull leaves.
                 double away = Mth.atan2(-toward.z, -toward.x) + Mth.sin(hookedTicks * 0.12F) * 0.6D;
@@ -242,7 +251,7 @@ final class FightStates {
             }
             // The line out holds the fish: while the reel is not turned no line is given, and only the drag slipping lets it take more.
             // Reeled in, the line out shortens with it.
-            double room = pole || fight.slipping() ? Double.MAX_VALUE : Math.max(0.0D, lineLength - distance);
+            double room = pole || fight.slipping() ? Double.MAX_VALUE : Math.max(0.0D, level(tackle) - distance);
             Vec3 free = new Vec3(vx, 0.0D, vz);
             Vec3 step = held(free, toward, room);
             boolean checked = step != free;
@@ -334,9 +343,15 @@ final class FightStates {
                 // The pole's line holds the fish: no further from the tip than the line and the float's drop.
                 Vec3 tip = tackle.poleTip(angler);
                 Vec3 out = fish.position().subtract(tip).multiply(1.0D, 0.0D, 1.0D);
-                double reach = Cast.POLE_LINE + tackle.depth();
+                double reach = tackle.poleLine() + tackle.depth();
+                if (tackle.rodTip() != null) {
+                    // As far as the tip's height leaves of it, and as the rod gives.
+                    double high = tip.y - fish.position().y;
+                    reach = Math.sqrt(Math.max(0.25D, Mth.square(reach + TackleEntity.GIVES) - high * high));
+                }
                 if (out.length() > reach) {
-                    fish.shift(out.normalize().scale(reach - out.length()));
+                    double over = out.length() - reach;
+                    fish.shift(out.normalize().scale(-(tackle.rodTip() == null ? over : Math.min(over, MOST_DRAWN))));
                 }
             }
             tackle.water.drag(tackle, LiveFish.mouth(fish.entity(), 1.0F), tackle.tension());
@@ -350,12 +365,15 @@ final class FightStates {
             if (tackle.pole()) {
                 return;
             }
-            Vec3 out = tackle.onLine.catchAt().subtract(angler.position()).multiply(1.0D, 0.0D, 1.0D);
+            Vec3 out = tackle.onLine.catchAt().subtract(tackle.reelTip(angler)).multiply(1.0D, 0.0D, 1.0D);
             double distance = out.length();
+            double length = level(tackle);
             if (fight.slipping()) {
-                lineLength = Math.min(MAX_LINE, Math.max(lineLength, distance));
-            } else if (distance > lineLength && distance > 1.0E-4D) {
-                Vec3 back = out.scale((lineLength - distance) / distance);
+                lineLength = Math.min(MAX_LINE, Math.max(lineLength, straight(tackle, distance)));
+            } else if (distance > length && distance > 1.0E-4D) {
+                // A rod swept back by the arm draws the catch along, not at one jerk.
+                double over = tackle.rodTip() == null ? distance - length : Math.min(distance - length, MOST_DRAWN);
+                Vec3 back = out.scale(-over / distance);
                 LiveFish fish = tackle.onLine.fish;
                 if (fish != null) {
                     fish.shift(back);
@@ -365,8 +383,38 @@ final class FightStates {
                     tackle.setPos(tackle.getX() + back.x, tackle.getY(), tackle.getZ() + back.z);
                 }
             } else if (gains) {
-                lineLength = Math.min(lineLength, Math.max(distance, 1.0D));
+                lineLength = Math.min(lineLength, straight(tackle, Math.max(distance, 1.0D)));
             }
+        }
+
+        /** How far over the catch the tip of a rod in a tracked hand is; 0 with none, where the line is counted level. */
+        private static double tipHeight(TackleEntity tackle) {
+            Vec3 tip = tackle.rodTip();
+            return tip == null ? 0.0D : tip.y - tackle.onLine.catchAt().y;
+        }
+
+        /** The line's length to a catch {@code level} blocks off. */
+        private static double straight(TackleEntity tackle, double level) {
+            return Math.hypot(level, tipHeight(tackle));
+        }
+
+        /** How far off, level, the line out lets the catch be. */
+        private double level(TackleEntity tackle) {
+            double high = tipHeight(tackle);
+            return high == 0.0D ? lineLength : Math.sqrt(Math.max(1.0D, lineLength * lineLength - high * high));
+        }
+
+        /**
+         * A rod in a tracked hand lowered, or a fish come nearer, leaves the line slack: the crank takes that up first, at a retrieve's
+         * pace, and draws nothing meanwhile. So no line is won by the rod alone.
+         */
+        private boolean takesUpSlack(TackleEntity tackle, double distance, float turn) {
+            if (tackle.pole() || tackle.rodTip() == null || level(tackle) - distance <= SLACK) {
+                return false;
+            }
+            double taken = WaterStates.REEL_PULL * retrieve * turn * 2.0D;
+            lineLength = Math.max(straight(tackle, distance), lineLength - taken);
+            return true;
         }
 
         /**

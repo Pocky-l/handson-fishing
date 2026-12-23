@@ -143,7 +143,7 @@ public final class RodItem extends FishingRodItem {
     @Nullable
     public static TackleEntity castByHand(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!(stack.getItem() instanceof RodItem) || CastGuard.held(player)) {
+        if (!(stack.getItem() instanceof RodItem)) {
             return null;
         }
         Component missing = RodData.missing(stack);

@@ -86,6 +86,8 @@ public final class HeldRod implements HandRig.Rod {
     @Nullable
     private RodBend bend;
     private Vec3 tip = Vec3.ZERO;
+    /** The same of the straight rod: where the hand has it, whatever pulls at it. */
+    private Vec3 straightTip = Vec3.ZERO;
     /** Level, unit: from the tip back toward the angler; what hangs there turns its face this way. */
     private Vec3 facing = Vec3.ZERO;
     /** The springy tip: the straight rod's tip evened, where the tip lags, and its speed, from the player. */
@@ -163,6 +165,7 @@ public final class HeldRod implements HandRig.Rod {
             rod.update(player, at, dt, partialTick);
         }
         CrankHand.frame(of(player), dt);
+        RodHandling.get().frame(player, now, feet);
     }
 
     /**
@@ -203,7 +206,7 @@ public final class HeldRod implements HandRig.Rod {
         size = Config.vrRodSize();
         scale = WorldHands.scale();
         lie(at.rotation(), toWorld).invert(toModel);
-        Vec3 straightTip = world(new Vector3f(RodLayout.TIP));
+        straightTip = world(new Vector3f(RodLayout.TIP));
         flex(straightTip.subtract(player.getPosition(partialTick)), dt);
         load(player, straightTip, dt, partialTick);
         Vector3f all = new Vector3f(load).add(flex);
@@ -322,6 +325,11 @@ public final class HeldRod implements HandRig.Rod {
     /** Where the line leaves the rod, in the world. */
     public Vec3 tip() {
         return tip;
+    }
+
+    /** The tip with the rod's bend left out: what the hand does, for the server. */
+    Vec3 straightTip() {
+        return straightTip;
     }
 
     /** From where, at {@code at} near the tip, what hangs there shows its face: back over the rod, the same for both eyes. */

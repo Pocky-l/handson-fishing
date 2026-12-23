@@ -41,7 +41,7 @@ public final class HandsNetwork {
         add(1, Lift.class, (message, buffer) -> {
         }, buffer -> new Lift(), (message, player) -> HandRules.lift(player));
         add(2, HandWork.class, HandWork::write, HandWork::read, (message, player) -> HandRules.work(player, message.heading, message.share,
-                message.takes));
+                message.takes, message.tip));
         add(3, Take.class, (message, buffer) -> {
         }, buffer -> new Take(), (message, player) -> HandRules.take(player));
         add(4, LetGo.class, LetGo::write, LetGo::read, (message, player) -> Release.letGo(player, message.at));
@@ -109,19 +109,21 @@ public final class HandsNetwork {
     }
 
     /**
-     * The hands at work while the line is out, once a tick at most, and every fourth tick at least while the crank turns: the way
+     * The hands at work while the line is out, once a tick at most, and every fourth tick at least: the way
      * the rod is held over (degrees; only its change counts), how much of a held button the crank is worth, and whether the
-     * catch is to wait for the hand that takes it off the hook.
+     * catch is to wait for the hand that takes it off the hook. {@code tip}: the rod's tip less the player's eyes, blocks: the line hangs
+     * from there. While it comes at all, the buttons work no line.
      */
-    public record HandWork(float heading, float share, boolean takes) {
+    public record HandWork(float heading, float share, boolean takes, Vec3 tip) {
         public static void write(HandWork message, FriendlyByteBuf buffer) {
             buffer.writeFloat(message.heading);
             buffer.writeFloat(message.share);
             buffer.writeBoolean(message.takes);
+            writeVec(buffer, message.tip);
         }
 
         public static HandWork read(FriendlyByteBuf buffer) {
-            return new HandWork(number(buffer), number(buffer), buffer.isReadable() && buffer.readBoolean());
+            return new HandWork(number(buffer), number(buffer), buffer.isReadable() && buffer.readBoolean(), readVec(buffer));
         }
     }
 

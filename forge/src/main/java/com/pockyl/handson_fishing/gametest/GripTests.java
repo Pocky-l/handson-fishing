@@ -75,19 +75,6 @@ public final class GripTests {
         helper.succeed();
     }
 
-    /** A pole pulls by being raised: not level, not a little up, in full from half way up and beyond. */
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void raisedPolePulls(GameTestHelper helper) {
-        double[][] pulls = {{-90.0D, 0.0D}, {-20.0D, 0.0D}, {0.0D, 0.0D}, {25.0D, 0.0D}, {40.0D, 0.5D}, {55.0D, 1.0D}, {90.0D, 1.0D}};
-        for (double[] pull : pulls) {
-            double raised = pull[0] * Mth.DEG_TO_RAD;
-            float share = RodGrip.polePull(new Vec3(0.3D * Math.cos(raised), 0.3D * Math.sin(raised), 0.0D));
-            check(helper, Math.abs(share - pull[1]) < 0.01D, "a pole at " + pull[0] + " degrees pulls " + share);
-        }
-        check(helper, RodGrip.polePull(Vec3.ZERO) == 0.0F, "no pole pulls nothing");
-        helper.succeed();
-    }
-
     /** The config's ease: a swing too slow to cast casts, a slow turn of the crank is worth twice as much. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void easeCountsMore(GameTestHelper helper) {
@@ -107,7 +94,7 @@ public final class GripTests {
         double opens = 1.35D;
         for (Poses.Pose pose : Poses.play(0.0D, 1, key(0.0D, 0.25D, 1.1D, 0.4D, 30.0D, 0.0D), key(0.6D, 0.25D, 1.5D, 0.0D, 130.0D, 0.0D),
                 key(2.0D, 0.22D, 1.35D, 0.45D, 25.0D, 0.0D))) {
-            SwingCast.Cast cast = swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), pose.time() < opens, Poses.TICK);
+            SwingCast.Cast cast = swing.tick(pose.palm(), pose.rod(), pose.head(), pose.look(), pose.time() < opens, Poses.FRAME);
             told = cast != null ? cast : told;
         }
         return told;
@@ -117,7 +104,7 @@ public final class GripTests {
         CrankTurn crank = new CrankTurn();
         crank.ease(ease);
         for (int i = 0; i < 80; i++) {
-            double at = 0.35D * Mth.TWO_PI * i * Poses.TICK;
+            double at = CrankTurn.WINDS * 0.35D * Mth.TWO_PI * i * Poses.TICK;
             crank.tick(new Vec3(0.02D, 0.07D * Math.cos(at), 0.07D * Math.sin(at)), Poses.TICK);
         }
         return crank.share();

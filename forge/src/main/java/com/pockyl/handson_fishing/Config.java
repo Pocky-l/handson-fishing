@@ -25,6 +25,7 @@ public final class Config {
     private static final ForgeConfigSpec.DoubleValue VR_STRIKE_EASE;
     private static final ForgeConfigSpec.DoubleValue VR_CRANK_EASE;
     private static final ForgeConfigSpec.DoubleValue VR_HAPTICS;
+    private static final ForgeConfigSpec.BooleanValue VR_CAST_LOG;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -74,6 +75,9 @@ public final class Config {
         VR_HAPTICS = client.comment("How strongly the controllers let the hands feel the rod, the line and the fish; 0 for nothing.")
                 .translation(HandsOnFishing.MOD_ID + ".configuration.vr.haptics")
                 .defineInRange("haptics", 1.0D, 0.0D, 2.0D);
+        VR_CAST_LOG = client.comment("Write a line about every cast by hand into the log (how the swing was read), to find out why one flew wrong.")
+                .translation(HandsOnFishing.MOD_ID + ".configuration.vr.cast_log")
+                .define("cast_log", false);
         client.pop();
         CLIENT_SPEC = client.build();
     }
@@ -134,6 +138,11 @@ public final class Config {
 
     public static double vrCrankEase() {
         return client(VR_CRANK_EASE);
+    }
+
+    /** Whether every cast by a tracked hand is written into the log (client). */
+    public static boolean vrCastLog() {
+        return CLIENT_SPEC.isLoaded() && VR_CAST_LOG.get();
     }
 
     /** How strongly tracked hands feel the fishing, 0 for nothing (client). */

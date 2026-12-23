@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.hands.CrankTurn;
 import com.pockyl.handson_fishing.registry.FishingEntities;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodData;
@@ -61,6 +62,15 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     /** Ticks a float lies on land before it is gone, as vanilla's; ticks a cast may fly at most, then it falls as on land. */
     static final int GROUND_LIFE = 1200;
     static final int FLIGHT_LIMIT = 200;
+    /** In tracked hands: slack a cast leaves in a reel's line, the least of it out, blocks. */
+    private static final double LANDS_SLACK = 0.4D;
+    private static final double LEAST_LINE = 1.0D;
+    /** Blocks a pole's rod and line give under a fish until it pulls in full. */
+    static final double GIVES = 0.8D;
+    /** Blocks (level) from the angler at which a raised pole has brought its rig to hand. */
+    static final double COMES_TO_HAND = 1.7D;
+    /** The tip this far over the angler's eyes is a raised rod. */
+    private static final double RAISED = 0.15D;
 
     /** Entity events: a state entered is {@link #STATE_EVENT} plus its index; the rest are cues within a state. */
     public static final byte STATE_EVENT = 64;
@@ -111,6 +121,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     /** A run across the line ({@link FishFight#side()}): its way times 1 + its turn in hundredths (1 to 101); 0 for none. */
     static final EntityDataAccessor<Byte> DATA_SIDE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BYTE);
     /** Whether the float hangs in the air on its cloud: a client makes no water of its cues then. */
+    /** Blocks of line out from a rod in a tracked hand, so that it is drawn as slack or taut as it is; 0 with none, and in a reel's fight. */
+    private static final EntityDataAccessor<Float> DATA_LINE = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_ALOFT = SynchedEntityData.defineId(TackleEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** A client's cues for the tackle's events; nothing on a dedicated server. */
@@ -146,6 +158,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     private int lastUse = -REEL_HOLD;
     /** What the angler's tracked hands do at the line. */
     final HandLine hands = new HandLine();
+    /** Blocks from a reel's rod tip to the float with the line straight, while tracked hands have the rod; NaN before it is known. */
+    private double lineOut = Double.NaN;
     /** The catch was landed: never a second time, however the tackle ends. The server's. */
     boolean landed;
     /** The tick the float leaves the rod; pushed on while use is held. */
@@ -339,14 +353,15 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     }
 
     /**
-     * How much of the reel's pull comes in this tick: all of it while use is held, the turning's share while the crank is turned by
-     * hand; both at once are worth the greater. The server's.
+     * How much of the reel's pull comes in this tick: all of it while use is held; in tracked hands only the turning's share, or what a
+     * raised pole pulls at its fish. The server's.
      */
     public float reelShare() {
-        if (reelTicks > 0) {
-            return 1.0F;
+        if (hands.active()) {
+            return pole ? state == TackleState.FIGHT ? poleStrain() : 0.0F
+                    : state.empty() || state == TackleState.FIGHT ? hands.share() : 0.0F;
         }
-        return state.empty() || state == TackleState.FIGHT ? hands.share() : 0.0F;
+        return reelTicks > 0 ? 1.0F : 0.0F;
     }
 
     boolean flag(byte flag) {
@@ -486,11 +501,15 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
      * turn of the reel, a strike); false when the rod takes the tackle back at once (on the rod, in the air, on land, a bare hook).
      */
     public boolean use(Player player) {
+        if (hands.active()) {
+            // Hands have the line: no button reels, strikes or takes it back.
+            return true;
+        }
         TackleState now = state();
         boolean fresh = tickCount - lastUse > REEL_HOLD;
         lastUse = tickCount;
         if (now == TackleState.LIFT && !level().isClientSide && fresh) {
-            // The catch hanging for a hand to take it is taken by a press as well, not by the button still held from reeling.
+            // The catch still hanging for a hand that is gone now is taken by a press, not by the button still held from reeling.
             take(false);
         }
         if (now == TackleState.HIT) {
@@ -510,8 +529,16 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
 
     /** A fresh click while a fish has the spoon: the strike. Server only; nothing at any other moment. */
     public void strikeSpoon(Player player) {
-        if (state == TackleState.HIT) {
+        if (state == TackleState.HIT && !hands.active()) {
             onLine.strike(player);
+        }
+    }
+
+    /** The rod in tracked hands was lifted with something at the bait: the strike. Server only. */
+    void strikeByHand(Player player) {
+        if (state.biting() && !onLine.strike(player) && state != TackleState.HIT) {
+            // Nothing to hook after all: the line comes in, as after a click.
+            retrieve();
         }
     }
 
@@ -553,10 +580,12 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     /** The empty float came in to the angler under their held button: the line is out of the water. */
     void lineOut() {
         Player holder = angler();
-        if (holder != null) {
-            CastGuard.block(holder);
+        if (!hands.active()) {
+            if (holder != null) {
+                CastGuard.block(holder);
+            }
+            level().broadcastEntityEvent(this, GUARD_EVENT);
         }
-        level().broadcastEntityEvent(this, GUARD_EVENT);
         retrieve();
     }
 
@@ -584,6 +613,9 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
                 reelTicks--;
             }
             hands.tick();
+            Vec3 tip = rodTip();
+            boolean told = tip != null && (pole || !state.fighting() && state != TackleState.FLIGHT);
+            entityData.set(DATA_LINE, told ? Math.round(lineLength(tip) * 32.0D) / 32.0F : 0.0F);
             byte flags = entityData.get(DATA_FLAGS);
             byte reeling = (byte) (reeling() ? REELING : 0);
             if ((flags & REELING) != reeling) {
@@ -600,6 +632,10 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
             onLine.letGo(0.25D);
         }
         behaviour(state).exit(this);
+        if (next == TackleState.FLIGHT || state == TackleState.FIGHT || state == TackleState.TAKE || state == TackleState.HIT) {
+            // A fish took line: how much is out is seen anew.
+            lineOut = Double.NaN;
+        }
         state = next;
         stateTicks = 0;
         entityData.set(DATA_STATE, (byte) next.ordinal());
@@ -615,14 +651,103 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     @Nullable
     Vec3 lineAnchor() {
         Player holder = angler();
-        return holder == null ? null : pole ? poleTip(holder) : holder.position();
+        return holder == null ? null : pole ? poleTip(holder) : reelTip(holder);
+    }
+
+    /** Where a reel's line pulls to: the rod's tip in a tracked hand, else the angler. */
+    Vec3 reelTip(Player holder) {
+        Vec3 tip = rodTip();
+        return tip == null ? holder.position() : tip;
+    }
+
+    /** The tip of the rod in the angler's tracked hand (VR), in the world; null when none is told of. The server's. */
+    @Nullable
+    Vec3 rodTip() {
+        Vec3 tip = hands.tip();
+        Player holder = tip == null ? null : angler();
+        return holder == null ? null : holder.getEyePosition().add(tip);
+    }
+
+    /** How long a pole's line is: as it was cast. */
+    double poleLine() {
+        return flight != null && flight.launch().tether() != null ? flight.launch().line()
+                : hands.worked() ? Cast.HAND_POLE_LINE : Cast.POLE_LINE;
+    }
+
+    /** Blocks of line out from a rod in a tracked hand, for its drawing; 0 when none is told of. */
+    public float handLine() {
+        return entityData.get(DATA_LINE);
+    }
+
+    /** Blocks of line between {@code tip}, in a tracked hand, and the float: a pole's own length, a reel's as much as is out. */
+    double lineLength(Vec3 tip) {
+        if (pole) {
+            return poleLine();
+        }
+        if (Double.isNaN(lineOut)) {
+            lineOut = position().distanceTo(tip) + LANDS_SLACK;
+        }
+        return lineOut;
+    }
+
+    /** The crank takes in the line that brings the float {@code blocks} nearer over the water, what is slack of it twice as fast. */
+    void takeIn(Vec3 tip, double blocks) {
+        double slack = Math.max(0.0D, lineLength(tip) - position().distanceTo(tip));
+        double loose = Math.min(slack, blocks * 2.0D);
+        Vec3 out = position().subtract(tip);
+        double slant = out.length() < 1.0E-3D ? 1.0D : out.horizontalDistance() / out.length();
+        lineOut = Math.max(LEAST_LINE, lineOut - loose - Math.max(0.0D, blocks - loose * 0.5D) * slant);
+    }
+
+    /** What a pole raised by a tracked hand pulls at its fish: nothing while the line has slack, all as the tip has gone {@link #GIVES} on. */
+    float poleStrain() {
+        Vec3 tip = rodTip();
+        if (tip == null) {
+            return 0.0F;
+        }
+        float strain = (float) Mth.clamp((onLine.catchAt().distanceTo(tip) - poleLine() - depth()) / GIVES, 0.0D, 1.0D);
+        return strain < CrankTurn.LEAST_SHARE ? 0.0F : strain;
+    }
+
+    /** Whether the rod in a tracked hand is up: its tip over the angler's eyes. */
+    boolean rodRaised() {
+        Vec3 tip = hands.tip();
+        return tip != null && tip.y >= RAISED;
+    }
+
+    /** Whether a rod raised in a tracked hand has its float, and its {@code tip}, over the angler's own ground: at the hand. */
+    boolean toHand(Vec3 tip) {
+        Player holder = angler();
+        return holder != null && rodRaised() && tip.subtract(holder.position()).horizontalDistance() <= COMES_TO_HAND
+                && position().subtract(holder.position()).horizontalDistance() <= COMES_TO_HAND;
     }
 
     /**
-     * Where a pole's tip is taken to be for {@code holder}: ahead of where they look. In a tracked hand the pole does not turn with
-     * the head: there it is held out toward the float, as an angler with a mouse looks at theirs.
+     * The line, straight, lifts the float (or the hook) off the water, tip up or the bank before it: it hangs on it from now. With
+     * something at the bait that is the strike.
+     */
+    void liftedOut(Vec3 tip) {
+        Player holder = angler();
+        if (state.biting() && holder != null) {
+            strikeByHand(holder);
+            return;
+        }
+        Vec3 toward = tip.subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+        toward = toward.lengthSqr() < 1.0E-4D ? Vec3.ZERO : toward.normalize();
+        setDeltaMovement(toward.scale(0.1D).add(0.0D, 0.25D, 0.0D));
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.12F, 1.6F);
+        to(TackleState.GROUND);
+    }
+
+    /**
+     * Where a pole's tip is taken to be for {@code holder}: ahead of where they look. In a tracked hand it is where that has it; not
+     * told of for a moment, the pole is held out toward the float, as an angler with a mouse looks at theirs.
      */
     Vec3 poleTip(Player holder) {
+        Vec3 tip = rodTip();
+        if (tip != null) {
+            return tip;
+        }
         Vec3 out = position().subtract(holder.position());
         if (!hands.worked() || out.horizontalDistanceSqr() < 1.0E-4D) {
             return Cast.poleTip(holder);
@@ -681,6 +806,7 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         entityData.define(DATA_DEPTH, (float) MIN_DEPTH);
         entityData.define(DATA_SIDE, (byte) 0);
         entityData.define(DATA_ALOFT, false);
+        entityData.define(DATA_LINE, 0.0F);
     }
 
     /** The angler, the rod as cast, the state and, once cast, the curve and how far along it: a client seeing it late joins in. */

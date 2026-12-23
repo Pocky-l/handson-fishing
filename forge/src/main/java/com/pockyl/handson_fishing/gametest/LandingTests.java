@@ -170,7 +170,7 @@ public final class LandingTests {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
         angler.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
         angler.tackle().to(TackleState.LIFT);
-        HandRules.work(angler.player(), 0.0F, 0.0F, true);
+        HandRules.work(angler.player(), 0.0F, 0.0F, true, Anglers.TIP);
         check(helper, HandRules.take(angler.player()), "taken while it swings in");
         helper.runAfterDelay(Catch.REEL_LIFT + Catch.HANG - 2, () -> check(helper, !angler.tackle().isRemoved()
                 && count(angler.player(), Items.COD) == 0, "not landed yet"));
@@ -191,11 +191,11 @@ public final class LandingTests {
         check(helper, !tackle.waits(), "nobody said a hand comes");
         helper.runAfterDelay(5, () -> {
             check(helper, !tackle.waits(), "nor yet");
-            HandRules.work(angler.player(), 0.0F, 0.0F, true);
+            HandRules.work(angler.player(), 0.0F, 0.0F, true, Anglers.TIP);
         });
         helper.runAfterDelay(8, () -> {
             check(helper, tackle.waits(), "it waits for the hand");
-            HandRules.work(angler.player(), 0.0F, 0.0F, false);
+            HandRules.work(angler.player(), 0.0F, 0.0F, false, Anglers.TIP);
         });
         helper.runAfterDelay(11, () -> {
             check(helper, !tackle.isRemoved() && !tackle.waits(), "the hand is gone: it is taken as ever");
@@ -262,7 +262,7 @@ public final class LandingTests {
         ServerPlayer player = (ServerPlayer) angler.player();
         angler.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
         angler.tackle().to(TackleState.LIFT);
-        HandRules.work(player, 0.0F, 0.0F, true);
+        HandRules.work(player, 0.0F, 0.0F, true, Anglers.TIP);
         helper.runAfterDelay(5, () -> {
             check(helper, !angler.tackle().isRemoved() && count(player, Items.COD) == 0, "it still swings in");
             goes.accept(player);
@@ -300,13 +300,13 @@ public final class LandingTests {
         }
         angler.tackle().onLine().hook(List.of(new ItemStack(kind)), angler.rod());
         angler.tackle().to(TackleState.LIFT);
-        HandRules.work(player, 0.0F, 0.0F, true);
+        HandRules.work(player, 0.0F, 0.0F, true, Anglers.TIP);
         if (byHand) {
             check(helper, HandRules.take(player), "the hand closes on it while it swings in");
         } else {
-            helper.runAfterDelay(8, () -> player.getItemInHand(InteractionHand.MAIN_HAND).use(player.level(), player, InteractionHand.MAIN_HAND));
+            helper.runAfterDelay(24, () -> player.getItemInHand(InteractionHand.MAIN_HAND).use(player.level(), player, InteractionHand.MAIN_HAND));
         }
-        helper.runAfterDelay(30, () -> {
+        helper.runAfterDelay(34, () -> {
             check(helper, angler.tackle().isRemoved(), "it was landed");
             after.accept(player);
             items(helper, kind).forEach(ItemEntity::discard);
