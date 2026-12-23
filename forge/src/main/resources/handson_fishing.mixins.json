@@ -20,6 +20,7 @@
     "client.FocusControllerMixin",
     "client.ImmersiveFishingHookMixin",
     "client.ItemRendererMixin",
+    "client.KeyMappingAccessor",
     "client.LivingEntityRendererMixin",
     "client.MultiPlayerGameModeMixin"
   ],

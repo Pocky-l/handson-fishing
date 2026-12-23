@@ -150,12 +150,13 @@ final class GuideSpreads {
 
     static void buildLeft(PageCanvas canvas) {
         head(canvas, Chapter.BUILD);
-        // Shift + right click, over the rod; in tracked hands (VR) the free one shuts on it.
+        // Shift + right click, over the rod; in a tracked hand (VR) the inventory button.
         float y = 13.0F;
         float x = 13.0F;
         boolean pressed = canvas.time() % BUILD_LOOP < BUILD_START + 0.3F;
         if (WorldHands.isTracking()) {
-            Ink.hand(canvas, 22.0F, y - 1.5F, pressed);
+            x += Ink.key(canvas, Component.translatable(JOURNAL + "build.button"), x, y) + 3.0F;
+            Ink.button(canvas, x, y - 0.5F, pressed);
         } else {
             x += Ink.key(canvas, Component.literal("Shift"), x, y) + 3.0F;
             Ink.plus(canvas, x, y + 1.5F);
@@ -219,9 +220,9 @@ final class GuideSpreads {
         canvas.item(new ItemStack(FishingItems.WOODEN_REEL.get()), x, y + 3.0F, 8.0F);
         Ink.arrow(canvas, x + 7.0F, y + 2.0F, x + 9.0F, y - 2.0F, x + 12.0F, y + 1.0F, Ink.WATER);
         y = step(canvas, 2, y, 12.0F, HandWords.of(Component.translatable(JOURNAL + "build.place")));
-        // 3: the rod turned by dragging, sized by the wheel; in the hand it turns by itself, and a hand shut on it ends the building.
+        // 3: the rod turned by dragging, sized by the wheel; in the hand it turns by itself, and the button ends the building.
         if (WorldHands.isTracking()) {
-            Ink.hand(canvas, x - 2.0F, y - 2.0F, true);
+            Ink.button(canvas, x, y, true);
         } else {
             Ink.mouse(canvas, x + 1.0F, y, false, true);
         }

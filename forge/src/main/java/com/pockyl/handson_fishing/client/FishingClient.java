@@ -16,6 +16,7 @@ import com.pockyl.handson_fishing.client.rod.RodModels;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
 import com.pockyl.handson_fishing.client.rod.TackleRenderer;
 import com.pockyl.handson_fishing.client.station.RodBehavior;
+import com.pockyl.handson_fishing.client.station.RodButton;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel;
 import com.pockyl.handson_fishing.client.tackle.SpoonStrike;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
@@ -51,6 +52,8 @@ public final class FishingClient {
         }
         MinecraftForge.EVENT_BUS.addListener(RodHandling::onTick);
         MinecraftForge.EVENT_BUS.addListener(RodHandling::onUse);
+        MinecraftForge.EVENT_BUS.addListener(RodButton::onFrame);
+        MinecraftForge.EVENT_BUS.addListener(RodButton::onTick);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onTick);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onMouse);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onKey);

@@ -35,33 +35,6 @@ final class Ink {
             "#.......#",
             ".#.....#.",
             "..#####.."};
-    /** A hand held open and one shut, 12 x 12: what a tracked hand (VR) does in place of a button. */
-    private static final String[] HAND = {
-            "......#.#...",
-            "....##.#.#..",
-            "...#.#.#.##.",
-            "...#.#.#.#.#",
-            "...#.#.#.#.#",
-            ".#.#.#.#.#.#",
-            "#.##.......#",
-            "#..........#",
-            ".#.........#",
-            "..#.......#.",
-            "...#.....#..",
-            "...#.....#.."};
-    private static final String[] FIST = {
-            "............",
-            "............",
-            "............",
-            "....#.#.#.#.",
-            "...#f#f#f#f#",
-            "...#f#f#f#f#",
-            "..#########.",
-            ".#ffffff#ff#",
-            ".#ffffff#ff#",
-            "..######fff#",
-            "...#fffff##.",
-            "...#fffff#.."};
     /** The ring a step's number stands in. */
     private static final String[] RING = {
             "..#####..",
@@ -128,10 +101,10 @@ final class Ink {
         pattern(canvas, MOUSE, x, y, right ? 'r' : 'l', lit);
     }
 
-    /** A hand, 12 x 12, open or shut and coloured. */
-    static void hand(PageCanvas canvas, float x, float y, boolean shut) {
-        pattern(canvas, shut ? FIST : HAND, x, y, '#', PEN);
-        pattern(canvas, shut ? FIST : HAND, x, y, 'f', WATER);
+    /** A controller's round button, 9 x 9, coloured while pressed. */
+    static void button(PageCanvas canvas, float x, float y, boolean pressed) {
+        pattern(canvas, RING, x, y, '#', PEN);
+        canvas.rect(x + 3.0F, y + 3.0F, 3.0F, 3.0F, pressed ? WATER : FAINT, 1);
     }
 
     /** A key cap with its name, 8 high: returns its width. */
