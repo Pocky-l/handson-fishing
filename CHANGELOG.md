@@ -4,6 +4,28 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0+26.3] - 2026-12-25
+### Added
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s 20 rod and tackle templates dress your rod. Each gives a look of its own and one point to one stat.
+- The templates that [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) gave only in its minigame come up with their fish: one time in four, and always with a fish of the most stars.
+- [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s treasure chests come up on your rod: now and then with a fish of two stars or more, and some of them are golden. Your luck and its treasure bobber bring them more often.
+- [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s five bobbers go on your rod as floats, each with a look and stats of its own. They never wear out there, and take dye while you build the rod.
+- A legendary fish of [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s caught on your rod says who caught it and when.
+- The first fish you hook tells you how to reel: hold the button, let go when the line goes red. Once per player, off with the other hints.
+- Not here yet: the bigger slices of Farmer's Delight, which has no version for Minecraft 26.3.
+
+### Changed
+- Fish no longer bite sooner in a one-block pool than in a pond.
+- A caught fish is called by its own name in messages and in the Angler's Journal: Cod, not Raw Cod.
+- The Angler's Journal shows the sneak key as you have it bound.
+
+### Fixed
+- The float hangs down, not up, from the rod in your hand in the inventory's picture of you.
+- Floats, hooks, bait and spoons are as bright as the rod they hang from, in the hand and on the water.
+- An enchanted rod shows its glint again, also while a fish bends it.
+- The Angler's Journal no longer cuts off numbers, breaks names inside a word, or runs text into the fold. Long names of waters are readable.
+- In Russian the rod blank, the drag stat and pounds are each called the same everywhere.
+
 ## [1.2.0+26.3] - 2026-12-23
 ### Added
 - In VR with [Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft), played standing, you fish with your hands: swing the rod to cast, lift it to strike, turn the reel's crank with the other hand.

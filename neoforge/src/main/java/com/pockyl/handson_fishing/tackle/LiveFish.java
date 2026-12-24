@@ -203,6 +203,18 @@ public final class LiveFish {
         return null;
     }
 
+    /** Whether the water round the hook is too small for a fish to come from anywhere: none {@link #ARRIVE_NEAR} blocks off, any way. */
+    public static boolean cramped(Level level, Vec3 hook) {
+        for (int i = 0; i < 16; i++) {
+            float angle = Mth.TWO_PI * i / 16.0F;
+            Vec3 at = hook.add(Mth.cos(angle) * ARRIVE_NEAR, 0.0D, Mth.sin(angle) * ARRIVE_NEAR);
+            if (water(level, at) && waterBetween(level, at, hook)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * A predator of {@code catchItem}'s kind coming up at a spoon: behind and under it, away from the angler, {@link #DASH_NEAR} to
      * {@link #DASH_FAR} blocks off, facing it, with water all the way; where a player would see it appear, from further off out of

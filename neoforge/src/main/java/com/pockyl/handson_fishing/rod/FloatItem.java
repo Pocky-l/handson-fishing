@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.rod;
 import net.minecraft.world.item.ItemStack;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.stardew.StardewTackle;
 
 /**
  * A float of the mod's own shape, put on the rod's bobber slot as Aquaculture's bobber is. Its colour dyes its painted zone;
@@ -26,6 +27,10 @@ public final class FloatItem extends DyedTackleItem {
 
     /** The float models' name of a bobber stack: ours by kind, Aquaculture's bobber and any other the classic. */
     public static String kindOf(ItemStack bobber) {
-        return bobber.getItem() instanceof FloatItem item ? item.kind : Starcatcher.floatKind(bobber, DEFAULT_KIND);
+        if (bobber.getItem() instanceof FloatItem item) {
+            return item.kind;
+        }
+        String stardew = StardewTackle.floatKind(bobber.getItem());
+        return stardew != null ? stardew : Starcatcher.floatKind(bobber, DEFAULT_KIND);
     }
 }

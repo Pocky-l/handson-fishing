@@ -254,6 +254,14 @@ public final class Starcatcher {
                 : LandedCatch.NONE;
     }
 
+    /**
+     * The rod template this fish guards, brought up with it now and then ({@link com.pockyl.handson_fishing.rod.RodSkins}); empty for
+     * none. {@code perfect}: a fish of the most stars always brings it.
+     */
+    public static ItemStack template(ServerPlayer angler, ItemStack fish, boolean perfect) {
+        return loaded() ? guard(() -> StarcatcherBridge.template(angler, fish, perfect), ItemStack.EMPTY) : ItemStack.EMPTY;
+    }
+
     /** Whether Starcatcher's own tooltip shows this fish's size and weight (its caught-fish info is on the item). */
     public static boolean showsWeight(ItemStack fish) {
         return loaded() && guard(() -> StarcatcherBridge.hasCaughtInfo(fish), false);

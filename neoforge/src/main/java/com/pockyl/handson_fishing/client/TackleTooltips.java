@@ -20,6 +20,7 @@ import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
+import com.pockyl.handson_fishing.rod.RodSkins;
 import com.pockyl.handson_fishing.rod.SpoonItem;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.TackleStats;
@@ -57,6 +58,11 @@ public final class TackleTooltips {
             if (upgrade != null) {
                 lines.add(Math.min(RodData.hasLine(stack) ? 1 : 2, lines.size()), upgrade);
             }
+            String skin = RodData.skin(stack);
+            if (skin != null) {
+                lines.add(Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".rod.skin",
+                        Component.translatable("skin." + HandsOnFishing.MOD_ID + "." + skin)).withStyle(ChatFormatting.GRAY));
+            }
             TackleStats stats = TackleStats.of(stack);
             lines.add(Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".holds." + stats.holdsUpTo()).withStyle(ChatFormatting.GRAY));
             features(stats.features(), lines);
@@ -65,6 +71,9 @@ public final class TackleTooltips {
         features(TackleTable.of(stack).features(), lines);
         if (stack.getItem() instanceof SpoonItem) {
             features(List.of(TackleTable.NEEDS_REEL), lines);
+        }
+        if (RodSkins.of(stack) != null) {
+            features(List.of(TackleTable.SKIN), lines);
         }
     }
 

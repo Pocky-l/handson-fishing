@@ -61,6 +61,9 @@ public final class FishingGameTests {
             return;
         }
         List<Class<?>> holders = new ArrayList<>(CLASSES);
+        if (com.pockyl.handson_fishing.compat.StardewFishing.loaded()) {
+            holders.add(StardewFishingTests.class);
+        }
         if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
             holders.addAll(AQUACULTURE);
         }

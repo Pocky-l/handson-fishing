@@ -35,7 +35,7 @@ final class RodItemModel implements ItemModel {
             @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
         RodParts parts = RodParts.of(stack);
         LivingEntity holder = owner == null ? null : owner.asLivingEntity();
-        ComposedRod rod = parts == null ? null : RodLibrary.current().composed(new RodLibrary.Look(parts.material(), parts.reel(),
+        ComposedRod rod = parts == null ? null : RodLibrary.current().composed(new RodLibrary.Look(parts.material(), parts.skin(), parts.reel(),
                 parts.line(), RodModel.isCast(stack, holder)));
         if (rod == null) {
             plain.update(output, stack, resolver, context, level, owner, seed);
@@ -53,6 +53,10 @@ final class RodItemModel implements ItemModel {
             body.setItemTransform(rod.transforms.getTransform(context));
             body.setParticleMaterial(rod.particle);
             Vector3fc[] extents = extents(rod);
+            if (stack.hasFoil()) {
+                body.setFoilType(ItemStackRenderState.FoilType.STANDARD);
+                output.appendModelIdentityElement(ItemStackRenderState.FoilType.STANDARD);
+            }
             body.setExtents(() -> extents);
             if (!bends) {
                 // Bent under a catch, the rod is drawn by RodExtras through RodBend instead.

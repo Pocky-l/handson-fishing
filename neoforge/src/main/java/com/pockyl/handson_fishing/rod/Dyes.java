@@ -9,6 +9,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.stardew.StardewTackle;
 import com.pockyl.handson_fishing.look.DyeRamps;
 
 /**
@@ -20,11 +21,12 @@ public final class Dyes {
     }
 
     /**
-     * Whether the stack takes dyes as leather does (Aquaculture's line and bobber, our lines, floats and spoons). 26.x line: no tag
+     * Whether the stack takes dyes as leather does (Aquaculture's line and bobber, Stardew Fishing's bobbers, our lines, floats and spoons). 26.x line: no tag
      * of dyeable items any more (each has a dye recipe of its own).
      */
     public static boolean dyeable(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof DyedTackleItem || Aquaculture.tackleColor(stack.getItem()) >= 0);
+        return !stack.isEmpty() && (stack.getItem() instanceof DyedTackleItem || Aquaculture.tackleColor(stack.getItem()) >= 0
+                || StardewTackle.floatKind(stack.getItem()) != null);
     }
 
     /** The stack's colour as 0xRRGGBB: its dye, or its item's own colour before it is dyed. */

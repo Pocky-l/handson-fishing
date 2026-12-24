@@ -165,7 +165,7 @@ final class FightStates {
             if (fight.shookNow()) {
                 tackle.level().broadcastEntityEvent(tackle, TackleEntity.SHAKE_EVENT);
             }
-            if (fight.sideBegan()) {
+            if (fight.sideBegan() && hookedTicks > Hints.READ) {
                 Hints.tell(angler, Hints.SIDE);
             }
             if (fight.turnedNow()) {

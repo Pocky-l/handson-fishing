@@ -32,6 +32,11 @@ public final class HandsOnFishing {
         return Component.keybind("key.sneak");
     }
 
+    /** The use button as the player has it bound: what casts, strikes and reels. */
+    public static Component useKey() {
+        return Component.keybind("key.use");
+    }
+
     /** Whether the mod with this id is installed. */
     public static boolean has(String modId) {
         return modLoaded.test(modId);

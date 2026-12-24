@@ -7,9 +7,11 @@ import org.joml.Vector3fc;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
+import com.pockyl.handson_fishing.compat.stardew.StardewTackle;
 import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.FloatItem;
+import com.pockyl.handson_fishing.rod.RodSkins;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,9 +35,12 @@ public final class RodAssets {
     /** The reels drawn: ours and those of later phases, each with its crank. */
     public static final List<String> REELS = List.of("wooden", "copper", "exposed_copper", "weathered_copper", "oxidized_copper", "iron",
             "golden", "prismarine", "neptunium");
-    /** The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind, then those for Starcatcher's. */
+    /**
+     * The floats drawn: Aquaculture's bobber (and any other bobber) as the classic, then ours by kind, then those for Starcatcher's and
+     * Stardew Fishing's.
+     */
     public static final List<String> FLOATS = Stream.of(List.of(FloatItem.DEFAULT_KIND, "quill", "cork", "glow", "duck", "toadstool",
-            "puffer"), StarcatcherTackle.FLOAT_MODELS).flatMap(List::stream).toList();
+            "puffer"), StarcatcherTackle.FLOAT_MODELS, StardewTackle.FLOAT_MODELS).flatMap(List::stream).toList();
     /** Where the line leaves a reel other than at the top of the default drum, in the rod frame (the art's notes). */
     private static final Map<String, Vector3fc> REEL_EXITS = Map.of(
             "wooden", new Vector3f(8, 11.5F, 4), "copper", new Vector3f(8, 11.5F, 4), "exposed_copper", new Vector3f(8, 11.5F, 4),
@@ -59,6 +64,11 @@ public final class RodAssets {
 
     static Identifier body(RodMaterial material) {
         return HandsOnFishing.id("item/rod/body/" + material.modelName());
+    }
+
+    /** The body a blank wears in a skin ({@link RodSkins}): the wooden one's shape on a sheet of its own. */
+    static Identifier skin(String name) {
+        return HandsOnFishing.id("item/rod/body/skin/" + name);
     }
 
     public static Identifier reel(String kind) {
@@ -125,6 +135,7 @@ public final class RodAssets {
         for (RodMaterial material : RodMaterial.values()) {
             ids.add(body(material));
         }
+        RodSkins.names().forEach(name -> ids.add(skin(name)));
         for (String kind : REELS) {
             ids.add(reel(kind));
             ids.add(crank(kind));
