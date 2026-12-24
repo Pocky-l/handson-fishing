@@ -193,8 +193,13 @@ final class RodLibrary {
 
     @Nullable
     private ComposedRod compose(Look look) {
-        ResourceLocation bodyId = RodAssets.body(look.material());
+        ResourceLocation bodyId = look.skin() == null ? RodAssets.body(look.material()) : RodAssets.skin(look.skin());
         BakedModel body = models.apply(bodyId);
+        if (body == null && look.skin() != null) {
+            // A skin no resource pack has: the blank under it.
+            bodyId = RodAssets.body(look.material());
+            body = models.apply(bodyId);
+        }
         if (body == null) {
             return null;
         }
@@ -229,10 +234,10 @@ final class RodLibrary {
     }
 
     /**
-     * What a composed rod is made of: the blank's material, the reel on it (null for none), whether line is wound on that reel,
+     * What a composed rod is made of: the blank's material, its skin (null for a bare one), the reel on it (null for none), whether line is wound on that reel,
      * and whether it is cast (then nothing dangles from its tip).
      */
-    record Look(RodMaterial material, @Nullable String reel, boolean line, boolean cast) {
+    record Look(RodMaterial material, @Nullable String skin, @Nullable String reel, boolean line, boolean cast) {
     }
 
     /** The lowest y of a model's quads, in pixels; {@link #DEFAULT_BOTTOM} when it has none or fails to give them. */

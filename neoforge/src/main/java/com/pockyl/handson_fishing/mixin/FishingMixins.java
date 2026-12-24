@@ -21,6 +21,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
             "com.pockyl.handson_fishing.mixin.FishFilletRecipeMixin",
             "com.pockyl.handson_fishing.mixin.client.FishMountRendererMixin");
 
+    private static final String CUTTING_BOARD = "com.pockyl.handson_fishing.mixin.CuttingBoardRecipeMixin";
     private static final String CAMERA_UNBOUND = "com.pockyl.handson_fishing.mixin.client.CameraUnboundHookMixin";
     private static final String IMMERSIVE_FISHING = "com.pockyl.handson_fishing.mixin.client.ImmersiveFishingHookMixin";
     private static final String ADAPTIVE_MUSIC = "com.pockyl.handson_fishing.mixin.client.AdaptiveMusicHookMixin";
@@ -32,6 +33,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
     private static final String CAMERA_HOOK = "com/pockyl/handson_fishing/compat/CameraHook";
 
     private boolean aquaculture;
+    private boolean farmersDelight;
     private boolean cameraUnbound;
     private boolean immersiveFishing;
     private boolean adaptiveMusic;
@@ -39,6 +41,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         aquaculture = LoadingModList.get().getModFileById("aquaculture") != null;
+        farmersDelight = LoadingModList.get().getModFileById("farmersdelight") != null;
         cameraUnbound = LoadingModList.get().getModFileById("lumevale_camera") != null;
         immersiveFishing = LoadingModList.get().getModFileById("immersivefishing") != null;
         adaptiveMusic = LoadingModList.get().getModFileById("trueadaptivemusic") != null;
@@ -52,6 +55,7 @@ public final class FishingMixins implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return (aquaculture || !AQUACULTURE.contains(mixinClassName))
+                && (farmersDelight || !CUTTING_BOARD.equals(mixinClassName))
                 && (cameraUnbound || !CAMERA_UNBOUND.equals(mixinClassName))
                 && (immersiveFishing || !IMMERSIVE_FISHING.equals(mixinClassName))
                 && (adaptiveMusic || !ADAPTIVE_MUSIC.equals(mixinClassName));

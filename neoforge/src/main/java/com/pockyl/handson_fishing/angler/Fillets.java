@@ -4,6 +4,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.Item;
@@ -14,11 +15,15 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.port.StackData;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * What a fish gives when it is cut with a fillet knife in a crafting grid (Aquaculture's recipe, the fish and a knife). A weighed
  * fish is paid by the size it is drawn at: its kind's fillets times its size to the power 1.5, so a fish twice as long gives about
  * three times as many. One cut gives at most a stack; a bigger fish comes back into the grid as the rest of itself, named "Cut",
- * lighter, until the last cut leaves its bones. A fish without weight keeps Aquaculture's own amount.
+ * lighter, until the last cut leaves its bones. A fish without weight keeps Aquaculture's own amount. Farmer's Delight's cutting
+ * board pays by the same size ({@link #onBoard}).
  */
 public final class Fillets {
     /** The most one cut gives. */
@@ -67,6 +72,40 @@ public final class Fillets {
             return own.getInt(LEFT);
         }
         return whole(fish.getItem(), Catches.weight(fish), neptunium);
+    }
+
+    /**
+     * How many times a kind's own share a weighed fish gives on Farmer's Delight's cutting board: its size to the same power, the
+     * rest of a cut one its part of the whole; never less than once, so a small fish still gives what the recipe says. 1 for a fish
+     * without weight, one killed by hand and anything that is no fish.
+     */
+    public static double boardShare(ItemStack fish) {
+        double weight = wholeWeight(fish);
+        if (weight <= 0.0D || !fish.is(ItemTags.FISHES) || Catches.killed(fish)) {
+            return 1.0D;
+        }
+        CompoundTag own = StackData.get(fish, HandsOnFishing.MOD_ID);
+        double part = own != null && own.contains(LEFT) ? own.getInt(LEFT) / (double) Math.max(1, own.getInt(ALL)) : 1.0D;
+        return Math.max(1.0D, Math.pow(Catches.scale(fish.getItem(), weight), SIZE_POWER) * part);
+    }
+
+    /** What the cutting board gives for this fish: each result as many times as {@link #boardShare} says, in full stacks. */
+    public static List<ItemStack> onBoard(ItemStack fish, List<ItemStack> results) {
+        double share = boardShare(fish);
+        if (share <= 1.0D) {
+            return results;
+        }
+        List<ItemStack> bigger = new ArrayList<>();
+        for (ItemStack result : results) {
+            double many = result.getCount() * share;
+            int left = Mth.floor(many) + (fraction(Catches.weight(fish)) < many - Mth.floor(many) ? 1 : 0);
+            while (left > 0) {
+                int count = Math.min(left, result.getMaxStackSize());
+                bigger.add(result.copyWithCount(count));
+                left -= count;
+            }
+        }
+        return bigger;
     }
 
     /** Whether this fish was cut already, the rest of it waiting for the knife. */

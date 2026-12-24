@@ -60,10 +60,10 @@ public final class RodModels {
         try {
             RodLibrary library = RodLibrary.bake(id -> present.contains(id) ? models.get(ModelResourceLocation.standalone(id)) : null);
             // Our rod: the bare blank until the stack says more.
-            composed += replace(models, FishingItems.ROD.getId(), new RodLibrary.Look(RodMaterial.WOODEN, null, false, false), library);
+            composed += replace(models, FishingItems.ROD.getId(), new RodLibrary.Look(RodMaterial.WOODEN, null, null, false, false), library);
             // The retired rods keep the full look phase 1 gave them (Tide's too, each as its material).
             for (Map.Entry<ResourceLocation, RodMaterial> rod : RetiredRods.rods().entrySet()) {
-                composed += replace(models, rod.getKey(), new RodLibrary.Look(rod.getValue(), "wooden", true, false), library);
+                composed += replace(models, rod.getKey(), new RodLibrary.Look(rod.getValue(), null, "wooden", true, false), library);
             }
         } catch (RuntimeException e) {
             HandsOnFishing.LOGGER.error("Could not compose the rod models: the rods not composed yet keep their item models", e);

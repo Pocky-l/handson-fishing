@@ -96,7 +96,7 @@ public final class RodTips {
     }
 
     /** Whether the projection now is flat (orthographic): a screen draws, not the camera. */
-    private static boolean flat() {
+    static boolean flat() {
         return Math.abs(RenderSystem.getProjectionMatrix().m23()) < 1.0e-6F;
     }
 

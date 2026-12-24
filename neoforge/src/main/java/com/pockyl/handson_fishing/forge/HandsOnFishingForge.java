@@ -30,6 +30,8 @@ import com.pockyl.handson_fishing.gametest.CrabbersTests;
 import com.pockyl.handson_fishing.gametest.LavaFishingTests;
 import com.pockyl.handson_fishing.gametest.HybridAquaticTests;
 import com.pockyl.handson_fishing.gametest.LilisTests;
+import com.pockyl.handson_fishing.gametest.FarmersDelightTests;
+import com.pockyl.handson_fishing.gametest.StardewFishingTests;
 import com.pockyl.handson_fishing.gametest.NetherDepthsTests;
 import com.pockyl.handson_fishing.gametest.LavaTests;
 import com.pockyl.handson_fishing.gametest.StarcatcherLifeTests;
@@ -85,6 +87,8 @@ public final class HandsOnFishingForge {
         modBus.addListener(CrabbersTests::register);
         modBus.addListener(LilisTests::register);
         modBus.addListener(NetherDepthsTests::register);
+        modBus.addListener(FarmersDelightTests::register);
+        modBus.addListener(StardewFishingTests::register);
         modBus.addListener(HybridAquaticTests::register);
         modBus.addListener(TideLifeTests::register);
         modBus.addListener(StarcatcherLifeTests::register);

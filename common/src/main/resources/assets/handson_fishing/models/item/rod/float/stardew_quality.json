@@ -1,0 +1,729 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/stardew_quality",
+    "t": "handson_fishing:item/rod/float/stardew_quality",
+    "a0": "handson_fishing:item/rod/float/stardew_quality_light",
+    "a1": "handson_fishing:item/rod/float/stardew_quality_base",
+    "a2": "handson_fishing:item/rod/float/stardew_quality_shadow"
+  },
+  "elements": [
+    {
+      "name": "rim",
+      "from": [
+        5.5,
+        4,
+        5.5
+      ],
+      "to": [
+        10.5,
+        5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            14.5,
+            0.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            0,
+            4,
+            2.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            3,
+            4,
+            5.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            4,
+            8.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            9,
+            4,
+            11.5,
+            6.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12,
+            4,
+            14.5,
+            6.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "points_north",
+      "from": [
+        5.5,
+        5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        8,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "points_south",
+      "from": [
+        5.5,
+        5,
+        10.5
+      ],
+      "to": [
+        10.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "points_west",
+      "from": [
+        5.5,
+        5,
+        5.5
+      ],
+      "to": [
+        5.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "points_east",
+      "from": [
+        10.5,
+        5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "orb",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            7,
+            13.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            14,
+            7,
+            14.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            15,
+            7,
+            15.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            9,
+            0.5,
+            9.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            1,
+            9,
+            1.5,
+            9.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "gem_light",
+      "from": [
+        6.5,
+        1,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            5.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "facets_light",
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        4,
+        9.5
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            6,
+            7,
+            7.5,
+            8
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "points_north_light",
+      "from": [
+        5.5,
+        5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        8,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "points_south_light",
+      "from": [
+        5.5,
+        5,
+        10.5
+      ],
+      "to": [
+        10.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "points_west_light",
+      "from": [
+        5.5,
+        5,
+        5.5
+      ],
+      "to": [
+        5.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "points_east_light",
+      "from": [
+        10.5,
+        5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        8,
+        10.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            7,
+            12.5,
+            8.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "gem_base",
+      "from": [
+        6.5,
+        1,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            5.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "facets_base",
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        4,
+        9.5
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7,
+            1.5,
+            8
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            4,
+            7,
+            5.5,
+            8
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "gem_shadow",
+      "from": [
+        6.5,
+        1,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            3
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            5.5,
+            3
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            3
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "name": "facets_shadow",
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        4,
+        9.5
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "down": {
+          "uv": [
+            8,
+            7,
+            9.5,
+            8.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

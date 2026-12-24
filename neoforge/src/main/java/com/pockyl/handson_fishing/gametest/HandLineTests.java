@@ -214,7 +214,10 @@ public final class HandLineTests {
         });
     }
 
-    /** A whole fight with a pole: raised while the line bears it, lowered as it goes red, the fish tires and comes out on the raised pole. */
+    /**
+     * A whole fight with a pole: raised while the line bears it, lowered toward the fish as it goes red (with the tip left at the
+     * eyes' height a fish that runs keeps the line at its top, and the hook tears out), the fish tires and comes out on the raised pole.
+     */
     @GameTest(template = "pool", timeoutTicks = 1600)
     public static void raisedPoleLandsTheFish(GameTestHelper helper) {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, false, true);
@@ -225,6 +228,8 @@ public final class HandLineTests {
         float[] heading = {0.0F};
         each(helper, angler, tick -> {
             if (tick == 1) {
+                // Held before the bite, as any rod in a hand.
+                HandRules.work(angler.player(), 0.0F, 0.0F, false, lowered(angler));
                 tackle.onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
             }
             if (tackle.state() == TackleState.FIGHT) {
@@ -232,13 +237,19 @@ public final class HandLineTests {
                 up[0] = Math.max(0.0D, Math.min(1.0D, up[0] + (eases[0] ? -0.1D : 0.1D)));
                 // Against a run aside the rod is swung over, as with a reel.
                 heading[0] -= 4.0F * Math.signum(tackle.onLine().fight().side());
-                HandRules.work(angler.player(), heading[0], 0.0F, false, new Vec3(0.0D, -0.1D, 1.4D).lerp(new Vec3(0.0D, 0.7D, 0.4D), up[0]));
+                HandRules.work(angler.player(), heading[0], 0.0F, false, lowered(angler).lerp(new Vec3(0.0D, 0.7D, 0.4D), up[0]));
             }
             lifted[0] |= tackle.state() == TackleState.LIFT;
             check(helper, lifted[0] || !tackle.isRemoved() && (tick < 2 || tackle.state() == TackleState.FIGHT), "lost it, tick " + tick
                     + ": " + tackle.state());
             return lifted[0];
         });
+    }
+
+    /** The tip of a rod pointed low at the fish, less the angler's eyes. */
+    private static Vec3 lowered(Anglers.Out angler) {
+        Vec3 over = angler.tackle().onLine().catchAt().subtract(angler.player().getEyePosition()).multiply(1.0D, 0.0D, 1.0D);
+        return over.normalize().scale(2.0D).add(0.0D, -0.6D, 0.0D);
     }
 
     // ---- The strike and what follows ----

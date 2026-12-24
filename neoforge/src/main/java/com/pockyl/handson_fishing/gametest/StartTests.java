@@ -23,11 +23,13 @@ import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.station.RodSlots;
 import com.pockyl.handson_fishing.tackle.AnglerLink;
+import com.pockyl.handson_fishing.tackle.HandRules;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
 import java.util.List;
@@ -102,6 +104,27 @@ public final class StartTests {
                 check(helper, allowed, recipe + " needs " + option.getItem() + ", not wood or string");
             }
         }
+    }
+
+    /** The first fish hooked by the button tells how to reel, once; junk says nothing, nor does a rod in tracked hands. */
+    @GameTest(template = "pool", timeoutTicks = 40, batch = "reel_hint")
+    public static void reelHintWithTheFirstFish(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        ServerPlayer player = (ServerPlayer) angler.player();
+        angler.tackle().onLine().hook(List.of(new ItemStack(Items.STICK)), angler.rod());
+        check(helper, !AnglerProgress.of(player).did("hint_" + Hints.REEL), "junk teaches no reeling");
+        angler.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), angler.rod());
+        check(helper, AnglerProgress.of(player).did("hint_" + Hints.REEL), "the first fish tells how to reel");
+        check(helper, !Hints.tell(player, Hints.REEL), "and it is told once");
+        angler.leave(helper);
+
+        Anglers.Out hands = Anglers.out(helper, RodMaterial.NEPTUNIUM, true, true);
+        ServerPlayer tracked = (ServerPlayer) hands.player();
+        check(helper, HandRules.work(tracked, 0.0F, 1.0F, false, Anglers.TIP), "the hands work the rod");
+        hands.tackle().onLine().hook(List.of(new ItemStack(Items.COD)), hands.rod());
+        check(helper, !AnglerProgress.of(tracked).did("hint_" + Hints.REEL), "tracked hands have hints of their own");
+        hands.leave(helper);
+        helper.succeed();
     }
 
     /** A hint is told the first time only, and the first cast is written in the journal's first goal. */

@@ -12,6 +12,11 @@
     "handson_fishing:puffer_float",
     "handson_fishing:iron_spoon",
     "handson_fishing:copper_spoon",
-    "handson_fishing:golden_spoon"
+    "handson_fishing:golden_spoon",
+    { "id": "stardew_fishing:trap_bobber", "required": false },
+    { "id": "stardew_fishing:cork_bobber", "required": false },
+    { "id": "stardew_fishing:sonar_bobber", "required": false },
+    { "id": "stardew_fishing:treasure_bobber", "required": false },
+    { "id": "stardew_fishing:quality_bobber", "required": false }
   ]
 }

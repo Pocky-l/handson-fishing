@@ -108,13 +108,19 @@ final class Anglers {
         ServerPlayer joining = new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        // NeoForge refuses a payload on a channel the connection never agreed on, and other mods (Tide) send theirs at login:
-        // the test player takes other mods' payloads, while ours stay unsent, as to a client without the mod.
-        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new OtherModsChannels());
+        takesOtherMods(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, joining,
                 net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
         joining.teleportTo(level, bank.x, bank.y, bank.z, 0.0F, 30.0F);
         return joining;
+    }
+
+    /**
+     * NeoForge refuses a payload on a channel the connection never agreed on, and other mods (Tide) send theirs at login: the test
+     * player takes other mods' payloads, while ours stay unsent, as to a client without the mod.
+     */
+    static void takesOtherMods(Connection connection) {
+        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new OtherModsChannels());
     }
 
     /** Every channel but ours. */

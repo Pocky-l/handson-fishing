@@ -90,6 +90,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 
 [![Aquaculture Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/aquaculture-delight.png)](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight) ✅ **[Aquaculture Delight](https://www.curseforge.com/minecraft/mc-mods/aquaculture-delight)** (optional) - its recipes take our weighed fish like any other
 
+[![Farmer's Delight](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/farmers-delight.png)](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) ✅ **[Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight)** (optional) - the bigger the fish, the more slices it gives on the cutting board.
+
 [![Hybrid Aquatic](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/hybrid-aquatic.png)](https://modrinth.com/mod/hybrid-aquatic) ✅ **[Hybrid Aquatic](https://modrinth.com/mod/hybrid-aquatic)** (optional) - its five hooks go on your rod: the barbed one gets bites sooner by day, the glowing one at night, the magnetic one brings luck, and the CreeperMagnet and ominous hooks bring up a creeper or Karkinos instead of the catch, used up when they do.
 
 [![Vivecraft](https://raw.githubusercontent.com/Pocky-l/handson-fishing/main/docs/compat/vivecraft.png)](https://www.curseforge.com/minecraft/mc-mods/vivecraft) ✅ **[Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)** (optional) - cast, reel and build the rod with your own hands in VR

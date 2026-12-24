@@ -21,10 +21,12 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run nine times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
-        // Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing (gameTestServerLava), with
-        // Crabber's Delight (gameTestServerCrabbers), with Lili's Lucky Lures (gameTestServerLilis), with Nether Depths Upgrade
-        // (gameTestServerNetherDepths) and with Hybrid Aquatic (gameTestServerHybridAquatic).
+        // The game tests run eleven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua),
+        // with Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing
+        // (gameTestServerLava), with Crabber's Delight (gameTestServerCrabbers), with Lili's Lucky Lures
+        // (gameTestServerLilis), with Nether Depths Upgrade (gameTestServerNetherDepths), with Hybrid Aquatic
+        // (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight) and with Stardew Fishing
+        // (gameTestServerStardewFishing).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -78,6 +80,18 @@ neoForge {
         gameTestServerHybridAquatic {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-hybridaquatic')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerFarmersDelight {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-farmersdelight')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerStardewFishing {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-stardewfishing')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -138,6 +152,16 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Stardew Fishing for the game-test run with it.
+    stardewfishing {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Farmer's Delight for the game-test run with it.
+    farmersdelight {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -184,6 +208,14 @@ dependencies {
     hybridaquatic "maven.modrinth:geckolib:${geckolib_version}"
     hybridaquatic "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    // Farmer's Delight: optional, compiled against (one guarded mixin and its tests); at run time only in the mods folders of
+    // gameTestServerFarmersDelight and gameTestServerCrabbers.
+    compileOnly "maven.modrinth:farmers-delight:${farmers_delight_version}"
+    farmersdelight "maven.modrinth:farmers-delight:${farmers_delight_version}"
+    // Stardew Fishing: optional, compiled against (only compat/stardew touches it); at run time only in
+    // gameTestServerStardewFishing's mods folder.
+    compileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
+    stardewfishing "maven.modrinth:stardew-fishing:${stardewfishing_version}"
 }
 
 // The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
@@ -205,7 +237,8 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-crabbers',
-            'gametest-lilis', 'gametest-netherdepths', 'gametest-hybridaquatic']
+            'gametest-lilis', 'gametest-netherdepths', 'gametest-hybridaquatic',
+            'gametest-farmersdelight', 'gametest-stardewfishing']
             .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
@@ -256,6 +289,16 @@ var syncHybridAquaticMods = tasks.register('syncHybridAquaticMods', Sync) {
     into 'run/gametest-hybridaquatic/mods'
 }
 tasks.named('runGameTestServerHybridAquatic') { dependsOn syncHybridAquaticMods, prepareGameTestServer }
+var syncFarmersDelightMods = tasks.register('syncFarmersDelightMods', Sync) {
+    from(configurations.farmersdelight)
+    into 'run/gametest-farmersdelight/mods'
+}
+tasks.named('runGameTestServerFarmersDelight') { dependsOn syncFarmersDelightMods, prepareGameTestServer }
+var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
+    from(configurations.stardewfishing)
+    into 'run/gametest-stardewfishing/mods'
+}
+tasks.named('runGameTestServerStardewFishing') { dependsOn syncStardewFishingMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {
