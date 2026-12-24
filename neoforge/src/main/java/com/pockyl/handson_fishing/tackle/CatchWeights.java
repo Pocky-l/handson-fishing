@@ -14,6 +14,7 @@ import com.pockyl.handson_fishing.angler.AnglerNetwork;
 import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Fillets;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.angler.LevelGates;
 
@@ -54,6 +55,7 @@ public final class CatchWeights {
         if (!(angler instanceof ServerPlayer player)) {
             return;
         }
+        Component name = FishGuide.name(fish);
         String pounds = String.format(Locale.ROOT, "%.1f", weighed.weight());
         AnglerProgress progress = AnglerProgress.of(player);
         long time = player.level().getGameTime();
@@ -62,14 +64,14 @@ public final class CatchWeights {
             // The journal knows this one: counted, nothing paid, and letting it go once more pays nothing either.
             Catches.markAgain(fish);
             progress.add(fish.getItem(), weighed.weight(), weighed.stars(), weighed.power(), length, false, time);
-            player.displayClientMessage(Component.translatable(MESSAGE + "again", fish.getHoverName(), pounds), true);
+            player.displayClientMessage(Component.translatable(MESSAGE + "again", name, pounds), true);
             AnglerNetwork.sync(player);
             return;
         }
         int xpBefore = progress.xp();
         AnglerProgress.Landed landed = progress.add(fish.getItem(), weighed.weight(), weighed.stars(), weighed.power(), length, true, time);
         if (weighed.giant()) {
-            player.displayClientMessage(Component.translatable(MESSAGE + "giant", fish.getHoverName(), pounds)
+            player.displayClientMessage(Component.translatable(MESSAGE + "giant", name, pounds)
                     .withStyle(ChatFormatting.GOLD), false);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                     SoundSource.PLAYERS, 0.6F, 1.0F);
@@ -86,20 +88,20 @@ public final class CatchWeights {
                     0.5F, 1.2F);
         } else if (landed.newKind()) {
             // A kind new to the journal: its name and weight, a chime and the journal's page turning as it is written in.
-            player.displayClientMessage(Component.translatable(MESSAGE + "new_kind", fish.getHoverName(), pounds), true);
+            player.displayClientMessage(Component.translatable(MESSAGE + "new_kind", name, pounds), true);
             chime(player, 1.2F);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS,
                     0.7F, 1.0F);
         } else if (landed.newBest()) {
             // Heavier than any of its kind before: the same, a higher chime answering the first.
-            player.displayClientMessage(Component.translatable(MESSAGE + "record", fish.getHoverName(), pounds)
+            player.displayClientMessage(Component.translatable(MESSAGE + "record", name, pounds)
                     .withStyle(ChatFormatting.YELLOW), true);
             chime(player, 1.2F);
             chime(player, 1.8F);
         } else if (!weighed.giant()) {
             // A plain catch: what it paid, and why it paid little when its kind is tired of the angler.
             Component paid = landed.freshness() < TIRED
-                    ? Component.translatable(MESSAGE + "xp_tired", landed.xp(), fish.getHoverName())
+                    ? Component.translatable(MESSAGE + "xp_tired", landed.xp(), name)
                     : Component.translatable(MESSAGE + "xp", landed.xp());
             player.displayClientMessage(paid, true);
         }

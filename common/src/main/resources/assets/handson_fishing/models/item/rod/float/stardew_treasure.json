@@ -1,0 +1,486 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/stardew_treasure",
+    "t": "handson_fishing:item/rod/float/stardew_treasure",
+    "a0": "handson_fishing:item/rod/float/stardew_treasure_light",
+    "a1": "handson_fishing:item/rod/float/stardew_treasure_base",
+    "a2": "handson_fishing:item/rod/float/stardew_treasure_shadow"
+  },
+  "elements": [
+    {
+      "name": "chest",
+      "from": [
+        5.5,
+        2,
+        6
+      ],
+      "to": [
+        10.5,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            2
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            5,
+            2
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            2
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            8.5,
+            0,
+            10.5,
+            2
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            11,
+            0,
+            13.5,
+            2
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            0,
+            2.5,
+            2.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "crown",
+      "from": [
+        5.5,
+        6,
+        6.5
+      ],
+      "to": [
+        10.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            2.5,
+            5.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            2.5,
+            10.5,
+            3
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            13,
+            2.5,
+            15.5,
+            4
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "latch",
+      "from": [
+        7.5,
+        3,
+        5.5
+      ],
+      "to": [
+        8.5,
+        5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            0.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1,
+            5,
+            3.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4,
+            5,
+            4.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            5,
+            5,
+            7.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            5,
+            8.5,
+            7.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            9,
+            5,
+            9.5,
+            7.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "ring",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            5,
+            10.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            11,
+            5,
+            11.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            12,
+            5,
+            12.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            13,
+            5,
+            13.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            14,
+            5,
+            14.5,
+            5.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "chest_light",
+      "from": [
+        5.5,
+        2,
+        6
+      ],
+      "to": [
+        10.5,
+        6,
+        10
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            2
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            8.5,
+            0,
+            10.5,
+            2
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "crown_light",
+      "from": [
+        5.5,
+        6,
+        6.5
+      ],
+      "to": [
+        10.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            8,
+            2.5,
+            10.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            11,
+            2.5,
+            12.5,
+            3
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            13,
+            2.5,
+            15.5,
+            4
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "chest_base",
+      "from": [
+        5.5,
+        2,
+        6
+      ],
+      "to": [
+        10.5,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            5,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            8.5,
+            0,
+            10.5,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            11,
+            0,
+            13.5,
+            2
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "crown_base",
+      "from": [
+        5.5,
+        6,
+        6.5
+      ],
+      "to": [
+        10.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            2.5,
+            5.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            6,
+            2.5,
+            7.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            8,
+            2.5,
+            10.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            11,
+            2.5,
+            12.5,
+            3
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "chest_shadow",
+      "from": [
+        5.5,
+        2,
+        6
+      ],
+      "to": [
+        10.5,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            2
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            2
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

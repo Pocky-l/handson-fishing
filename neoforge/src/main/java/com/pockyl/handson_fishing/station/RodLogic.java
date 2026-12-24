@@ -13,13 +13,15 @@ import com.pockyl.diegesis.api.state.StationState;
 import com.pockyl.diegesis.api.station.StationContext;
 import com.pockyl.diegesis.api.station.StationLogic;
 import com.pockyl.handson_fishing.rod.BlankMaterials;
+import com.pockyl.handson_fishing.rod.RodSkins;
 
 import java.util.List;
 
 /**
  * The rod's held scene on the server. Parts go on and come off through the rod's own slots ({@link RodSlots}); what hangs on a
  * part comes off with it, back to the player: hook, bait, bobber and spoon with the line, bait with the hook. The reel takes only
- * the spoon along (a pole cannot cast one): the line stays, tied to the tip again. A material carried to the blank installs it;
+ * the spoon along (a pole cannot cast one): the line stays, tied to the tip again. A material carried to the blank installs it, a template
+ * dresses it in its skin ({@link RodSkins});
  * a dye carried to the line, the float or the spoon colours it, mixed with its colour as the crafting grid mixes it.
  */
 public final class RodLogic implements StationLogic {
@@ -59,6 +61,16 @@ public final class RodLogic implements StationLogic {
             return;
         }
         ItemStack carried = player.inventoryMenu.getCarried();
+        ItemStack oldSkin = RodSkins.dress(station.heldStack(), carried);
+        if (oldSkin != null) {
+            player.inventoryMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+            if (!oldSkin.isEmpty()) {
+                player.getInventory().placeItemBackInInventory(oldSkin);
+            }
+            player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE,
+                    SoundSource.PLAYERS, 0.6F, 1.5F);
+            return;
+        }
         if (BlankMaterials.install(station.heldStack(), BlankMaterials.paidWith(player, carried))) {
             player.inventoryMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
             player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE,

@@ -15,13 +15,15 @@ import java.util.UUID;
 
 /**
  * The few things the first casts teach, each told once per player on the action bar at the moment it is true: a cast without
- * bait, a bite missed, a fish too strong for the rod, a monster only the strongest rods hold, the first fish landed, a fish lost by
+ * bait, the first fish hooked, a bite missed, a fish too strong for the rod, a monster only the strongest rods hold, the first fish landed, a fish lost by
  * forcing the line or by leaving it slack, a float dropped by the bank. Never a
  * list up front; the world's config can turn them off.
  */
 public final class Hints {
     public static final String NO_BAIT = "no_bait";
     public static final String MISSED = "missed";
+    /** The first fish hooked: the use button reels, the red line wants it let go. Tracked hands have {@link #SLACK} and {@link #TIGHT}. */
+    public static final String REEL = "reel";
     public static final String TOO_STRONG = "too_strong";
     /** A fish shy of the tackle darted off from the bait: stealth scares fewer. */
     public static final String SHY = "shy";
@@ -44,6 +46,8 @@ public final class Hints {
     public static final String EARLY = "early.vr";
     /** A landed fish's hint waits until the catch's own line on the action bar has been read. */
     public static final int AFTER_CATCH = 60;
+    /** Ticks a line stays on the action bar. */
+    public static final int READ = 60;
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
@@ -90,6 +94,7 @@ public final class Hints {
     }
 
     private static void show(ServerPlayer player, String hint) {
-        player.displayClientMessage(Component.translatable("hint." + HandsOnFishing.MOD_ID + "." + hint), true);
+        String key = "hint." + HandsOnFishing.MOD_ID + "." + hint;
+        player.displayClientMessage(hint.equals(REEL) ? Component.translatable(key, HandsOnFishing.useKey()) : Component.translatable(key), true);
     }
 }

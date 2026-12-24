@@ -62,6 +62,8 @@ public final class Catch {
     final int lureSpeed;
     /** Ticks of the wait left before something comes; below 0 before the wait is drawn. */
     int lureTicks = -1;
+    /** In a pool with no room to swim: the time a fish would have swum has been waited for the next bite. */
+    private boolean crampedWait;
     /** The tackle's tick of the last twitch that cut the wait. */
     int twitchedAt = -1000;
     /** Whether a fish that came may turn away (the tests' fish never do). */
@@ -188,6 +190,16 @@ public final class Catch {
         if (found == null && holder != null && !lava) {
             found = LiveFish.arrive(server, hook, holder.position(), first.getItem(), tackle.randomSource());
         }
+        if (found == null && !lava && forced == null && !crampedWait && LiveFish.swims(server, first.getItem())
+                && LiveFish.cramped(server, hook)) {
+            // A pool too small for a fish to swim in: the bite is unseen, but the time the swim and the look at the bait take in open
+            // water passes all the same, or a hole dug for a rod would beat a lake.
+            crampedWait = true;
+            coming = null;
+            lureTicks = halfWait();
+            return;
+        }
+        crampedWait = false;
         comingKind = first.getItem();
         double rolledWeight = CatchRoll.weigh(comingKind, tackle.stats(), holder, tackle.waterDepth, Spot.of(tackle), tackle.randomSource());
         comingWeight = fitted(comingKind, rolledWeight);
@@ -492,6 +504,10 @@ public final class Catch {
         tackle.setTension(fight.tension());
         tackle.setFlags(fish != null ? TackleEntity.HOLDS : (byte) 0);
         tackle.to(TackleState.FIGHT);
+        if (weighed && !tackle.hands.active()) {
+            // How it is reeled in, with the first fish: junk does not fight, and tracked hands have hints of their own.
+            Hints.tell(tackle.angler(), Hints.REEL);
+        }
     }
 
     /** Ticks since the hook was set: the fight's length so far. */

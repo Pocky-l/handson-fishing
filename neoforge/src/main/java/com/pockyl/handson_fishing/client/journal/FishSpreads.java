@@ -64,6 +64,9 @@ final class FishSpreads {
     private static final double BORED = 0.4D;
     private static final int STALE = 0xFFA0402A;
     private static final float FACT_SCALE = 0.5F;
+    private static final int FACT_LINES = 3;
+    /** Below the ribbon at the top right. */
+    private static final float FACTS_TOP = 15.0F;
     /** Below this height, under a roof, the overworld's water is a cave's. */
     private static final int CAVE_BELOW = 50;
 
@@ -101,7 +104,7 @@ final class FishSpreads {
         List<Group> away = new ArrayList<>();
         by.forEach((place, kinds) -> {
             kinds.sort(Comparator.<Item>comparingInt(FishGuide::levelFor)
-                    .thenComparing(kind -> new ItemStack(kind).getHoverName().getString()));
+                    .thenComparing(kind -> FishGuide.name(kind).getString()));
             boolean lives = livesHere(place);
             (lives ? here : away).add(new Group(place, List.copyOf(kinds), lives));
         });
@@ -277,7 +280,7 @@ final class FishSpreads {
             float countWide = canvas.measure(count, 0.45F);
             canvas.text(count, x + wide - countWide - 1.5F, y + 3.2F, 0.45F);
             Component name = Component.translatable(group.place().key());
-            canvas.wrapped(name, x + 11.0F, y + 1.0F, wide - 13.5F - countWide, 0.42F, 2);
+            Ink.wrapped(canvas, name, x + 11.0F, y + 1.0F, wide - 13.5F - countWide, 0.42F, 2);
             List<Component> lines = new ArrayList<>(List.of(name,
                     Component.translatable(JOURNAL + "waters.caught", of, group.kinds().size()).withStyle(ChatFormatting.GRAY)));
             if (group.here()) {
@@ -310,7 +313,7 @@ final class FishSpreads {
                 .withStyle(style -> style.withColor((of == group.kinds().size() ? Ink.GOLD : Ink.SOFT) & 0xFFFFFF));
         float countWide = canvas.measure(count, 0.45F);
         canvas.text(count, right - countWide, 5.0F, 0.45F);
-        Ink.heading(canvas, Component.translatable(group.place().key()), x + 9.0F, right - countWide - 2.0F, 4.0F, 0.6F);
+        Ink.title(canvas, Component.translatable(group.place().key()), x + 9.0F, right - countWide - 2.0F, 4.0F, 0.6F);
         float open = canvas.leftPage() ? canvas.width() - FOLD : canvas.width() - canvas.left();
         float x0 = canvas.left() + (open - (COLUMNS * PITCH - 1.0F)) / 2.0F;
         List<Item> kinds = group.kinds();
@@ -355,7 +358,7 @@ final class FishSpreads {
             return;
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(fish.getHoverName());
+        lines.add(FishGuide.name(kind));
         lines.add(where(kind).withStyle(ChatFormatting.GRAY));
         if (here) {
             lines.add(Component.translatable(JOURNAL + "here").withStyle(ChatFormatting.DARK_AQUA));
@@ -386,7 +389,7 @@ final class FishSpreads {
         } else {
             canvas.silhouette(fish, middle - size / 2.0F, 10.0F, size, SHAPE);
         }
-        canvas.centred(new ItemStack(kind).getHoverName().copy(), 48.0F, 0.8F);
+        canvas.centred(FishGuide.name(kind), 48.0F, 0.8F);
         if (caught) {
             canvas.centred(AnglerJournal.stars(record.stars()), 57.0F, 0.75F);
             Component best = record.best() > 0.0D
@@ -407,30 +410,64 @@ final class FishSpreads {
         int from = FishGuide.levelFor(kind);
         int power = FishGuide.bigPower(kind);
         String tip = power <= 2 ? "small" : power >= 4 ? "big" : "middle";
-        // Below the ribbon at the top right.
-        float y = 15.0F;
         MutableComponent where = where(kind);
         if (livesHere(kind)) {
             where.append(Component.literal(" ")).append(Component.translatable(JOURNAL + "here.short").withStyle(style -> style.withColor(Ink.WATER & 0xFFFFFF)));
         }
-        y = fact(canvas, new ItemStack(habitat.icon()), Component.translatable(JOURNAL + "where"), where, y);
-        y = fact(canvas, rodIcon(strength), Component.translatable(JOURNAL + "rod"), Component.translatable(JOURNAL + "rod." + strength
-                + (strength >= 5 && !Aquaculture.loaded() ? "_alone" : "")), y);
-        y = fact(canvas, new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable(JOURNAL + "angler"),
-                from <= 1 ? Component.translatable(JOURNAL + "level.any") : Component.translatable(JOURNAL + "level.from", from), y);
-        fact(canvas, tipIcon(tip), Component.translatable(JOURNAL + "tip"), Component.translatable(JOURNAL + "tip." + tip), y);
+        List<Fact> facts = List.of(
+                new Fact(new ItemStack(habitat.icon()), Component.translatable(JOURNAL + "where"), where),
+                new Fact(rodIcon(strength), Component.translatable(JOURNAL + "rod"), Component.translatable(JOURNAL + "rod." + strength
+                        + (strength >= 5 && !Aquaculture.loaded() ? "_alone" : ""))),
+                new Fact(new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable(JOURNAL + "angler"),
+                        from <= 1 ? Component.translatable(JOURNAL + "level.any") : Component.translatable(JOURNAL + "level.from", from)),
+                new Fact(tipIcon(tip), Component.translatable(JOURNAL + "tip"), Component.translatable(JOURNAL + "tip." + tip)));
+        float wide = canvas.width() - factText(canvas) - 3.0F;
+        // All in one size: the largest at which the last line ends above the page arrow in the corner.
+        float scale = FACT_SCALE;
+        while (scale > Ink.LEAST && factsEnd(facts, wide, scale) > Ink.ARROWS_TOP) {
+            scale -= Ink.SMALLER;
+        }
+        float y = FACTS_TOP;
+        for (Fact fact : facts) {
+            y = fact(canvas, fact, y, wide, scale);
+        }
+    }
+
+    /** What it is about, its line, and its picture. */
+    private record Fact(ItemStack icon, Component what, Component text) {
+    }
+
+    /** Where the last fact's words end with all of them written at {@code scale}. */
+    private static float factsEnd(List<Fact> facts, float wide, float scale) {
+        float y = FACTS_TOP;
+        float end = y;
+        for (Fact fact : facts) {
+            float high = Ink.wrappedHeight(fact.text(), wide, scale, FACT_LINES);
+            end = y + 5.0F + high;
+            y += factHeight(high);
+        }
+        return end;
+    }
+
+    private static float factHeight(float words) {
+        return Math.max(15.0F, words + 5.5F);
+    }
+
+    /** Where a fact's words begin: right of its picture. */
+    private static float factText(PageCanvas canvas) {
+        return canvas.left() + 18.0F;
     }
 
     /** A fact: what it is about in soft ink over its line, the picture at the left. Returns the next fact's top. */
-    private static float fact(PageCanvas canvas, ItemStack icon, Component what, Component text, float y) {
+    private static float fact(PageCanvas canvas, Fact fact, float y, float wide, float scale) {
         float x = canvas.left() + 3.0F;
-        canvas.item(icon, x, y + 2.0F, 12.0F);
-        float textX = x + 15.0F;
-        float wide = canvas.width() - textX - 3.0F;
-        canvas.text(what.copy().withStyle(style -> style.withColor(Ink.SOFT & 0xFFFFFF)), textX, y, 0.45F);
-        float high = canvas.wrapped(text, textX, y + 5.0F, wide, FACT_SCALE, 3);
-        Slip.tip(canvas, x, y, canvas.width() - x, Math.max(16.0F, high + 6.0F), List.of(what.copy().withStyle(ChatFormatting.YELLOW), text));
-        return y + Math.max(15.0F, high + 7.0F);
+        canvas.item(fact.icon(), x, y + 2.0F, 12.0F);
+        float textX = factText(canvas);
+        canvas.text(fact.what().copy().withStyle(style -> style.withColor(Ink.SOFT & 0xFFFFFF)), textX, y, 0.45F);
+        float high = Ink.wrapped(canvas, fact.text(), textX, y + 5.0F, wide, scale, FACT_LINES);
+        Slip.tip(canvas, x, y, canvas.width() - x, Math.max(16.0F, high + 6.0F),
+                List.of(fact.what().copy().withStyle(ChatFormatting.YELLOW), fact.text()));
+        return y + factHeight(high);
     }
 
     /** A fish in the top left corner: back to the grid page the kind is on. */

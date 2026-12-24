@@ -4,6 +4,8 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -19,9 +21,13 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.HookKind;
@@ -38,6 +44,7 @@ import java.util.List;
  * fish-caught statistic and the fishing advancements as vanilla gives them (the trigger is fired with a stand-in hook, so
  * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
  * angler's journal and progress take the fish; a trophy chimes. No fished event is sent: other mods' fishing never sees ours.
+ * With Stardew Fishing a good fish may bring up a treasure chest ({@link StardewFishing#chest}).
  */
 final class Landing {
     private Landing() {
@@ -84,9 +91,12 @@ final class Landing {
             }
             if (angler instanceof ServerPlayer player) {
                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger(player, rod, CatchRoll.probe(tackle), caught);
+                caught.forEach(fish -> StardewFishing.landed(player, fish));
             }
+            List<ItemStack> loot = angler instanceof ServerPlayer player ? treasure(tackle, player, rod, first) : List.of();
+            caught.addAll(loot);
             Release.notInHand(angler);
-            ItemEntity lying = give(angler, caught, random);
+            ItemEntity lying = give(angler, caught, loot, random);
             if (byHand && angler.isAlive() && angler instanceof ServerPlayer player) {
                 Release.inHand(player, first, lying);
             }
@@ -105,6 +115,29 @@ final class Landing {
         }
     }
 
+    /**
+     * With Stardew Fishing: the loot of one of its treasure chests with a good fish. One a landing, by the fish that was fought; none for a
+     * fish let go before, which pays nothing twice.
+     */
+    private static List<ItemStack> treasure(TackleEntity tackle, ServerPlayer angler, ItemStack rod, ItemStack fish) {
+        if (!tackle.onLine.weighed || tackle.onLine.again || !(tackle.level() instanceof ServerLevel water)) {
+            return List.of();
+        }
+        // By the weight itself: with trophy weights off no stars are on the stack.
+        int stars = Catches.stars(tackle.onLine.share, tackle.onLine.share > 1.0D);
+        StardewFishing.Chest chest = StardewFishing.chest(water, angler, rod, stars, tackle.randomSource());
+        if (chest.isEmpty()) {
+            return List.of();
+        }
+        angler.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + (chest.golden() ? ".chest.golden" : ".chest"),
+                FishGuide.name(fish)), false);
+        SoundEvent sound = StardewFishing.chestSound(chest.golden());
+        if (sound != null) {
+            angler.level().playSound(null, angler.getX(), angler.getEyeY(), angler.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+        return chest.loot();
+    }
+
     private static int power(TackleEntity tackle) {
         if (tackle.onLine.fight != null) {
             return tackle.onLine.fight.power();
@@ -115,15 +148,15 @@ final class Landing {
 
     /**
      * Into the inventory, or at the feet when it is full or the angler dead (their inventory is lost to them); each with vanilla's
-     * experience and the fish-caught statistic. The first of them where it lies, when it did not go into the inventory; else null.
+     * experience and the fish-caught statistic ({@code loot} of a chest is no fish caught, whatever is in it). The first of them where it lies, when it did not go into the inventory; else null.
      */
     @Nullable
-    private static ItemEntity give(Player angler, List<ItemStack> caught, RandomSource random) {
+    private static ItemEntity give(Player angler, List<ItemStack> caught, List<ItemStack> loot, RandomSource random) {
         Level level = angler.level();
         ItemEntity lying = null;
         for (ItemStack stack : caught) {
             ItemStack item = stack.copy();
-            if (item.is(ItemTags.FISHES)) {
+            if (item.is(ItemTags.FISHES) && !loot.contains(stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
             // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.

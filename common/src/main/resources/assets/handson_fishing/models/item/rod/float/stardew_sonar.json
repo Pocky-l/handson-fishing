@@ -1,0 +1,793 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/rod/float/stardew_sonar",
+    "t": "handson_fishing:item/rod/float/stardew_sonar",
+    "a0": "handson_fishing:item/rod/float/stardew_sonar_light",
+    "a1": "handson_fishing:item/rod/float/stardew_sonar_base",
+    "a2": "handson_fishing:item/rod/float/stardew_sonar_shadow"
+  },
+  "elements": [
+    {
+      "name": "ball",
+      "from": [
+        6.5,
+        3,
+        5.5
+      ],
+      "to": [
+        9.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            4.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            6.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            7,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            13.5,
+            2.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "lobe_west",
+      "from": [
+        5.5,
+        3,
+        6.5
+      ],
+      "to": [
+        6.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            14.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            15,
+            0,
+            15.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0,
+            3,
+            1.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            3,
+            3,
+            3.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "lobe_east",
+      "from": [
+        9.5,
+        3,
+        6.5
+      ],
+      "to": [
+        10.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            3,
+            4.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            5,
+            3,
+            6.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            7,
+            3,
+            7.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            9,
+            3,
+            9.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "bottom",
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        3,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            5,
+            5.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6,
+            5,
+            7.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            5,
+            9.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            10,
+            5,
+            11.5,
+            5.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            12,
+            5,
+            13.5,
+            6.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "mast",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        9,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            5,
+            14.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            15,
+            5,
+            15.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            7,
+            0.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            1,
+            7,
+            1.5,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "from": [
+        7,
+        9,
+        7
+      ],
+      "to": [
+        9,
+        11,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            7,
+            3,
+            8
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            3.5,
+            7,
+            4.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            5,
+            7,
+            6,
+            8
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6.5,
+            7,
+            7.5,
+            8
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            7,
+            9,
+            8
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            9.5,
+            7,
+            10.5,
+            8
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "ball_light",
+      "from": [
+        6.5,
+        3,
+        5.5
+      ],
+      "to": [
+        9.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            0,
+            6.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            7,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "lobe_west_light",
+      "from": [
+        5.5,
+        3,
+        6.5
+      ],
+      "to": [
+        6.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            15,
+            0,
+            15.5,
+            1.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            3,
+            1.5,
+            4.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            2,
+            3,
+            2.5,
+            4.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "cap_light",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            14,
+            3,
+            15.5,
+            3.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            1.5,
+            5.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            2,
+            5,
+            3.5,
+            6.5
+          ],
+          "texture": "#a0",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "ball_base",
+      "from": [
+        6.5,
+        3,
+        5.5
+      ],
+      "to": [
+        9.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            4.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            6.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            7,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11.5,
+            2.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "lobe_west_base",
+      "from": [
+        5.5,
+        3,
+        6.5
+      ],
+      "to": [
+        6.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            3,
+            1.5,
+            4.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            2,
+            3,
+            2.5,
+            4.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "lobe_east_base",
+      "from": [
+        9.5,
+        3,
+        6.5
+      ],
+      "to": [
+        10.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            3,
+            6.5,
+            4.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            7,
+            3,
+            7.5,
+            4.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            8,
+            3,
+            8.5,
+            4.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "cap_base",
+      "from": [
+        6.5,
+        6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            3,
+            11.5,
+            3.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            12,
+            3,
+            13.5,
+            3.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            14,
+            3,
+            15.5,
+            3.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            1.5,
+            5.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            2,
+            5,
+            3.5,
+            6.5
+          ],
+          "texture": "#a1",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "name": "ball_shadow",
+      "from": [
+        6.5,
+        3,
+        5.5
+      ],
+      "to": [
+        9.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            4.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "name": "lobe_west_shadow",
+      "from": [
+        5.5,
+        3,
+        6.5
+      ],
+      "to": [
+        6.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            14.5,
+            1.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "name": "lobe_east_shadow",
+      "from": [
+        9.5,
+        3,
+        6.5
+      ],
+      "to": [
+        10.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            3,
+            4.5,
+            4.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            3,
+            6.5,
+            4.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        },
+        "up": {
+          "uv": [
+            8,
+            3,
+            8.5,
+            4.5
+          ],
+          "texture": "#a2",
+          "tintindex": 2
+        }
+      }
+    }
+  ]
+}

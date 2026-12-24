@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.rod;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -8,20 +9,20 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.port.StackData;
 import com.pockyl.handson_fishing.registry.FishingComponents;
 
 import java.util.List;
 
 /**
  * What our rod keeps on its stack besides its tackle (hook, bait, line and bobber in our {@code rod_tackle}, {@link RodTackle}): the
- * blank's material, the reel and the lure (a spoon), in our components ({@link FishingComponents}). Read without Diegesis, so the item,
+ * blank's material, the reel and the lure (a spoon), in our components ({@link FishingComponents}), and the blank's skin in the custom
+ * data, as 1.20.1 has it. Read without Diegesis, so the item,
  * its model and its casting know them anywhere.
  */
 public final class RodData {
     public static final String KEY = HandsOnFishing.MOD_ID;
-    private static final String MATERIAL = "Material";
-    private static final String REEL = "Reel";
-    private static final String LURE = "Lure";
+    private static final String SKIN = "Skin";
     /** Our reels are named {@code <kind>_reel}; their models {@code item/rod/reel/<kind>}. */
     private static final String REEL_SUFFIX = "_reel";
 
@@ -38,6 +39,18 @@ public final class RodData {
     public static void setMaterial(ItemStack stack, RodMaterial material) {
         stack.set(FishingComponents.MATERIAL.get(), material.modelName());
         BlankMaterials.apply(stack, material);
+    }
+
+    /** The name of the blank's skin ({@link RodSkins}); null for a bare blank or a skin not known. */
+    @Nullable
+    public static String skin(ItemStack stack) {
+        CompoundTag own = StackData.get(stack, KEY);
+        String skin = own == null ? "" : own.getStringOr(SKIN, "");
+        return !skin.isEmpty() && !RodSkins.part(skin).isEmpty() ? skin : null;
+    }
+
+    public static void setSkin(ItemStack stack, String skin) {
+        StackData.edit(stack, KEY, own -> own.putString(SKIN, skin));
     }
 
     /** The reel on the rod, empty without one. */
