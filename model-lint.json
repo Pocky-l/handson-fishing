@@ -16,6 +16,16 @@
       "why": "the rod item's model is replaced by the composed rod on every resource load; this one is only its stand-in"
     },
     {
+      "model": "handson_fishing:item/rod",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "density",
+        "stretch"
+      ],
+      "why": "the stand-in is the wooden body itself (its parent), allowed below: the knob is 1.5 px high over a whole-texel island of 2, the sections taper"
+    },
+    {
       "model": "handson_fishing:item/rod/reel/coil",
       "element": "*",
       "face": "*",
@@ -42,7 +52,7 @@
       "flags": [
         "intersect"
       ],
-      "why": "opaque joints: the trap's core through its lid, the chest's latch, the quality float's gem facets and pin, each split into tone layers"
+      "why": "opaque joints: the trap's core through its lid, the chest's latch, the quality float's gem through its facets and crown, each split into tone layers"
     },
     {
       "model": "handson_fishing:item/rod/float/starcatcher_glowing",

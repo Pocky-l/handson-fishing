@@ -104,7 +104,7 @@ public final class AnglerCommand {
                 .sorted(Comparator.comparingInt((Item kind) -> progress.record(kind).count()).reversed()).limit(5).toList();
         MutableComponent fresh = Component.empty();
         for (Item kind : most) {
-            fresh.append(Component.literal(fresh.getSiblings().isEmpty() ? "" : ", ")).append(new ItemStack(kind).getHoverName())
+            fresh.append(Component.literal(fresh.getSiblings().isEmpty() ? "" : ", ")).append(FishGuide.name(kind))
                     .append(String.format(Locale.ROOT, " %d (%.2f)", progress.record(kind).count(), progress.freshness(kind, time)));
         }
         context.getSource().sendSuccess(() -> Component.translatable(KEY + "query.fresh", fresh), false);

@@ -558,6 +558,10 @@ public final class Catch {
         tackle.setTension(fight.tension());
         tackle.setFlags(fish != null ? TackleEntity.HOLDS : (byte) 0);
         tackle.to(TackleState.FIGHT);
+        if (weighed && !tackle.hands.active()) {
+            // How it is reeled in, with the first fish: junk does not fight, and tracked hands have hints of their own.
+            Hints.tell(tackle.angler(), Hints.REEL);
+        }
     }
 
     /** Ticks since the hook was set: the fight's length so far, the catch time Starcatcher's guide keeps. */

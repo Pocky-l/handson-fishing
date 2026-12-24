@@ -1,6 +1,10 @@
 package com.pockyl.handson_fishing.angler;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -318,6 +322,24 @@ public final class FishGuide {
             }
         }
         return AnglerProgress.MAX_LEVEL;
+    }
+
+    /**
+     * What a caught fish is called: its creature's name, "Cod" and not the food's "Raw Cod", when there is a creature by the item's id
+     * and it has a name. Else the item's (Starcatcher's fish all swim as one creature, and many mods' as none); a stack named by a
+     * player keeps that name.
+     */
+    public static Component name(ItemStack fish) {
+        if (fish.hasCustomHoverName()) {
+            return fish.getHoverName();
+        }
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(fish.getItem()))
+                .filter(type -> Language.getInstance().has(type.getDescriptionId()))
+                .map(EntityType::getDescription).orElseGet(fish::getHoverName);
+    }
+
+    public static Component name(Item kind) {
+        return name(new ItemStack(kind));
     }
 
     /** A stack of the kind, for icons. */

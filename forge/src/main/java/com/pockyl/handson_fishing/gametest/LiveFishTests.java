@@ -461,8 +461,10 @@ public final class LiveFishTests {
         helper.setBlock(hole, net.minecraft.world.level.block.Blocks.WATER);
         Vec3 float0 = helper.absoluteVec(new Vec3(1.5D, 1.9D, 1.5D));
         check(helper, LiveFish.cramped(helper.getLevel(), float0.add(0.0D, -0.4D, 0.0D)), "a one-block pool is cramped");
+        // Some fish of other mods have no creature to swim in: those bite at once in any water.
         boolean vanilla = !com.pockyl.handson_fishing.compat.Tide.loaded() && !com.pockyl.handson_fishing.compat.Starcatcher.loaded()
-                && !com.pockyl.handson_fishing.compat.Aquaculture.loaded();
+                && !com.pockyl.handson_fishing.compat.Aquaculture.loaded() && !com.pockyl.handson_fishing.compat.HybridAquatic.loaded()
+                && !com.pockyl.handson_fishing.compat.StardewFishing.loaded();
         int nibbled = 0;
         for (int i = 0; i < 40; i++) {
             net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();

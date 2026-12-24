@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import com.pockyl.handson_fishing.Config;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
@@ -136,7 +137,7 @@ final class Landing {
                 ItemStack template = Starcatcher.template(player, first, perfect);
                 if (!template.isEmpty()) {
                     player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".template",
-                            template.getHoverName(), first.getHoverName()), false);
+                            template.getHoverName(), FishGuide.name(first)), false);
                     caught.add(template);
                 }
             }
@@ -186,7 +187,7 @@ final class Landing {
             return;
         }
         angler.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + (chest.golden() ? ".chest.golden" : ".chest"),
-                fish.getHoverName()), false);
+                FishGuide.name(fish)), false);
         SoundEvent sound = StardewFishing.chestSound(chest.golden());
         if (sound != null) {
             angler.level().playSound(null, angler.getX(), angler.getEyeY(), angler.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);

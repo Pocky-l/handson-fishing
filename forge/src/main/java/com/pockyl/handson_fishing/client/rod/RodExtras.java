@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.client.rod;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -32,8 +33,8 @@ import java.util.List;
 /**
  * What code adds over a composed rod wherever it is drawn: the line along the rod from the reel (none without a reel: the line is
  * tied to the tip) and, while it is not cast, what hangs from the tip ({@link Hanging}: the line as a rope, the float, the hook
- * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot "down" is the screen's, in a
- * book the page's ({@link PagePicture}), and nothing swings. A rod without a line has none of it.
+ * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot, and in the hand of
+ * an entity drawn on a screen, "down" is the screen's, in a book the page's ({@link PagePicture}), and nothing swings. A rod without a line has none of it.
  */
 public final class RodExtras {
     /** Who holds the item being drawn, if anyone: told by the item renderer around each held item. */
@@ -205,7 +206,9 @@ public final class RodExtras {
             pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
             bend = RodBend.of(holder, new Matrix4f(pose.last().pose()).invert(), Minecraft.getInstance().getFrameTime());
             if (bend != null) {
-                bend.draw(pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), rod.drawn(), stack, light, overlay);
+                // With the glint, as the item renderer gives it to the straight rod.
+                VertexConsumer body = ItemRenderer.getFoilBufferDirect(buffers, Sheets.cutoutBlockSheet(), true, stack.hasFoil());
+                bend.draw(pose, body, rod.drawn(), stack, light, overlay);
             }
             pose.popPose();
         }
@@ -243,6 +246,11 @@ public final class RodExtras {
             // The GUI's pose turns y over: its screen's down is +y there.
             down = toModel.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
             eye = toModel.transformPosition(toView.transformPosition(new Vector3f(tip)).add(0.0F, 0.0F, GUI_EYE));
+        } else if (RodTips.flat() && !Hanging.shadowPass()) {
+            // In the hand of an entity on a screen (the inventory's doll): the camera of the world says nothing there.
+            Matrix4f fromScreen = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(toView).invert();
+            down = fromScreen.transformDirection(new Vector3f(0.0F, -1.0F, 0.0F)).normalize();
+            eye = fromScreen.transformDirection(new Vector3f(0.0F, 0.0F, -1.0F)).normalize(GUI_EYE).add(tip);
         } else {
             eye = toModel.transformPosition(new Vector3f());
         }
