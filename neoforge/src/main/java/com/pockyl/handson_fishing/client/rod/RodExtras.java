@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.client.rod;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -34,8 +35,8 @@ import java.util.List;
 /**
  * What code adds over a composed rod wherever it is drawn: the line along the rod from the reel (none without a reel: the line is
  * tied to the tip) and, while it is not cast, what hangs from the tip ({@link Hanging}: the line as a rope, the float, the hook
- * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot "down" is the screen's, in a
- * book the page's ({@link PagePicture}), and nothing swings. A rod without a line has none of it.
+ * under it, the bait on the hook), and the reel's crank while it turns. In an inventory slot, and in the hand of
+ * an entity drawn on a screen, "down" is the screen's, in a book the page's ({@link PagePicture}), and nothing swings. A rod without a line has none of it.
  */
 public final class RodExtras {
     /** Who holds the item being drawn, if anyone: told by the item renderer around each held item. */
@@ -101,7 +102,7 @@ public final class RodExtras {
     @Nullable
     private static ComposedRod composed(ItemStack stack, LivingEntity holder) {
         RodParts parts = RodParts.of(stack);
-        return parts == null ? null : RodLibrary.current().composed(new RodLibrary.Look(parts.material(), parts.reel(), parts.line(),
+        return parts == null ? null : RodLibrary.current().composed(new RodLibrary.Look(parts.material(), parts.skin(), parts.reel(), parts.line(),
                 RodModel.isCast(stack, holder)));
     }
 
@@ -137,7 +138,7 @@ public final class RodExtras {
         if (bend != null) {
             bend.draw(pose, faces, rod.drawn(), stack, light, overlay);
         } else {
-            straight(pose, faces, rod.drawn(), parts, light, overlay);
+            straight(pose, faces, rod.drawn(), parts, stack.hasFoil(), light, overlay);
         }
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
         if (parts.line()) {
@@ -178,12 +179,13 @@ public final class RodExtras {
     }
 
     /** The rod's own quads as they are, with the item's colours; the pose in model pixels. */
-    private static void straight(PoseStack pose, RodBuffers buffers, List<BakedQuad> quads, RodParts parts, int light, int overlay) {
+    private static void straight(PoseStack pose, RodBuffers buffers, List<BakedQuad> quads, RodParts parts, boolean foil, int light,
+            int overlay) {
         pose.pushPose();
         pose.scale(16.0F, 16.0F, 16.0F);
         for (BakedQuad quad : quads) {
             int colour = quad.materialInfo().isTinted() ? parts.tint(quad.materialInfo().tintIndex()) : -1;
-            buffers.quad(pose.last(), quad, colour, light, overlay);
+            buffers.quad(pose.last(), quad, colour, foil, light, overlay);
         }
         pose.popPose();
     }
@@ -219,13 +221,16 @@ public final class RodExtras {
     static void afterModel(ItemStack stack, ItemDisplayContext context, PoseStack pose, RodBuffers buffers, int light, int overlay,
             ComposedRod rod, RodParts parts, boolean bends) {
         boolean gui = context == ItemDisplayContext.GUI;
+        // Straight on to the pose: a slot, or an entity drawn on a screen; the camera of the world says nothing there.
+        boolean screen = gui || RodTips.flat() && !Hanging.shadowPass();
         RodBend bend = null;
         if (bends) {
             pose.pushPose();
             pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-            bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), gui).invert(),
+            bend = RodBend.of(holder, ViewSpace.toView(pose.last().pose(), screen).invert(),
                     Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             if (bend != null) {
+                // With the glint, as the item renderer gives it to the straight rod.
                 bend.draw(pose, buffers, rod.drawn(), stack, light, overlay);
             }
             pose.popPose();
@@ -247,7 +252,7 @@ public final class RodExtras {
         // From here on, in the rod's model pixels.
         pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
         // The pose's own space turned into the view's (the world's pose stack is not turned to the camera since 1.21).
-        Matrix4f toView = ViewSpace.toView(pose.last().pose(), gui);
+        Matrix4f toView = ViewSpace.toView(pose.last().pose(), screen);
         Matrix4f toModel = new Matrix4f(toView).invert();
         Vector3f tip = new Vector3f(RodLayout.TIP);
         if (bend != null) {
@@ -261,6 +266,10 @@ public final class RodExtras {
         if (page != null) {
             down = page.down();
             eye = new Vector3f(page.front()).mul(GUI_EYE).add(tip);
+        } else if (screen) {
+            // In the hand of an entity on a screen (the inventory's doll): its down is +y in the pose, its viewer straight before it.
+            down = toModel.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
+            eye = toModel.transformPosition(toView.transformPosition(new Vector3f(tip)).add(0.0F, 0.0F, GUI_EYE));
         } else {
             eye = toModel.transformPosition(new Vector3f());
         }

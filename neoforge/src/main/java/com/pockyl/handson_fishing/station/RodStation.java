@@ -20,7 +20,7 @@ public final class RodStation {
     /** The lure at the line's end (a spoon), in place of the float and the hook. */
     public static final String LURE = "lure";
     public static final String TURN = "turn";
-    /** A material carried to the blank: install it. */
+    /** A material or a skin's template carried to the blank: install it. */
     public static final String ACTION_INSTALL = "install";
     /** A dye carried to the line or the float: colour it ({@code part}: the tackle slot). */
     public static final String ACTION_DYE = "dye";

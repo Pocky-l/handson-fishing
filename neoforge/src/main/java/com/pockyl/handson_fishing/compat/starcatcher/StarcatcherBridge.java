@@ -16,6 +16,7 @@ import com.wdiscute.starcatcher.fish.FishOfTheDay;
 import com.wdiscute.starcatcher.fish.FishProperties;
 import com.wdiscute.starcatcher.fish.Rarity;
 import com.wdiscute.starcatcher.fish.SizeAndWeight;
+import com.wdiscute.starcatcher.fish.Treasure;
 import com.wdiscute.starcatcher.messageinabottle.message.Message;
 import com.wdiscute.starcatcher.modifiers.Modifier;
 import com.wdiscute.starcatcher.modifiers.catchmodifiers.AbstractCatchModifier;
@@ -73,6 +74,7 @@ import com.pockyl.handson_fishing.compat.CatchEffects;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.rod.RodData;
+import com.pockyl.handson_fishing.rod.RodSkins;
 import com.pockyl.handson_fishing.rod.RodTackle;
 
 import java.util.ArrayList;
@@ -97,6 +99,8 @@ import java.util.function.Supplier;
  */
 public final class StarcatcherBridge {
     private static final double GRAMS_PER_POUND = 453.59237D;
+    /** A fish that guards a rod template brings it up one time in this many, a perfect catch always. */
+    private static final int TEMPLATE_ODDS = 4;
     /** What Starcatcher's chance gives for a fish that cannot come there at all. */
     private static final int IMPOSSIBLE = -9999;
     /** Starcatcher's moon phases by Minecraft's number (0 the full moon). */
@@ -837,6 +841,28 @@ public final class StarcatcherBridge {
         mended.setDirty();
         level.getDataStorage().set(MessagesSavedData.ID, mended);
         return mended;
+    }
+
+    /**
+     * The rod template kept as this fish's treasure in its data (nine of its fish have one, won only on its minigame's treasure bar):
+     * with a perfect catch always, else one time in {@link #TEMPLATE_ODDS}. Its other treasure is vanilla's, which our roll has.
+     */
+    public static ItemStack template(ServerPlayer angler, ItemStack fish, boolean perfect) {
+        FishProperties fp = of(angler.level(), fish.getItem());
+        if (fp == null) {
+            return ItemStack.EMPTY;
+        }
+        Registry<FishProperties> entries = angler.level().registryAccess().lookupOrThrow(com.wdiscute.starcatcher.Starcatcher.FISH_REGISTRY_KEY);
+        Treasure treasure = entries.wrapAsHolder(fp).getData(SCDataMaps.TREASURE);
+        if (treasure == null) {
+            return ItemStack.EMPTY;
+        }
+        List<ItemStack> templates = treasure.stacks().stream().map(entry -> entry.stack().toStack())
+                .filter(stack -> RodSkins.of(stack) != null).toList();
+        if (templates.isEmpty() || !perfect && angler.getRandom().nextInt(TEMPLATE_ODDS) != 0) {
+            return ItemStack.EMPTY;
+        }
+        return templates.get(angler.getRandom().nextInt(templates.size())).copy();
     }
 
     /** Starcatcher's entry for a kind (a fish entry first, then one with a guide entry), null when it has none. */

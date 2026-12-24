@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -40,7 +41,7 @@ import java.util.WeakHashMap;
 /**
  * What hangs from a rod's tip while it is not cast: the line as a rope ({@link LineRope}) that follows the rod through the world,
  * the float at its end, the hook under the float and the bait on the hook, each a model in its own frame around its attach point.
- * In an inventory slot and on a page it hangs straight down and keeps still.
+ * In an inventory slot, on a page and on an entity drawn on a screen it hangs straight down and keeps still.
  */
 final class Hanging {
     /** How far a rod without a reel hangs its float when held: about down to the grip, the float at the hand. */
@@ -61,6 +62,26 @@ final class Hanging {
     private static final Map<Long, Vec3[]> SEEDS = new HashMap<>();
     /** A rope not drawn for longer says nothing of where the rig is. */
     private static final long SEEN_NANOS = 500_000_000L;
+
+    /**
+     * How far the normals of a hung model lean to its up, by the way a face looks. The world's light comes from above, so upright
+     * faces get 0.5 to 0.74 of it by the compass, and the float looked dull under a rod held slanting into the light. Leaning so,
+     * its front gets 0.92 or more whichever way the player looks, its sides 0.74 to 0.9.
+     */
+    private static final float FRONT_LEAN = 0.635F;
+    private static final float SIDE_LEAN = 0.375F;
+    /** By a face's direction: its normal leant to the model's up. */
+    private static final Matrix3f[] LEANT = new Matrix3f[Direction.values().length];
+    /** Scratch: a hung model's own normals. */
+    private static final Matrix3f UPRIGHT = new Matrix3f();
+
+    static {
+        for (Direction side : Direction.values()) {
+            float lean = side.getAxis() == Direction.Axis.Z ? FRONT_LEAN : side.getAxis() == Direction.Axis.X ? SIDE_LEAN : 0.0F;
+            LEANT[side.ordinal()] = new Matrix3f(1.0F, lean * side.getStepX(), 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, lean * side.getStepZ(), 1.0F)
+                    .scale(Mth.invSqrt(1.0F + lean * lean));
+        }
+    }
 
     private Hanging() {
     }
@@ -195,18 +216,19 @@ final class Hanging {
         if (floats && hook != null) {
             line.segment(bottom, eyelet);
         }
-        RodBuffers out = buffers;
+        // A picture is lit from its front, the world from above.
+        boolean lean = still == null;
         Ramp plain = DyeRamps.of(0xFFFFFF);
         if (floats) {
-            draw(pose, out, library.floatModel(parts.floatKind()), attach, up, eye, DyeRamps.of(parts.bobberColor()),
+            draw(pose, buffers, library.floatModel(parts.floatKind()), attach, up, eye, 0.0F, lean, DyeRamps.of(parts.bobberColor()),
                     DyeRamps.of(parts.floatBody()), light, overlay);
         }
         if (hook != null) {
-            draw(pose, out, hook, eyelet, hookUp, eye, plain, plain, light, overlay);
-            draw(pose, out, library.bait(parts.bait()), eyelet, hookUp, eye, plain, plain, light, overlay);
+            draw(pose, buffers, hook, eyelet, hookUp, eye, 0.0F, lean, plain, plain, light, overlay);
+            draw(pose, buffers, library.bait(parts.bait()), eyelet, hookUp, eye, 0.0F, lean, plain, plain, light, overlay);
         }
         if (spoon) {
-            draw(pose, out, library.spoon(parts.lure()), attach, up, eye, DyeRamps.of(parts.lureColor()), plain, light, overlay);
+            draw(pose, buffers, library.spoon(parts.lure()), attach, up, eye, 0.0F, lean, DyeRamps.of(parts.lureColor()), plain, light, overlay);
         }
     }
 
@@ -370,19 +392,30 @@ final class Hanging {
     /** As {@link #draw}, rolled {@code roll} degrees about its up from facing the eye: a spoon wobbling as it is drawn in. */
     static void draw(PoseStack pose, RodBuffers out, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye, float roll,
             Ramp first, Ramp second, int light, int overlay) {
+        draw(pose, out, model, at, up, eye, roll, true, first, second, light, overlay);
+    }
+
+    /** {@code lean}: lit as in the world ({@link #FRONT_LEAN}); else by its faces as they are. */
+    private static void draw(PoseStack pose, RodBuffers buffers, @Nullable Part model, Vector3f at, Vector3f up, Vector3f eye,
+            float roll, boolean lean, Ramp first, Ramp second, int light, int overlay) {
         if (model == null) {
             return;
         }
         pose.pushPose();
         stand(pose, at, up, eye, roll);
         pose.scale(16.0F, 16.0F, 16.0F);
+        Matrix3f normals = pose.last().normal();
+        UPRIGHT.set(normals);
         for (BakedQuad quad : model.quads()) {
             int rgb = 0xFFFFFF;
             if (quad.materialInfo().isTinted()) {
                 int index = quad.materialInfo().tintIndex();
                 rgb = index < 3 ? first.tone(index) : second.tone(Math.min(index - 3, 2));
             }
-            out.quad(pose.last(), quad, rgb, light, overlay);
+            if (lean) {
+                UPRIGHT.mul(LEANT[quad.direction().ordinal()], normals);
+            }
+            buffers.quad(pose.last(), quad, rgb, light, overlay);
         }
         pose.popPose();
     }

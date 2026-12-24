@@ -208,6 +208,7 @@ public final class Release {
         boolean again = Catches.again(fish);
         // Read before the stack is used up: a weighed fish is a stack of one, empty (air) after the shrink.
         Item kind = fish.getItem();
+        Component name = FishGuide.name(fish);
         double weight = Catches.weight(fish);
         if (takes) {
             fish.shrink(1);
@@ -217,7 +218,7 @@ public final class Release {
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.25F, 1.4F);
         if (stars >= STARS_FOR_XP && !again) {
             int xp = AnglerProgress.of(angler).release(kind, stars, weight, angler.level().getGameTime());
-            angler.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", swimmer.getName(), xp)
+            angler.sendOverlayMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", name, xp)
                     .withStyle(ChatFormatting.AQUA));
             AnglerNetwork.sync(angler);
         }

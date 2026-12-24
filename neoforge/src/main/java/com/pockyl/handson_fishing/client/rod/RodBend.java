@@ -44,7 +44,7 @@ public final class RodBend {
     private static final float AXIS = 8.0F;
     /** Toward the line when there is none to look at: the guides' side. */
     private static final Vector3f GUIDES_SIDE = new Vector3f(0.0F, 0.0F, -1.0F);
-    /** The last way each holder's line ran, for a shader's shadow pass (drawn from the sun, where the camera's view is not). */
+    /** The last way each holder's line ran, for a shader's shadow pass (drawn from the sun) and a screen's doll: no camera's view there. */
     private static final Map<Integer, Vector3f> LAST_WAY = new HashMap<>();
 
     /** Along the rod from the handle, at each step: the turn, and the axis' rise and its lean toward the line. */
@@ -103,7 +103,7 @@ public final class RodBend {
     private static Vector3f way(LivingEntity holder, Matrix4f toModel, float partialTick) {
         Vector3f last = LAST_WAY.get(holder.getId());
         TackleEntity tackle = holder instanceof Player player ? AnglerLink.of(player) : null;
-        if (Hanging.shadowPass() || tackle == null) {
+        if (Hanging.shadowPass() || RodTips.flat() || tackle == null) {
             return last != null ? new Vector3f(last) : new Vector3f(GUIDES_SIDE);
         }
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -178,7 +178,7 @@ public final class RodBend {
         Corner[] c = corners;
         RodParts parts = RodParts.of(stack);
         for (BakedQuad quad : quads) {
-            VertexConsumer out = buffers.getBuffer(quad.materialInfo().itemRenderType());
+            VertexConsumer out = buffers.body(quad, stack.hasFoil());
             int colour = quad.materialInfo().isTinted() && parts != null ? parts.tint(quad.materialInfo().tintIndex()) : -1;
             float r = (colour >> 16 & 255) / 255.0F;
             float g = (colour >> 8 & 255) / 255.0F;

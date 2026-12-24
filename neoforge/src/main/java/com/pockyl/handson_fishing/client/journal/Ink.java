@@ -1,9 +1,15 @@
 package com.pockyl.handson_fishing.client.journal;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 
 import com.pockyl.diegesis.api.client.book.PageCanvas;
+
+import java.util.List;
 
 /**
  * The journal's drawings in ink: dots a paper pixel square, so every line sits on the paper's own grid as a pen sketch would.
@@ -21,6 +27,13 @@ final class Ink {
     static final int WELL = 0x285A3C18;
     /** Where the ribbon hangs on a right page: headings at its height stay left of it. */
     static final float RIBBON_LEFT = 60.0F;
+    /** Where the page arrows' corners begin: words that reach under them end above it. */
+    static final float ARROWS_TOP = 79.0F;
+    /** The smallest scale words are drawn at to stay whole; {@link #SMALLER} is the step down to it. */
+    static final float LEAST = 0.36F;
+    static final float SMALLER = 0.02F;
+    /** A water's name too long for one line of its heading: two lines of this. */
+    private static final float TWO_LINES = 0.45F;
 
     /** A mouse seen from above: {@code l} and {@code r} are its buttons, coloured when pressed. */
     private static final String[] MOUSE = {
@@ -107,13 +120,13 @@ final class Ink {
         canvas.rect(x + 3.0F, y + 3.0F, 3.0F, 3.0F, pressed ? WATER : FAINT, 1);
     }
 
-    /** A key cap with its name, 8 high: returns its width. */
-    static float key(PageCanvas canvas, Component name, float x, float y) {
-        float scale = 0.45F;
+    /** A key cap with its name, 8 high, no wider than {@code room} (a long name is written smaller): returns its width. */
+    static float key(PageCanvas canvas, Component name, float x, float y, float room) {
+        float scale = Math.min(0.45F, (room - 5.0F) / Math.max(1.0F, canvas.measure(name, 1.0F)));
         float wide = canvas.measure(name, scale) + 5.0F;
         canvas.outline(x, y, wide, 8.0F, PEN, 1);
         canvas.rect(x + 1.0F, y + 6.0F, wide - 2.0F, 1.0F, FAINT, 1);
-        canvas.text(name, x + 2.5F, y + 1.6F, scale);
+        canvas.text(name, x + 2.5F, y + 1.6F + (0.45F - scale) * 4.0F, scale);
         return wide;
     }
 
@@ -145,6 +158,54 @@ final class Ink {
     /** A right page's heading, left of the ribbon. */
     static void rightHeading(PageCanvas canvas, Component text, float y, float scale) {
         heading(canvas, text, canvas.left() + 3.0F, RIBBON_LEFT, y, scale);
+    }
+
+    /** A name heading a page's tiles: one line at {@code scale} when it fits before {@code right}, else two smaller ones. */
+    static void title(PageCanvas canvas, Component text, float x, float right, float y, float scale) {
+        if (canvas.measure(text, scale) <= right - x) {
+            canvas.text(text, x, y, scale);
+        } else {
+            wrapped(canvas, text, x, y - 1.3F, right - x, TWO_LINES, 2);
+        }
+    }
+
+    /** {@link PageCanvas#wrapped} by whole words: written smaller when a word, or all of it, would not fit at {@code scale}. */
+    static float wrapped(PageCanvas canvas, Component text, float x, float y, float width, float scale, int maxLines) {
+        return canvas.wrapped(text, x, y, width, fitted(text, width, scale, maxLines), maxLines);
+    }
+
+    /** How high {@link #wrapped} writes {@code text}. */
+    static float wrappedHeight(Component text, float width, float scale, int maxLines) {
+        Font font = Minecraft.getInstance().font;
+        float drawn = fitted(text, width, scale, maxLines);
+        return Math.min(maxLines, font.getSplitter().splitLines(text, (int) (width / drawn), Style.EMPTY).size()) * font.lineHeight * drawn;
+    }
+
+    /** A name in lines of whole words, each centred on {@code middle}. */
+    static void centred(PageCanvas canvas, Component name, float middle, float y, float width, float scale, int maxLines) {
+        Font font = Minecraft.getInstance().font;
+        float drawn = fitted(name, width, scale, maxLines);
+        List<FormattedText> lines = font.getSplitter().splitLines(name, (int) (width / drawn), Style.EMPTY);
+        for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
+            Component line = Component.literal(lines.get(i).getString());
+            canvas.text(line, middle - canvas.measure(line, drawn) / 2.0F, y + i * font.lineHeight * drawn, drawn);
+        }
+    }
+
+    /** The scale, {@code scale} or less, at which {@code text} takes {@code maxLines} lines at most and no word is broken. */
+    static float fitted(Component text, float width, float scale, int maxLines) {
+        Font font = Minecraft.getInstance().font;
+        int longest = 1;
+        for (String word : text.getString().split("\\s+")) {
+            longest = Math.max(longest, font.width(word));
+        }
+        for (float drawn = scale; drawn > LEAST; drawn -= SMALLER) {
+            int room = (int) (width / drawn);
+            if (longest <= room && font.getSplitter().splitLines(text, room, Style.EMPTY).size() <= maxLines) {
+                return drawn;
+            }
+        }
+        return Math.min(scale, LEAST);
     }
 
     /** A thin rule across a page, from {@code x} for {@code wide}. */
