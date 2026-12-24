@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingItems;
 
@@ -54,6 +55,8 @@ public final class TackleTable {
     public static final String SPOON = feature("spoon");
     public static final String PREDATORS = feature("predators");
     public static final String NEEDS_REEL = feature("needs_reel");
+    /** A template that dresses the blank ({@link RodSkins}): said on the loose template only. */
+    public static final String SKIN = feature("skin");
 
     private TackleTable() {
     }
@@ -123,6 +126,10 @@ public final class TackleTable {
         Part starcatcher = Starcatcher.bobberPart(bobber);
         if (starcatcher != null) {
             return starcatcher;
+        }
+        Part stardew = StardewFishing.bobberPart(bobber.getItem());
+        if (stardew != null) {
+            return stardew;
         }
         return switch (FloatItem.kindOf(bobber)) {
             // Slim: every nibble shows, fish do not notice it; too light to cast far.
@@ -232,7 +239,7 @@ public final class TackleTable {
         };
     }
 
-    /** What a loose part gives wherever it goes (a reel item, a line, a float, a hook, a bait, a spoon); empty for anything else. */
+    /** What a loose part gives wherever it goes (a reel item, a line, a float, a hook, a bait, a spoon, a skin's template); empty for anything else. */
     public static Part of(ItemStack stack) {
         if (stack.isEmpty()) {
             return Part.NONE;
@@ -255,7 +262,7 @@ public final class TackleTable {
         if (Tackle.isBobber(stack)) {
             return bobber(stack);
         }
-        return Part.NONE;
+        return RodSkins.part(RodSkins.of(stack));
     }
 
     /** The reel models' name of a reel item: {@code handson_fishing:copper_reel} is {@code copper}. */

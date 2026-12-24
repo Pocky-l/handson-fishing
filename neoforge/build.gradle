@@ -17,8 +17,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run three times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua) and
-        // with Starcatcher (gameTestServerStarcatcher).
+        // The game tests run four times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Starcatcher (gameTestServerStarcatcher) and with Stardew Fishing (gameTestServerStardewFishing).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -36,6 +36,12 @@ neoForge {
         gameTestServerStarcatcher {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-starcatcher')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerStardewFishing {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-stardewfishing')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -65,6 +71,11 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Stardew Fishing for the game-test run with it.
+    stardewfishing {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -80,6 +91,10 @@ dependencies {
     compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
     starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    // Stardew Fishing: optional, compiled against (only compat/stardew touches it); at run time only in
+    // gameTestServerStardewFishing's mods folder.
+    compileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
+    stardewfishing "maven.modrinth:stardew-fishing:${stardewfishing_version}"
 }
 
 // The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
@@ -100,7 +115,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-starcatcher'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-starcatcher', 'gametest-stardewfishing'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -119,6 +134,11 @@ var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
 tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
+var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
+    from(configurations.stardewfishing)
+    into 'run/gametest-stardewfishing/mods'
+}
+tasks.named('runGameTestServerStardewFishing') { dependsOn syncStardewFishingMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

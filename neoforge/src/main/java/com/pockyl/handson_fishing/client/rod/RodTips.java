@@ -1,5 +1,7 @@
 package com.pockyl.handson_fishing.client.rod;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -94,6 +96,11 @@ public final class RodTips {
     public static boolean cameraPass() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.getEntityRenderDispatcher().camera == minecraft.gameRenderer.mainCamera();
+    }
+
+    /** Whether the projection now is flat (orthographic): a screen draws, not the camera. */
+    static boolean flat() {
+        return RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
     }
 
     /** Where the line of the rod {@code angler} fishes with leaves its tip, in the world. */

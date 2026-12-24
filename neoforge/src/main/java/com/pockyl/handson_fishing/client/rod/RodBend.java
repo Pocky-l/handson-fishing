@@ -44,7 +44,7 @@ public final class RodBend {
     private static final float AXIS = 8.0F;
     /** Toward the line when there is none to look at: the guides' side. */
     private static final Vector3f GUIDES_SIDE = new Vector3f(0.0F, 0.0F, -1.0F);
-    /** The last way each holder's line ran, for a shader's shadow pass (drawn from the sun, where the camera's view is not). */
+    /** The last way each holder's line ran, for a shader's shadow pass (drawn from the sun) and a screen's doll: no camera's view there. */
     private static final Map<Integer, Vector3f> LAST_WAY = new HashMap<>();
 
     /** Along the rod from the handle, at each step: the turn, and the axis' rise and its lean toward the line. */
@@ -103,7 +103,7 @@ public final class RodBend {
     private static Vector3f way(LivingEntity holder, Matrix4f toModel, float partialTick) {
         Vector3f last = LAST_WAY.get(holder.getId());
         TackleEntity tackle = holder instanceof Player player ? AnglerLink.of(player) : null;
-        if (Hanging.shadowPass() || tackle == null) {
+        if (Hanging.shadowPass() || RodTips.flat() || tackle == null) {
             return last != null ? new Vector3f(last) : new Vector3f(GUIDES_SIDE);
         }
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
@@ -175,43 +175,47 @@ public final class RodBend {
     void draw(PoseStack pose, RodBuffers buffers, List<BakedQuad> quads, ItemStack stack, int light, int overlay) {
         Matrix4f matrix = pose.last().pose();
         Matrix3f normals = pose.last().normal();
-        Corner[] c = corners;
         RodParts parts = RodParts.of(stack);
         for (BakedQuad quad : quads) {
-            VertexConsumer out = buffers.getBuffer(quad.materialInfo().itemRenderType());
             int colour = quad.materialInfo().isTinted() && parts != null ? parts.tint(quad.materialInfo().tintIndex()) : -1;
-            float r = (colour >> 16 & 255) / 255.0F;
-            float g = (colour >> 8 & 255) / 255.0F;
-            float b = (colour & 255) / 255.0F;
-            float top = -Float.MAX_VALUE;
-            for (int v = 0; v < 4; v++) {
-                c[v].read(quad, v);
-                top = Math.max(top, c[v].y);
-            }
-            face.set(quad.direction().getUnitVec3f());
-            if (top <= BASE_Y || face.y != 0.0F) {
-                emit(out, matrix, normals, c[0], c[1], c[2], c[3], face, r, g, b, light, overlay);
-                continue;
-            }
-            // A side face: cut into one-pixel slices along its height so it follows the curve.
-            boolean firstEdgeUp = Math.abs(c[1].y - c[0].y) > Math.abs(c[2].y - c[1].y);
-            Corner a0 = c[0];
-            Corner a1 = firstEdgeUp ? c[1] : c[3];
-            Corner b0 = firstEdgeUp ? c[3] : c[1];
-            Corner b1 = c[2];
-            int slices = Math.max(1, Mth.ceil(Math.abs(a1.y - a0.y)));
-            for (int k = 0; k < slices; k++) {
-                float t0 = (float) k / slices;
-                float t1 = (float) (k + 1) / slices;
-                p0.lerp(a0, a1, t0);
-                p1.lerp(a0, a1, t1);
-                q0.lerp(b0, b1, t0);
-                q1.lerp(b0, b1, t1);
-                if (firstEdgeUp) {
-                    emit(out, matrix, normals, p0, p1, q1, q0, face, r, g, b, light, overlay);
-                } else {
-                    emit(out, matrix, normals, p0, q0, q1, p1, face, r, g, b, light, overlay);
-                }
+            buffers.body(quad, stack.hasFoil(), out -> bent(out, matrix, normals, quad, colour, light, overlay));
+        }
+    }
+
+    /** One quad of the rod, bent. */
+    private void bent(VertexConsumer out, Matrix4f matrix, Matrix3f normals, BakedQuad quad, int colour, int light, int overlay) {
+        Corner[] c = corners;
+        float r = (colour >> 16 & 255) / 255.0F;
+        float g = (colour >> 8 & 255) / 255.0F;
+        float b = (colour & 255) / 255.0F;
+        float top = -Float.MAX_VALUE;
+        for (int v = 0; v < 4; v++) {
+            c[v].read(quad, v);
+            top = Math.max(top, c[v].y);
+        }
+        face.set(quad.direction().getUnitVec3f());
+        if (top <= BASE_Y || face.y != 0.0F) {
+            emit(out, matrix, normals, c[0], c[1], c[2], c[3], face, r, g, b, light, overlay);
+            return;
+        }
+        // A side face: cut into one-pixel slices along its height so it follows the curve.
+        boolean firstEdgeUp = Math.abs(c[1].y - c[0].y) > Math.abs(c[2].y - c[1].y);
+        Corner a0 = c[0];
+        Corner a1 = firstEdgeUp ? c[1] : c[3];
+        Corner b0 = firstEdgeUp ? c[3] : c[1];
+        Corner b1 = c[2];
+        int slices = Math.max(1, Mth.ceil(Math.abs(a1.y - a0.y)));
+        for (int k = 0; k < slices; k++) {
+            float t0 = (float) k / slices;
+            float t1 = (float) (k + 1) / slices;
+            p0.lerp(a0, a1, t0);
+            p1.lerp(a0, a1, t1);
+            q0.lerp(b0, b1, t0);
+            q1.lerp(b0, b1, t1);
+            if (firstEdgeUp) {
+                emit(out, matrix, normals, p0, p1, q1, q0, face, r, g, b, light, overlay);
+            } else {
+                emit(out, matrix, normals, p0, q0, q1, p1, face, r, g, b, light, overlay);
             }
         }
     }

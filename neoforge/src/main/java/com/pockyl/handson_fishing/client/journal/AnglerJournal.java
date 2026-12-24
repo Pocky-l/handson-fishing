@@ -214,13 +214,14 @@ public final class AnglerJournal implements BookSource {
         float x = 5.0F;
         float wide = canvas.width() - FOLD - x - 3.0F;
         canvas.item(new ItemStack(FishingItems.ROD.get()), x, 4.0F, 14.0F);
-        canvas.text(Component.translatable(JOURNAL + "level.title", level), x + 17.0F, 5.0F, 0.75F);
-        canvas.text(Component.translatable("rank." + KEY + "." + level).withStyle(ChatFormatting.DARK_AQUA), x + 17.0F, 13.0F, 0.55F);
+        Ink.heading(canvas, Component.translatable(JOURNAL + "level.title", level), x + 17.0F, x + wide, 5.0F, 0.75F);
+        Ink.heading(canvas, Component.translatable("rank." + KEY + "." + level).withStyle(ChatFormatting.DARK_AQUA), x + 17.0F, x + wide,
+                13.0F, 0.55F);
         rank(canvas, progress, x, 22.0F, wide);
         Ink.rule(canvas, x, 44.0F, wide);
         float y = 47.0F;
         if (progress.catches() == 0) {
-            canvas.wrapped(Component.translatable(JOURNAL + "no_fish"), x, y + 1.0F, wide, 0.5F, 3);
+            Ink.wrapped(canvas, Component.translatable(JOURNAL + "no_fish"), x, y + 1.0F, wide, 0.5F, 3);
         } else {
             tally(canvas, new ItemStack(Items.COD), Component.translatable(JOURNAL + "stat.caught", progress.catches()), x, y, wide);
             tally(canvas, new ItemStack(Items.ANVIL), Component.translatable(JOURNAL + "stat.heaviest",
@@ -261,9 +262,10 @@ public final class AnglerJournal implements BookSource {
             needs.forEach(need -> about.add(LevelGates.text(need).copy().withStyle(ChatFormatting.GRAY)));
         }
         Slip.tip(canvas, x, y - 2.0F, wide, 7.0F, about);
-        canvas.wrapped(under, x, y + 5.0F, wide, 0.45F, 1);
+        // One line, a little smaller if that keeps its number on it; two for the waters still to fish.
+        float high = Ink.wrapped(canvas, under, x, y + 5.0F, wide, 0.45F, canvas.measure(under, 0.4F) <= wide ? 1 : 2);
         // What bites now, in one line: the most the level keeps away.
-        canvas.wrapped(Component.translatable(JOURNAL + bites(level)), x, y + 11.0F, wide, 0.45F, 2);
+        Ink.wrapped(canvas, Component.translatable(JOURNAL + bites(level)), x, y + 5.0F + Math.max(6.0F, high), wide, 0.45F, 2);
     }
 
     private static String bites(int level) {
@@ -279,7 +281,7 @@ public final class AnglerJournal implements BookSource {
 
     private static void tally(PageCanvas canvas, ItemStack icon, Component text, float x, float y, float wide) {
         canvas.item(icon, x, y, 7.0F);
-        canvas.wrapped(text, x + 9.0F, y + 1.5F, wide - 9.0F, 0.5F, 1);
+        Ink.wrapped(canvas, text, x + 9.0F, y + 1.5F, wide - 9.0F, 0.5F, 1);
     }
 
     /** The door to the fish: three of them (caught ones in colour), the count, all of it a link to the grid. */
@@ -295,7 +297,8 @@ public final class AnglerJournal implements BookSource {
                 canvas.silhouette(fish, x + 1.5F + i * 9.0F, y + 2.0F, 8.0F, 0xFF000000);
             }
         }
-        canvas.text(Component.translatable(JOURNAL + "fish.title", progress.kindsOf(kinds), kinds.size()), x + 30.0F, y + 3.5F, 0.55F);
+        Ink.heading(canvas, Component.translatable(JOURNAL + "fish.title", progress.kindsOf(kinds), kinds.size()), x + 30.0F,
+                x + wide - 1.0F, y + 3.5F, 0.55F);
         canvas.link(x, y, wide, high, door);
     }
 
@@ -315,7 +318,7 @@ public final class AnglerJournal implements BookSource {
                 canvas.rect(x, y, TILE_WIDE, TILE_HIGH - 1.0F, Ink.WELL, 0);
             }
             canvas.item(chapter.icon.get(), x + 1.0F, y + 1.0F, 10.0F);
-            canvas.wrapped(chapter.title(), x + 12.5F, y + 2.0F, TILE_WIDE - 13.0F, 0.45F, 2);
+            Ink.wrapped(canvas, chapter.title(), x + 12.5F, y + 2.0F, TILE_WIDE - 13.0F, 0.45F, 2);
             if (chapter.done.test(progress)) {
                 canvas.text(Component.literal("✔").withStyle(ChatFormatting.DARK_GREEN), x + 8.0F, y + 6.5F, 0.5F);
             }
