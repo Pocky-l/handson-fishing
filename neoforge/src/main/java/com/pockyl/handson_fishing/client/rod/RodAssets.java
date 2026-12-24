@@ -10,6 +10,7 @@ import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
 import com.pockyl.handson_fishing.look.RodLayout;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.rod.FloatItem;
+import com.pockyl.handson_fishing.rod.RodSkins;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +60,11 @@ public final class RodAssets {
 
     static Identifier body(RodMaterial material) {
         return HandsOnFishing.id("item/rod/body/" + material.modelName());
+    }
+
+    /** The body a blank wears in a skin ({@link RodSkins}): the wooden one's shape on a sheet of its own. */
+    static Identifier skin(String name) {
+        return HandsOnFishing.id("item/rod/body/skin/" + name);
     }
 
     public static Identifier reel(String kind) {
@@ -125,6 +131,7 @@ public final class RodAssets {
         for (RodMaterial material : RodMaterial.values()) {
             ids.add(body(material));
         }
+        RodSkins.names().forEach(name -> ids.add(skin(name)));
         for (String kind : REELS) {
             ids.add(reel(kind));
             ids.add(crank(kind));

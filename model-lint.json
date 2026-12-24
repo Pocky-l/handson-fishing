@@ -16,6 +16,16 @@
       "why": "the rod item's model is replaced by the composed rod on every resource load; this one is only its stand-in"
     },
     {
+      "model": "handson_fishing:item/rod",
+      "element": "*",
+      "face": "*",
+      "flags": [
+        "density",
+        "stretch"
+      ],
+      "why": "the stand-in is the wooden body itself (its parent), allowed below: the knob is 1.5 px high over a whole-texel island of 2, the sections taper"
+    },
+    {
       "model": "handson_fishing:item/rod/reel/coil",
       "element": "*",
       "face": "*",

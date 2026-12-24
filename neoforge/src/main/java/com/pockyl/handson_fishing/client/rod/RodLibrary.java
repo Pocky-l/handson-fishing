@@ -140,7 +140,11 @@ final class RodLibrary {
 
     @Nullable
     private ComposedRod compose(Look look) {
-        Part body = models.apply(RodAssets.body(look.material()));
+        Part body = models.apply(look.skin() == null ? RodAssets.body(look.material()) : RodAssets.skin(look.skin()));
+        if (body == null && look.skin() != null) {
+            // A skin no resource pack has: the blank under it.
+            body = models.apply(RodAssets.body(look.material()));
+        }
         if (body == null) {
             return null;
         }
@@ -171,10 +175,10 @@ final class RodLibrary {
     }
 
     /**
-     * What a composed rod is made of: the blank's material, the reel on it (null for none), whether line is wound on that reel,
+     * What a composed rod is made of: the blank's material, its skin (null for a bare one), the reel on it (null for none), whether line is wound on that reel,
      * and whether it is cast (then nothing dangles from its tip).
      */
-    record Look(RodMaterial material, @Nullable String reel, boolean line, boolean cast) {
+    record Look(RodMaterial material, @Nullable String skin, @Nullable String reel, boolean line, boolean cast) {
     }
 
     /** A model hung on the line, with its lowest point in its own pixels. */

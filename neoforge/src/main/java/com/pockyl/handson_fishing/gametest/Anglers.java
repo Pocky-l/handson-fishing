@@ -33,6 +33,9 @@ import java.util.AbstractSet;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.UUID;
+import java.util.AbstractSet;
+import java.util.Collections;
+import java.util.Iterator;
 
 /**
  * Anglers for the tests: one on the bank of the test pool (structure {@code pool}: 9 x 9 inside a glass rim, the tests pour the
@@ -109,13 +112,19 @@ final class Anglers {
         ServerPlayer joining = new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        // NeoForge refuses a payload on a channel the connection never agreed on, and other mods (Starcatcher's libraries) send
-        // theirs at login: the test player takes other mods' payloads, while ours stay unsent, as to a client without the mod.
-        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new OtherModsChannels());
+        takesOtherMods(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, joining,
                 net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
         joining.teleportTo(level, bank.x, bank.y, bank.z, java.util.Set.of(), 0.0F, 30.0F, true);
         return joining;
+    }
+
+    /**
+     * NeoForge refuses a payload on a channel the connection never agreed on, and other mods (Starcatcher's libraries) send theirs at login: the test
+     * player takes other mods' payloads, while ours stay unsent, as to a client without the mod.
+     */
+    static void takesOtherMods(Connection connection) {
+        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new OtherModsChannels());
     }
 
     /** Every channel but ours and NeoForge's own (its config sync on 26.x wants a player who logged in through the real steps). */

@@ -23,17 +23,21 @@ public final class TackleStats {
     public static final int MAX_BONUS = 3;
 
     /**
-     * The pieces stats are read from: the blank's material, the reel's kind (null: none), the four tackle slots and the lure
+     * The pieces stats are read from: the blank's material and its skin (null: none), the reel's kind (null: none), the four tackle slots and the lure
      * (empty: none; with one, the hook, the float and the bait are not counted).
      */
-    public record Rig(RodMaterial material, @Nullable String reel, ItemStack line, ItemStack hook, ItemStack bobber, ItemStack bait,
-                      ItemStack lure) {
+    public record Rig(RodMaterial material, @Nullable String skin, @Nullable String reel, ItemStack line, ItemStack hook,
+                      ItemStack bobber, ItemStack bait, ItemStack lure) {
         public Rig(RodMaterial material, @Nullable String reel, ItemStack line, ItemStack hook, ItemStack bobber, ItemStack bait) {
-            this(material, reel, line, hook, bobber, bait, ItemStack.EMPTY);
+            this(material, null, reel, line, hook, bobber, bait, ItemStack.EMPTY);
         }
 
         Rig withLure(ItemStack lure) {
-            return new Rig(material, reel, line, hook, bobber, bait, lure);
+            return new Rig(material, skin, reel, line, hook, bobber, bait, lure);
+        }
+
+        Rig withSkin(String skin) {
+            return new Rig(material, skin, reel, line, hook, bobber, bait, lure);
         }
     }
 
@@ -62,8 +66,8 @@ public final class TackleStats {
         String reel = ours ? RodData.reelKind(rod) : "wooden";
         // A vanilla rod has no tackle slots: its tag holds none. A retired Aquaculture rod's are read as ours.
         var slots = RodTackle.slots(rod);
-        return new Rig(material, reel, slots.getStackInSlot(RodTackle.LINE), slots.getStackInSlot(RodTackle.HOOK),
-                slots.getStackInSlot(RodTackle.BOBBER), slots.getStackInSlot(RodTackle.BAIT), ours ? RodData.lure(rod) : ItemStack.EMPTY);
+        return new Rig(material, ours ? RodData.skin(rod) : null, reel, slots.getStackInSlot(RodTackle.LINE),
+                slots.getStackInSlot(RodTackle.HOOK), slots.getStackInSlot(RodTackle.BOBBER), slots.getStackInSlot(RodTackle.BAIT), ours ? RodData.lure(rod) : ItemStack.EMPTY);
     }
 
     public static TackleStats of(Rig rig) {
@@ -74,9 +78,9 @@ public final class TackleStats {
         List<String> features = new ArrayList<>();
         // A spoon takes the line's end: the hook, the float and the bait wait unused in their slots.
         List<TackleTable.Part> parts = rig.lure().isEmpty()
-                ? List.of(TackleTable.blank(rig.material()), TackleTable.reel(rig.reel()), TackleTable.line(rig.line()),
+                ? List.of(TackleTable.blank(rig.material()), RodSkins.part(rig.skin()), TackleTable.reel(rig.reel()), TackleTable.line(rig.line()),
                         TackleTable.hook(rig.hook()), TackleTable.bobber(rig.bobber()), TackleTable.bait(rig.bait()))
-                : List.of(TackleTable.blank(rig.material()), TackleTable.reel(rig.reel()), TackleTable.line(rig.line()),
+                : List.of(TackleTable.blank(rig.material()), RodSkins.part(rig.skin()), TackleTable.reel(rig.reel()), TackleTable.line(rig.line()),
                         TackleTable.spoon(rig.lure()));
         for (TackleTable.Part part : parts) {
             part.points().forEach((stat, points) -> sum.merge(stat, points, Integer::sum));
@@ -96,7 +100,7 @@ public final class TackleStats {
 
     /**
      * The rod's stats with {@code part} put on in place of what is there (a reel, a line, a float, a hook, a bait, a spoon), or with the
-     * blank it installs; null when it is no part of a rod.
+     * blank it installs or the skin it dresses it in; null when it is no part of a rod.
      */
     @Nullable
     public static TackleStats withPart(ItemStack rod, ItemStack part) {
@@ -114,25 +118,25 @@ public final class TackleStats {
             return rod.getItem() instanceof RodItem ? rig.withLure(part) : null;
         }
         if (part.is(FishingItems.REELS)) {
-            return new Rig(rig.material(), TackleTable.reelKind(part), rig.line(), rig.hook(), rig.bobber(), rig.bait(), rig.lure());
+            return new Rig(rig.material(), rig.skin(), TackleTable.reelKind(part), rig.line(), rig.hook(), rig.bobber(), rig.bait(), rig.lure());
         }
         if (Tackle.isHook(part)) {
-            return new Rig(rig.material(), rig.reel(), rig.line(), part, rig.bobber(), rig.bait(), rig.lure());
+            return new Rig(rig.material(), rig.skin(), rig.reel(), rig.line(), part, rig.bobber(), rig.bait(), rig.lure());
         }
         if (Tackle.isBait(part)) {
-            return new Rig(rig.material(), rig.reel(), rig.line(), rig.hook(), rig.bobber(), part, rig.lure());
+            return new Rig(rig.material(), rig.skin(), rig.reel(), rig.line(), rig.hook(), rig.bobber(), part, rig.lure());
         }
         if (Tackle.isLine(part)) {
-            return new Rig(rig.material(), rig.reel(), part, rig.hook(), rig.bobber(), rig.bait(), rig.lure());
+            return new Rig(rig.material(), rig.skin(), rig.reel(), part, rig.hook(), rig.bobber(), rig.bait(), rig.lure());
         }
         if (Tackle.isBobber(part)) {
-            return new Rig(rig.material(), rig.reel(), rig.line(), rig.hook(), part, rig.bait(), rig.lure());
+            return new Rig(rig.material(), rig.skin(), rig.reel(), rig.line(), rig.hook(), part, rig.bait(), rig.lure());
         }
         RodMaterial material = BlankMaterials.installedBy(part);
         if (material != null && rod.getItem() instanceof RodItem && BlankMaterials.installs(rod, part.copyWithCount(BlankMaterials.COST))) {
-            return new Rig(material, rig.reel(), rig.line(), rig.hook(), rig.bobber(), rig.bait(), rig.lure());
+            return new Rig(material, rig.skin(), rig.reel(), rig.line(), rig.hook(), rig.bobber(), rig.bait(), rig.lure());
         }
-        return null;
+        return RodSkins.fits(rod, part) ? rig.withSkin(RodSkins.of(part)) : null;
     }
 
     public int get(Stat stat) {

@@ -4,6 +4,7 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -20,7 +21,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.Config;
+import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
@@ -43,7 +46,7 @@ import java.util.List;
  * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
  * angler's journal and progress take the fish (and Starcatcher's guide, with it); a trophy chimes. No fished event is sent: other mods'
  * fishing never sees ours. With Starcatcher a catch may be golden, go into the bucket on the hook alive, come with more of its
- * kind (its hats) or come out of the water as a creature ({@link Starcatcher#landed}).
+ * kind (its hats), bring the rod template it guards or come out of the water as a creature ({@link Starcatcher#landed}).
  */
 final class Landing {
     private Landing() {
@@ -119,6 +122,14 @@ final class Landing {
                 // With Starcatcher's hats: more of the fish come up with it.
                 for (int more = Starcatcher.effects(angler, rod).extraFish(perfect); more > 0; more--) {
                     caught.add(new ItemStack(first.getItem()));
+                }
+            }
+            if (angler instanceof ServerPlayer player && first.is(ItemTags.FISHES)) {
+                ItemStack template = Starcatcher.template(player, first, perfect);
+                if (!template.isEmpty()) {
+                    player.sendSystemMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".template",
+                            template.getHoverName(), FishGuide.name(first)));
+                    caught.add(template);
                 }
             }
             Release.notInHand(angler);

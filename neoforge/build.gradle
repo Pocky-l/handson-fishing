@@ -17,12 +17,18 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run alone (only Diegesis in the mods folder). No run with Aquaculture or Starcatcher on this line:
-        // Aquaculture has no 26.4 build, Starcatcher's 26.4 builds ask for Minecraft 26.4 exactly and refuse 26.4.1.
+        // The game tests run twice: alone (only Diegesis in the mods folder) and with Starcatcher (gameTestServerStarcatcher),
+        // that one on Minecraft 26.4 (gradle.properties). No run with Aquaculture on this line: it has no 26.4 build.
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
             gameDirectory = project.file('run/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerStarcatcher {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-starcatcher')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -47,6 +53,11 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // The build of it that the game tests run with (the mods it needs are nested in its jar).
+    starcatcherRun {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -55,10 +66,11 @@ dependencies {
     // Aquaculture 2: optional. Compiled against its 26.3 build (only compat/aquaculture touches it); no 26.4 build to run.
     compileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
     // Starcatcher: optional, compiled against its 26.4 build (only compat/starcatcher touches it), with the libraries nested
-    // in its jar (starcatcherLibs); not run on this line (its 26.4 builds refuse Minecraft 26.4.1).
+    // in its jar (starcatcherLibs); gameTestServerStarcatcher runs a later one (gradle.properties).
     compileOnly "maven.modrinth:starcatcher:${starcatcher_version}"
     compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
     starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
+    starcatcherRun "maven.modrinth:starcatcher:${starcatcher_run_version}"
     compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
 }
 
@@ -75,7 +87,7 @@ tasks.register('starcatcherLibs', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-starcatcher'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -88,6 +100,11 @@ var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     }
 }
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
+var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
+    from(configurations.starcatcherRun)
+    into 'run/gametest-starcatcher/mods'
+}
+tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [

@@ -21,6 +21,7 @@ import com.pockyl.handson_fishing.look.RodTints;
  * <p>Our rod shows only what was put on it. The retired rods (Aquaculture's and vanilla's, still in old worlds) keep the full
  * look of phase 1: a wooden reel, a line and the float whatever their slots hold.
  *
+ * @param skin        the blank's skin ({@link RodSkins}), null for a bare blank
  * @param reel        the kind of reel on it ({@code wooden}), as its models are named; null without one
  * @param line        whether a line is on (always for a retired rod)
  * @param bobber      whether a bobber is on (always for a retired rod: the default float)
@@ -34,14 +35,15 @@ import com.pockyl.handson_fishing.look.RodTints;
  *                    the hook and the bait are not drawn
  * @param lureColor   the spoon's painted back
  */
-public record RodParts(RodMaterial material, @Nullable String reel, boolean line, boolean bobber, @Nullable String hook, @Nullable Item bait,
+public record RodParts(RodMaterial material, @Nullable String skin, @Nullable String reel, boolean line, boolean bobber,
+                       @Nullable String hook, @Nullable Item bait,
                        int lineColor, int bobberColor, int floatBody, int bands, String floatKind, LineStyle lineStyle,
                        @Nullable String lure, int lureColor) {
     /** The reel a retired rod shows. */
     private static final String RETIRED_REEL = "wooden";
 
     /** Nothing in the tackle slots. */
-    private static final RodParts NO_TACKLE = new RodParts(RodMaterial.WOODEN, null, false, false, null, null, DyeRamps.AQUACULTURE_LINE,
+    private static final RodParts NO_TACKLE = new RodParts(RodMaterial.WOODEN, null, null, false, false, null, null, DyeRamps.AQUACULTURE_LINE,
             DyeRamps.AQUACULTURE_BOBBER, DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.DEFAULT_KIND, LineStyle.PLAIN, null,
             0xFFFFFF);
     /**
@@ -54,7 +56,7 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
 
     /** A retired rod of this material with nothing put on it. */
     public static RodParts plain(RodMaterial material) {
-        return NO_TACKLE.on(material, RETIRED_REEL, true);
+        return NO_TACKLE.on(material, null, RETIRED_REEL, true);
     }
 
     /** What the stack carries; null when it is no rod. Cheap enough for every frame: the tackle is read once per change. */
@@ -67,9 +69,9 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         }
         RodParts tackle = tackle(stack);
         if (!ours) {
-            return tackle.on(material, RETIRED_REEL, true);
+            return tackle.on(material, null, RETIRED_REEL, true);
         }
-        RodParts parts = tackle.on(material, RodData.reelKind(stack), false);
+        RodParts parts = tackle.on(material, RodData.skin(stack), RodData.reelKind(stack), false);
         ItemContainerContents lure = RodData.lureTag(stack);
         if (lure == null) {
             return parts;
@@ -104,23 +106,23 @@ public record RodParts(RodMaterial material, @Nullable String reel, boolean line
         ItemStack bait = slots.getStackInSlot(RodTackle.BAIT);
         ItemStack line = slots.getStackInSlot(RodTackle.LINE);
         ItemStack bobber = slots.getStackInSlot(RodTackle.BOBBER);
-        return new RodParts(RodMaterial.WOODEN, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
+        return new RodParts(RodMaterial.WOODEN, null, null, !line.isEmpty(), !bobber.isEmpty(), hook.isNone() ? null : hook.name(),
                 bait.isEmpty() ? null : bait.getItem(), lineColorOf(line),
                 color(bobber, Starcatcher.floatColor(bobber, DyeRamps.AQUACULTURE_BOBBER)),
                 DyeRamps.FLOAT_BODY, DyeRamps.THREAD_BANDS, FloatItem.kindOf(bobber), LineItem.styleOf(line), null, 0xFFFFFF);
     }
 
-    /** These parts on a rod of {@code material} with {@code reel}; {@code full}: a retired rod, line and float always shown. */
-    private RodParts on(RodMaterial material, @Nullable String reel, boolean full) {
-        return new RodParts(material, reel, full || line, full || bobber, hook, bait, lineColor, bobberColor, floatBody, bands, floatKind,
-                lineStyle, lure, lureColor);
+    /** These parts on a rod of {@code material} in {@code skin} with {@code reel}; {@code full}: a retired rod, line and float always shown. */
+    private RodParts on(RodMaterial material, @Nullable String skin, @Nullable String reel, boolean full) {
+        return new RodParts(material, skin, reel, full || line, full || bobber, hook, bait, lineColor, bobberColor, floatBody, bands,
+                floatKind, lineStyle, lure, lureColor);
     }
 
     /** These parts with {@code spoon} clipped to the line's end (read anew each time: the lure is not in the cached tackle). */
     private RodParts withLure(ItemStack spoon) {
         String metal = SpoonItem.metalOf(spoon);
-        return metal == null ? this : new RodParts(material, reel, line, bobber, hook, bait, lineColor, bobberColor, floatBody, bands,
-                floatKind, lineStyle, metal, color(spoon, 0xFFFFFF));
+        return metal == null ? this : new RodParts(material, skin, reel, line, bobber, hook, bait, lineColor, bobberColor, floatBody,
+                bands, floatKind, lineStyle, metal, color(spoon, 0xFFFFFF));
     }
 
     /** Whether a spoon is on: the float, the hook and the bait are not drawn. */
