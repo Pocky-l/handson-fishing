@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
@@ -144,8 +145,11 @@ public final class Unhook {
         return true;
     }
 
-    /** The free hand in first person while it takes the catch off the hook: drawn here in place of the off hand's own. */
-    @SubscribeEvent
+    /**
+     * The free hand in first person while it takes the catch off the hook: drawn here in place of the off hand's own. Last, so a
+     * mod that takes the hands away altogether is not given one back.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderHand(RenderHandEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         AbstractClientPlayer player = minecraft.player;
