@@ -1,0 +1,41 @@
+{
+  "allow": [
+    {
+      "texture": "item/rod/*_light.png",
+      "codes": [
+        "C001",
+        "C002",
+        "C003",
+        "C009"
+      ],
+      "why": "white dye mask: one flat tone by design, the item colour tints it in code"
+    },
+    {
+      "texture": "item/rod/*_base.png",
+      "codes": [
+        "C001",
+        "C002",
+        "C003",
+        "C009"
+      ],
+      "why": "white dye mask: one flat tone by design, the item colour tints it in code"
+    },
+    {
+      "texture": "item/rod/*_shadow.png",
+      "codes": [
+        "C001",
+        "C002",
+        "C003",
+        "C009"
+      ],
+      "why": "white dye mask: one flat tone by design, the item colour tints it in code"
+    },
+    {
+      "texture": "item/rod/float_stardew_quality.png",
+      "codes": [
+        "C002"
+      ],
+      "why": "source sheet in art/: the float's tiny faces side by side read as one region there; the shipped sheets, checked face by face, pass"
+    }
+  ]
+}

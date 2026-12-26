@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.client;
 
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.EventPriority;
@@ -10,7 +11,10 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
-import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.journal.BeingRead;
+import com.pockyl.handson_fishing.client.journal.JournalBehavior;
+import com.pockyl.handson_fishing.client.journal.JournalBody;
+import com.pockyl.handson_fishing.client.journal.ReaderLayer;
 import com.pockyl.handson_fishing.client.journal.VrJournal;
 import com.pockyl.handson_fishing.client.rod.RodAssets;
 import com.pockyl.handson_fishing.client.rod.RodModels;
@@ -38,6 +42,9 @@ public final class FishingClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RodModels::registerStandalone);
+        modBus.addListener(JournalBody::registerModels);
+        // The journal being read is the open book in its reader's hands.
+        modBus.addListener((RegisterConditionalItemModelPropertyEvent event) -> event.register(HandsOnFishing.id("being_read"), BeingRead.MAP_CODEC));
         // Before the first model load: the scene's ghosts are models of ours outside Diegesis' own folder.
         RodAssets.ghosts().forEach(DiegesisClient::registerModel);
         modBus.addListener(RodModels::modifyBakingResult);
@@ -51,6 +58,7 @@ public final class FishingClient {
                     }, (entity, state) -> {
                         FishPose.extract(entity, state);
                         FishLook.extract(entity, state);
+                        ReaderLayer.extract(entity, state);
                     });
             if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
                 com.pockyl.handson_fishing.compat.aquaculture.AquaClient.registerRenderStateModifiers(event);
@@ -59,6 +67,7 @@ public final class FishingClient {
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));
         modBus.addListener(FishingClient::registerRenderers);
+        modBus.addListener(ReaderLayer::register);
         modBus.addListener(FishingClient::setup);
         modBus.addListener(FishingClient::registerParticles);
         // Last, so a fish another mod does not draw is never left tilted.
@@ -96,7 +105,7 @@ public final class FishingClient {
         // Before the rod's: a hand with a catch in it holds nothing else.
         WorldHands.registerLook(HandsOnFishing.id("catch"), new HandCatch.Look());
         WorldHands.registerLook(HandsOnFishing.id("rod"), new RodLook());
-        DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
+        DiegesisClient.addBehavior(HandsOnFishing.id("journal"), view -> new JournalBehavior());
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

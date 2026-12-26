@@ -1,7 +1,5 @@
 package com.pockyl.handson_fishing.angler;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -15,6 +13,7 @@ import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,37 +24,39 @@ import java.util.Map;
 
 /**
  * Every fish our rod catches in this game and where it lives: the journal's catalogue. Vanilla's four and Aquaculture's (its loot
- * table's biome checks, written out here), then Starcatcher's fish of the water read from its data (synced to every client, so
- * the client's book agrees with the server), then any fish a data pack gives weights to ({@link FishTraits}). Also the
+ * table's biome checks, written out here), then Starcatcher's fish of the water read from its data (synced to every
+ * client, so the client's book agrees with the server), then any fish a data pack gives weights to or the fishing table holds
+ * ({@link FishTraits#listed}). Also the
  * tackle and level each kind wants, worked out from its weights.
  */
 public final class FishGuide {
-    /** Where a kind is caught, as Aquaculture's loot table puts it (Starcatcher's places mapped onto it); each with an icon. */
+    /** Where a kind is caught, as Aquaculture's loot table puts it (Starcatcher's places mapped onto it). */
     public enum Habitat {
-        ANY(Items.WATER_BUCKET),
-        FRESH(Items.SUGAR_CANE),
-        COLD_SEA(Items.ICE),
-        COOL_SEA(Items.SEAGRASS),
-        SEA(Items.KELP),
-        DRY(Items.DEAD_BUSH),
-        JUNGLE(Items.JUNGLE_SAPLING),
-        SWAMP(Items.LILY_PAD),
-        MUSHROOM(Items.RED_MUSHROOM),
+        ANY,
+        FRESH,
+        COLD_SEA,
+        COOL_SEA,
+        SEA,
+        DRY,
+        JUNGLE,
+        SWAMP,
+        MUSHROOM,
         /** Cave waters: Starcatcher's underground fish (none of vanilla's or Aquaculture's). */
-        UNDERGROUND(Items.POINTED_DRIPSTONE),
+        UNDERGROUND,
         /** Lava, fished with a lava-proof hook: Starcatcher's and Lava Fishing's lava fish. */
-        LAVA(Items.LAVA_BUCKET),
+        LAVA,
         /** Sky and void, fished in the air on Starcatcher's cloud bobber, which hangs there over a drop: its fish of the air. */
-        VOID(Items.ENDER_PEARL);
+        VOID;
 
-        private final Item icon;
-
-        Habitat(Item icon) {
-            this.icon = icon;
-        }
-
-        public Item icon() {
-            return icon;
+        /** The habitat of this name in lower case, as data files write it; null for none. */
+        @Nullable
+        public static Habitat byName(String name) {
+            for (Habitat habitat : values()) {
+                if (habitat.name().toLowerCase(Locale.ROOT).equals(name)) {
+                    return habitat;
+                }
+            }
+            return null;
         }
 
         public String key() {
@@ -73,9 +74,6 @@ public final class FishGuide {
             this(kind, habitat, List.of(), List.of());
         }
     }
-
-    /** Lava Fishing's namespace: its fish are lava fish, named in our weight data. */
-    private static final String LAVA_FISHING = "lavafishing";
 
     /** Vanilla's and Aquaculture's kinds: the book's own, by which the level gates are measured. */
     private static final Map<String, Habitat> HABITATS = new LinkedHashMap<>();
@@ -164,7 +162,7 @@ public final class FishGuide {
 
     private static Catalogue catalogue() {
         Object starcatcher = Starcatcher.journalSource();
-        Object data = FishTraits.all();
+        Object data = FishTraits.version();
         Catalogue known = catalogue;
         if (known != null && known.starcatcher() == starcatcher && known.data() == data) {
             return known;
@@ -176,11 +174,11 @@ public final class FishGuide {
         for (Entry entry : Starcatcher.journal()) {
             entries.putIfAbsent(entry.kind(), entry);
         }
-        // Fish a data pack gives weights to: a pack names the fish its loot brings to the hook (ours name Lava Fishing's lava fish).
-        FishTraits.all().keySet().stream().filter(kind -> !entries.containsKey(kind))
-                .sorted(Comparator.comparing(kind -> String.valueOf(BuiltInRegistries.ITEM.getKey(kind))))
-                .forEach(kind -> entries.put(kind, new Entry(kind,
-                        BuiltInRegistries.ITEM.getKey(kind).getNamespace().equals(LAVA_FISHING) ? Habitat.LAVA : Habitat.ANY)));
+        // Fish a data file names, ours or a pack's, and those of the fishing table.
+        FishTraits.listed().entrySet().stream().filter(listed -> !entries.containsKey(listed.getKey()))
+                .sorted(Comparator.comparing(listed -> String.valueOf(BuiltInRegistries.ITEM.getKey(listed.getKey()))))
+                .forEach(listed -> entries.put(listed.getKey(), new Entry(listed.getKey(), listed.getValue().habitat(),
+                        listed.getValue().place().isEmpty() ? List.of() : List.of(listed.getValue().place()), List.of())));
         known = new Catalogue(starcatcher, data, List.copyOf(entries.keySet()), Map.copyOf(entries));
         catalogue = known;
         return known;
@@ -327,7 +325,7 @@ public final class FishGuide {
         if (fish.has(DataComponents.CUSTOM_NAME)) {
             return fish.getHoverName();
         }
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(fish.getItem()))
+        return LiveFish.ownType(fish.getItem())
                 .filter(type -> Language.getInstance().has(type.getDescriptionId()))
                 .map(EntityType::getDescription).orElseGet(fish::getHoverName);
     }

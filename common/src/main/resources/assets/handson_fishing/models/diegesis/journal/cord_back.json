@@ -1,0 +1,32 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/angler_journal_3d",
+    "angler_journal_3d": "handson_fishing:item/angler_journal_3d"
+  },
+  "elements": [
+    {
+      "name": "cord_back",
+      "from": [
+        2.45,
+        4.95,
+        10.55
+      ],
+      "to": [
+        13.55,
+        6.05,
+        10.55
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            5.5,
+            5.75,
+            5.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    }
+  ]
+}

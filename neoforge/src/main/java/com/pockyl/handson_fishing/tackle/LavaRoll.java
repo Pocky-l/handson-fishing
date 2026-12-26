@@ -17,6 +17,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.rod.TackleStats;
@@ -90,7 +91,7 @@ public final class LavaRoll {
             ResourceKey<LootTable> id = server.dimensionType().hasCeiling() ? AQUACULTURE_NETHER : AQUACULTURE_LAVA;
             table = server.getServer().reloadableRegistries().getLootTable(id).getRandomItems(params);
         }
-        boolean tableFish = !table.isEmpty() && table.get(0).is(ItemTags.FISHES);
+        boolean tableFish = !table.isEmpty() && FishTraits.isFish(table.get(0));
         if (!table.isEmpty() && !tableFish) {
             // Its junk or treasure (Lava Fishing's coal, promethium, netherite scrap).
             return table;

@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/angler_journal_3d",
+    "angler_journal_3d": "handson_fishing:item/angler_journal_3d"
+  },
+  "elements": [
+    {
+      "name": "spine",
+      "from": [
+        12.5,
+        1,
+        6
+      ],
+      "to": [
+        13.5,
+        15,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9.5,
+            0,
+            9.75,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            8.25,
+            0,
+            9.25,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            10.25,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            10.5,
+            0,
+            11.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            5,
+            4,
+            5.25,
+            5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            4,
+            5.75,
+            5
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    }
+  ]
+}

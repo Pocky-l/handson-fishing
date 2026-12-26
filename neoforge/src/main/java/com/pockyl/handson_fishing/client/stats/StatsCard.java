@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +22,7 @@ import com.pockyl.handson_fishing.client.rod.RodBuffers;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel.Row;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.hands.RodGrip;
+import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.List;
@@ -145,9 +145,7 @@ public final class StatsCard {
         }
         y = PAD;
         for (Row row : rows) {
-            TextureAtlasSprite sprite = StatIcons.sprite(row.stat());
-            VertexConsumer icon = buffers.getBuffer(RenderTypes.text(sprite.atlasLocation()));
-            icon(icon, place, sprite, PAD, y, LAYER);
+            icon(buffers.getBuffer(RenderTypes.text(StatIcons.SHEET)), place, row.stat(), PAD, y, LAYER);
             y += ROW;
         }
         pose.translate(0.0F, 0.0F, LAYER);
@@ -172,11 +170,15 @@ public final class StatsCard {
         out.addVertex(place, x1, y0, z).setColor(red, green, blue, alpha).setLight(LightCoordsUtil.FULL_BRIGHT);
     }
 
-    private static void icon(VertexConsumer out, Matrix4f place, TextureAtlasSprite sprite, float x, float y, float z) {
+    private static void icon(VertexConsumer out, Matrix4f place, Stat stat, float x, float y, float z) {
         float to = StatIcons.SIZE;
-        out.addVertex(place, x, y, z).setColor(-1).setUv(sprite.getU0(), sprite.getV0()).setLight(LightCoordsUtil.FULL_BRIGHT);
-        out.addVertex(place, x, y + to, z).setColor(-1).setUv(sprite.getU0(), sprite.getV1()).setLight(LightCoordsUtil.FULL_BRIGHT);
-        out.addVertex(place, x + to, y + to, z).setColor(-1).setUv(sprite.getU1(), sprite.getV1()).setLight(LightCoordsUtil.FULL_BRIGHT);
-        out.addVertex(place, x + to, y, z).setColor(-1).setUv(sprite.getU1(), sprite.getV0()).setLight(LightCoordsUtil.FULL_BRIGHT);
+        float u0 = (float) StatIcons.u(stat) / StatIcons.SHEET_WIDTH;
+        float u1 = u0 + to / StatIcons.SHEET_WIDTH;
+        float v0 = (float) StatIcons.v(stat) / StatIcons.SHEET_HEIGHT;
+        float v1 = v0 + to / StatIcons.SHEET_HEIGHT;
+        out.addVertex(place, x, y, z).setColor(-1).setUv(u0, v0).setLight(LightCoordsUtil.FULL_BRIGHT);
+        out.addVertex(place, x, y + to, z).setColor(-1).setUv(u0, v1).setLight(LightCoordsUtil.FULL_BRIGHT);
+        out.addVertex(place, x + to, y + to, z).setColor(-1).setUv(u1, v1).setLight(LightCoordsUtil.FULL_BRIGHT);
+        out.addVertex(place, x + to, y, z).setColor(-1).setUv(u1, v0).setLight(LightCoordsUtil.FULL_BRIGHT);
     }
 }

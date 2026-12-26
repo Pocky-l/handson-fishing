@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.ProjectMmo;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.station.RodSlots;
@@ -101,6 +102,9 @@ public final class RodItem extends FishingRodItem {
             }
             return InteractionResult.FAIL;
         }
+        if (!ProjectMmo.allows(player, stack)) {
+            return InteractionResult.FAIL;
+        }
         if (!level.isClientSide()) {
             cast(level, player, hand);
         }
@@ -143,6 +147,9 @@ public final class RodItem extends FishingRodItem {
             player.sendOverlayMessage(missing);
             return null;
         }
+        if (!ProjectMmo.allows(player, stack)) {
+            return null;
+        }
         TackleEntity tackle = cast(player.level(), player, hand);
         player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
         player.gameEvent(GameEvent.ITEM_INTERACT_START);
@@ -165,7 +172,7 @@ public final class RodItem extends FishingRodItem {
      * A use of our rod while its line is out is taken here, before the item's own use. The rod has a use duration (the held
      * cast), and after a use of such an item that does not start using, vanilla sends the angler's whole inventory anew: every
      * repeat of a held use would hand the client a new rod stack, and its first-person hand would draw the old one, uncast, until
-     * its next tick.
+     * its next tick. A button still held when the line came in is taken here too ({@link CastGuard}).
      */
     public static void onUse(PlayerInteractEvent.RightClickItem event) {
         if (!(event.getItemStack().getItem() instanceof RodItem)) {
@@ -176,6 +183,10 @@ public final class RodItem extends FishingRodItem {
         if (out != null) {
             event.setCanceled(true);
             event.setCancellationResult(useLine(event.getLevel(), player, out));
+        } else if (!player.isSecondaryUseActive() && CastGuard.held(player)) {
+            // Still held from the last cast: taken here, or the same press would go on to the off hand and eat the bait in it.
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.CONSUME);
         }
     }
 

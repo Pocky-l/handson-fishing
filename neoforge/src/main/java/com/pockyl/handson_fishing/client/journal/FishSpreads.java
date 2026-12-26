@@ -12,7 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.fml.ModList;
@@ -26,11 +25,11 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
-import com.pockyl.handson_fishing.registry.FishingItems;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +37,7 @@ import java.util.Set;
 
 /**
  * The fish, grouped by the water they live in: an index of the waters (those where the angler stands first), then each water's
- * kinds as a grid starting on a page of its own, by the level they bite from; a kind not caught yet is its black shape. A tile
+ * kinds as a grid starting on a page of its own, by the level they bite from; a kind not caught yet is its shape in pencil. A tile
  * opens the kind's spread: the fish big with the best catch on the left, where and how on the right. Every kind our rod catches
  * in this game is here, whichever mod adds it ({@link FishGuide}), and any other fish the angler has landed.
  */
@@ -58,8 +57,7 @@ final class FishSpreads {
     private static final float ROW_HIGH = 10.0F;
     /** The shade of the fold on a left page, kept clear. */
     private static final float FOLD = 5.0F;
-    private static final int SHAPE = 0xFF000000;
-    /** A kind at least this fresh bites eagerly; under {@link #BORED} it is bored of the bait. */
+    /** A kind at least this fresh gives about all its experience; under {@link #BORED} little of it. It bites as before. */
     private static final double FRESH = 0.8D;
     private static final double BORED = 0.4D;
     private static final int STALE = 0xFFA0402A;
@@ -82,7 +80,17 @@ final class FishSpreads {
     private static Object biomesOf;
     private static Set<String> biomeNames = Set.of();
 
+    /** Each kind's facts, fitted once, and whether it lives where the angler stands: kept until the pages are built anew. */
+    private static final Map<Item, FactSheet> SHEETS = new HashMap<>();
+    private static final Map<Item, Boolean> LIVES_HERE = new HashMap<>();
+
     private FishSpreads() {
+    }
+
+    /** The pages are built anew: another record, language, place or book of fish. */
+    static void forget() {
+        SHEETS.clear();
+        LIVES_HERE.clear();
     }
 
     /**
@@ -270,10 +278,10 @@ final class FishSpreads {
             Group group = groups.get(first + i);
             float y = ROW_TOP + i * ROW_PITCH;
             boolean under = canvas.hovered(x, y, wide, ROW_HIGH);
-            canvas.rect(x, y, wide, ROW_HIGH, under ? Ink.GROOVE : Ink.WELL, 0);
-            canvas.item(new ItemStack(group.place().icon()), x + 1.0F, y + 1.0F, 8.0F);
+            Ink.row(canvas, Sketch.ROW, x, y, wide, under);
+            Sketch.of(group.place()).icon(canvas, x + 0.5F, y + 0.3F, 9.0F);
             if (group.here()) {
-                canvas.rect(x + 8.5F, y + 0.5F, 2.0F, 2.0F, Ink.WATER, 2);
+                Sketch.HERE.draw(canvas, x + 7.4F, y - 0.2F, Sketch.HERE.wide, 2);
             }
             int of = progress.kindsOf(group.kinds());
             Component count = Component.literal(of + "/" + group.kinds().size())
@@ -308,7 +316,7 @@ final class FishSpreads {
         if (canvas.leftPage()) {
             backLink(canvas, backTo);
         }
-        canvas.item(new ItemStack(group.place().icon()), x, 3.0F, 7.0F);
+        Sketch.of(group.place()).icon(canvas, x - 0.5F, 2.5F, 8.5F);
         int of = progress.kindsOf(group.kinds());
         Component count = Component.literal(of + "/" + group.kinds().size())
                 .withStyle(style -> style.withColor((of == group.kinds().size() ? Ink.GOLD : Ink.SOFT) & 0xFFFFFF));
@@ -331,27 +339,27 @@ final class FishSpreads {
             return;
         }
         float size = 8.0F;
-        canvas.item(new ItemStack(Items.WATER_BUCKET), 3.0F, 3.0F, size);
+        Sketch.WATERS.icon(canvas, 2.5F, 2.5F, size + 1.0F);
         Slip.tip(canvas, 3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "waters")));
         canvas.link(3.0F, 3.0F, size, size, INDEX);
     }
 
     private static void tile(PageCanvas canvas, Item kind, AnglerProgress.Record record, float x, float y) {
         boolean under = canvas.hovered(x, y, TILE, TILE);
-        canvas.rect(x, y, TILE, TILE, under ? Ink.GROOVE : Ink.WELL, 0);
+        Ink.place(canvas, x, y, TILE, under);
         ItemStack fish = new ItemStack(kind);
         if (record != null) {
             canvas.item(fish, x + 1.0F, y + 1.0F, TILE - 2.0F);
-            // The best catch's stars as gold dots along the foot.
+            // The best catch's stars as small gold ones along the foot.
             for (int star = 0; star < Math.min(5, record.stars()); star++) {
-                canvas.rect(x + 2.0F + star * 2.0F, y + TILE - 2.0F, 1.0F, 1.0F, Ink.GOLD, 2);
+                Sketch.STAR.draw(canvas, x + 0.8F + star * 2.7F, y + TILE - 2.9F, Sketch.STAR.wide, 2);
             }
         } else {
-            canvas.silhouette(fish, x + 1.0F, y + 1.0F, TILE - 2.0F, SHAPE);
+            PencilShape.draw(canvas, fish, x + 1.0F, y + 1.0F, TILE - 2.0F);
         }
-        boolean here = livesHere(kind);
+        boolean here = LIVES_HERE.computeIfAbsent(kind, FishSpreads::livesHere);
         if (here) {
-            canvas.rect(x + TILE - 3.0F, y + 1.0F, 2.0F, 2.0F, Ink.WATER, 2);
+            Sketch.HERE.draw(canvas, x + TILE - 3.3F, y + 0.4F, Sketch.HERE.wide, 2);
         }
         canvas.link(x, y, TILE, TILE, key(kind));
         if (!under) {
@@ -373,7 +381,7 @@ final class FishSpreads {
 
     // ---- A kind's spread ----
 
-    /** The fish big (its black shape until caught), its name, the best one's stars, weight and count, how fresh it is. */
+    /** The fish big (its shape in pencil until caught), its name, the best one's stars, weight and count, how fresh it is. */
     static void fishLeft(PageCanvas canvas, Item kind, AnglerProgress.Record record, int gridSpread) {
         backToGrid(canvas, gridSpread);
         float middle = canvas.middle();
@@ -384,11 +392,13 @@ final class FishSpreads {
             Catches.write(fish, record.best(), max > 0.0D ? record.best() / max : 0.0D, record.stars() >= Catches.MAX_STARS);
         }
         float size = 34.0F;
+        Sketch.POND.draw(canvas, middle - Sketch.POND.wide / 2.0F, 36.5F, Sketch.POND.wide, 0);
         if (caught) {
             canvas.item(fish, middle - size / 2.0F, 10.0F, size);
             Slip.tip(canvas, middle - size / 2.0F, 10.0F, size, size, fish);
         } else {
-            canvas.silhouette(fish, middle - size / 2.0F, 10.0F, size, SHAPE);
+            PencilShape.draw(canvas, fish, middle - size / 2.0F, 10.0F, size);
+            Sketch.QUESTION.draw(canvas, middle + size / 2.0F, 12.0F);
         }
         canvas.centred(FishGuide.name(kind), 48.0F, 0.8F);
         if (caught) {
@@ -406,6 +416,21 @@ final class FishSpreads {
 
     /** Where it lives, the rod its big ones want, the level it bites from, a tip on the tackle: four pictures, each with its line. */
     static void fishRight(PageCanvas canvas, Item kind) {
+        float wide = canvas.width() - factText(canvas) - 3.0F;
+        int round = Ink.round();
+        FactSheet sheet = SHEETS.get(kind);
+        if (sheet == null || sheet.round() != round || sheet.wide() != wide) {
+            sheet = factSheet(kind, wide, round);
+            SHEETS.put(kind, sheet);
+        }
+        float y = FACTS_TOP;
+        for (Fact fact : sheet.facts()) {
+            y = fact(canvas, fact, y, wide, sheet.scale());
+        }
+    }
+
+    /** A kind's facts and the one size they are written in: the largest at which the last line ends above the page arrow in the corner. */
+    private static FactSheet factSheet(Item kind, float wide, int round) {
         FishGuide.Habitat habitat = FishGuide.entry(kind).habitat();
         int strength = FishGuide.strengthFor(kind);
         int from = FishGuide.levelFor(kind);
@@ -417,26 +442,25 @@ final class FishSpreads {
             where.append(Component.literal(" ")).append(Component.translatable(JOURNAL + "here.short").withStyle(style -> style.withColor(Ink.WATER & 0xFFFFFF)));
         }
         List<Fact> facts = List.of(
-                new Fact(new ItemStack(habitat.icon()), Component.translatable(JOURNAL + "where"), where),
+                new Fact(Sketch.of(habitat), Component.translatable(JOURNAL + "where"), where),
                 new Fact(rodIcon(strength), Component.translatable(JOURNAL + "rod"), Component.translatable(JOURNAL + "rod." + strength
                         + (strength >= 5 && !Aquaculture.loaded() ? "_alone" : ""))),
-                new Fact(new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable(JOURNAL + "angler"),
+                new Fact(Sketch.LEVEL, Component.translatable(JOURNAL + "angler"),
                         from <= 1 ? Component.translatable(JOURNAL + "level.any") : Component.translatable(JOURNAL + "level.from", from)),
                 new Fact(tipIcon(tip), Component.translatable(JOURNAL + "tip"), Component.translatable(JOURNAL + "tip." + tip)));
-        float wide = canvas.width() - factText(canvas) - 3.0F;
-        // All in one size: the largest at which the last line ends above the page arrow in the corner.
         float scale = FACT_SCALE;
         while (scale > Ink.LEAST && factsEnd(facts, wide, scale) > Ink.ARROWS_TOP) {
             scale -= Ink.SMALLER;
         }
-        float y = FACTS_TOP;
-        for (Fact fact : facts) {
-            y = fact(canvas, fact, y, wide, scale);
-        }
+        return new FactSheet(facts, wide, scale, round);
+    }
+
+    /** A kind's facts as fitted: for a page this {@code wide}, in this {@link Ink#round}. */
+    private record FactSheet(List<Fact> facts, float wide, float scale, int round) {
     }
 
     /** What it is about, its line, and its picture. */
-    private record Fact(ItemStack icon, Component what, Component text) {
+    private record Fact(Sketch icon, Component what, Component text) {
     }
 
     /** Where the last fact's words end with all of them written at {@code scale}. */
@@ -463,7 +487,7 @@ final class FishSpreads {
     /** A fact: what it is about in soft ink over its line, the picture at the left. Returns the next fact's top. */
     private static float fact(PageCanvas canvas, Fact fact, float y, float wide, float scale) {
         float x = canvas.left() + 3.0F;
-        canvas.item(fact.icon(), x, y + 2.0F, 12.0F);
+        fact.icon().icon(canvas, x, y + 1.0F, 13.0F);
         float textX = factText(canvas);
         canvas.text(fact.what().copy().withStyle(style -> style.withColor(Ink.SOFT & 0xFFFFFF)), textX, y, 0.45F);
         float high = Ink.wrapped(canvas, fact.text(), textX, y + 5.0F, wide, scale, FACT_LINES);
@@ -475,7 +499,7 @@ final class FishSpreads {
     /** A fish in the top left corner: back to the grid page the kind is on. */
     private static void backToGrid(PageCanvas canvas, int gridSpread) {
         float size = 8.0F;
-        canvas.item(new ItemStack(Items.COD), 3.0F, 3.0F, size);
+        Sketch.FISH.icon(canvas, 2.5F, 2.5F, size + 1.0F);
         Slip.tip(canvas, 3.0F, 3.0F, size, size, List.of(Component.translatable(JOURNAL + "fish.back")));
         canvas.link(3.0F, 3.0F, size, size, gridKey(gridSpread));
     }
@@ -496,24 +520,17 @@ final class FishSpreads {
         return Catches.pounds(weight);
     }
 
-    private static ItemStack rodIcon(int strength) {
-        return switch (strength) {
-            case 2 -> new ItemStack(FishingItems.ROD.get());
-            case 3 -> new ItemStack(Items.IRON_INGOT);
-            case 4 -> new ItemStack(Items.DIAMOND);
-            default -> {
-                Item neptunium = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("aquaculture", "neptunium_ingot"));
-                yield new ItemStack(neptunium == null || neptunium == Items.AIR ? Items.DIAMOND : neptunium);
-            }
-        };
+    /** The first rods, or one bent under what only a stronger one holds; which it is the words say. */
+    private static Sketch rodIcon(int strength) {
+        return strength <= 2 ? Sketch.RIGGED : Sketch.BENT;
     }
 
-    private static ItemStack tipIcon(String tip) {
+    private static Sketch tipIcon(String tip) {
         return switch (tip) {
-            case "small" -> new ItemStack(FishingItems.QUILL_FLOAT.get());
-            case "big" -> new ItemStack(FishingItems.BRAIDED_LINE.get());
-            case "void" -> GuideSpreads.item("starcatcher", "cloud_bobber", Items.ENDER_PEARL);
-            default -> GuideSpreads.item("aquaculture", "worm", Items.SPIDER_EYE);
+            case "small" -> Sketch.QUILL;
+            case "big" -> Sketch.BRAID;
+            case "void" -> Sketch.VOID_HOOK;
+            default -> Sketch.BAIT;
         };
     }
 }
