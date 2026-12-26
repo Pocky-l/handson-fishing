@@ -3,6 +3,7 @@ package com.pockyl.handson_fishing.compat.starcatcher;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.wdiscute.starcatcher.SCConfig;
 import com.wdiscute.starcatcher.SCTags;
@@ -38,6 +39,9 @@ import com.wdiscute.utils.MaybeStack;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -70,6 +74,7 @@ import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.compat.CatchEffects;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.LandedCatch;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodSkins;
@@ -104,6 +109,11 @@ public final class StarcatcherBridge {
     /** Starcatcher's moon phases by Minecraft's number (0 the full moon). */
     private static final List<String> MOON_PHASES = List.of("full_moon", "waning_gibbous", "third_quarter", "waning_crescent",
             "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous");
+
+    /** Starcatcher 6's restrictions about the angler, by class name (5.x has no such classes): its quests' hooks and bobbers ask them. */
+    private static final Set<String> ANGLER_RESTRICTIONS = Set.of("AdvancementRestriction", "CaughtFishRestriction", "ScoreRestriction");
+    /** Where Starcatcher 6 keeps what is inside one of its puzzle boxes, in the item's tag. */
+    private static final String BOX_TREASURE = com.wdiscute.starcatcher.Starcatcher.MOD_ID + ":mora_jai_treasure";
 
     /** Our weights from Starcatcher's sizes, for the registry they were read from (a new one on each reload and login). */
     private static volatile Sizes sizes = new Sizes(null, Map.of());
@@ -148,7 +158,7 @@ public final class StarcatcherBridge {
     public static CatchPool pool(Entity tackle, Player angler, ItemStack rod, ItemStack bait, Predicate<Item> takes) {
         Level level = tackle.level();
         ItemStack baited = baited(rod, bait);
-        CatchEffects worn = effects(angler, ItemStack.EMPTY);
+        CatchEffects worn = Starcatcher.effects(angler, ItemStack.EMPTY);
         Day day = day(level, angler);
         RandomSource random = level.getRandom();
         // What its hooks and baits do to the catch, done here as its modifiers do it for its bob: kinds not in the guide more often,
@@ -273,8 +283,7 @@ public final class StarcatcherBridge {
             if (anyHour && restriction instanceof DaytimeRestriction || anyWeather && restriction instanceof WeatherRestriction) {
                 continue;
             }
-            Entity who = restriction instanceof CaughtLimitRestriction || restriction instanceof RarityCountRestriction
-                    || restriction instanceof LuckRestriction ? angler : tackle;
+            Entity who = aboutTheAngler(restriction) ? angler : tackle;
             int add = restriction.adjustChance(chance, level, fp, who, rod, AbstractFishRestriction.Context.FISHING);
             if (add == IMPOSSIBLE) {
                 return 0;
@@ -282,6 +291,12 @@ public final class StarcatcherBridge {
             chance += add;
         }
         return chance;
+    }
+
+    /** Whether a restriction asks about the angler (what was caught, luck), not about the place. */
+    private static boolean aboutTheAngler(AbstractFishRestriction restriction) {
+        return restriction instanceof CaughtLimitRestriction || restriction instanceof RarityCountRestriction
+                || restriction instanceof LuckRestriction || ANGLER_RESTRICTIONS.contains(restriction.getClass().getSimpleName());
     }
 
     /**
@@ -713,48 +728,65 @@ public final class StarcatcherBridge {
             }
             creature.moveTo(at.x, at.y, at.z, angler.getYRot() + 180.0F, 0.0F);
             level.addFreshEntity(creature);
-            award(angler, fp, key, Math.max(1, ticks), 50.0F, false, false);
-            giveGuide(angler);
-            return new LandedCatch(isFish, null, true);
+            boolean counted = award(angler, fp, key, Math.max(1, ticks), 50.0F, false, false);
+            Starcatcher.attempt("its guide as a gift", () -> giveGuide(angler));
+            return new LandedCatch(isFish && counted, null, true);
         }
-        CatchEffects worn = effects(angler, rod);
+        CatchEffects worn = Starcatcher.effects(angler, rod);
         boolean golden = first && isFish && golden(fp, angler, worn, perfect);
         double weight = Catches.weight(fish);
         float percentile = 50.0F;
         if (weight > 0.0D) {
             float grams = (float) (weight * GRAMS_PER_POUND);
-            percentile = percentile(fp.sizeWeight(), grams);
-            if (isFish && fp.hasGuideEntry() && SCConfig.SAVE_DATA_TO_ITEMS.get()) {
-                SCDataComponents.set(fish, SCDataComponents.CAUGHT_FISH_INFO, new CaughtFishInfo(
-                        fp.sizeWeight().getSizeForPercentile(percentile), grams, percentile, golden ? Rarity.GOLDEN : fp.rarity()));
+            float rank = percentile(fp.sizeWeight(), grams);
+            percentile = rank;
+            if (isFish && fp.hasGuideEntry()) {
+                Starcatcher.attempt("a catch's size and weight", () -> keepOnItem(fish, fp, grams, rank, golden));
             }
         }
-        award(angler, fp, key, Math.max(1, ticks), percentile, perfect, golden);
+        boolean counted = award(angler, fp, key, Math.max(1, ticks), percentile, perfect, golden);
         if (isFish && worn.extraExperience()) {
             // Its own: the fish's rank times how well the minigame went; ours: times the fish's stars.
             angler.giveExperiencePoints(fp.rarity().getXp() * Mth.clamp(Catches.stars(fish), 1, Catches.MAX_STARS) + 1);
         }
-        giveGuide(angler);
+        Starcatcher.attempt("its guide as a gift", () -> giveGuide(angler));
         ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
         ItemStack bucket = first && isFish && !golden && bait.is(Items.BUCKET) ? bucketed(fp, fish) : null;
-        return new LandedCatch(isFish, bucket, false);
+        return new LandedCatch(isFish && counted, bucket, false);
+    }
+
+    /** The catch's size, weight, rank and rarity on the item, when Starcatcher's settings keep them there. */
+    private static void keepOnItem(ItemStack fish, FishProperties fp, float grams, float percentile, boolean golden) {
+        if (SCConfig.SAVE_DATA_TO_ITEMS.get()) {
+            SCDataComponents.set(fish, SCDataComponents.CAUGHT_FISH_INFO, new CaughtFishInfo(
+                    fp.sizeWeight().getSizeForPercentile(percentile), grams, percentile, golden ? Rarity.GOLDEN : fp.rarity()));
+        }
     }
 
     /**
      * The catch as Starcatcher counts its own once it is landed: in the angler's guide (entry, counts, the toast), in the score of the
      * tournaments the angler is in, then what its modifiers do with a caught fish (its team sharing gives the entry to the angler's
-     * teammates).
+     * teammates). Each on its own, so one that fails takes nothing from the others or from the catch itself. Whether the guide has it
+     * (and with it Starcatcher's fish-caught statistic).
      */
-    private static void award(ServerPlayer angler, FishProperties fp, @Nullable ResourceLocation key, int ticks, float percentile,
+    private static boolean award(ServerPlayer angler, FishProperties fp, @Nullable ResourceLocation key, int ticks, float percentile,
             boolean perfect, boolean golden) {
-        FishCaughtCounter.awardFishCaughtCounter(fp, key, angler, ticks, percentile, perfect, golden, true);
-        TournamentHandler.addScore(angler.getServer(), angler.getUUID(), fp, key, perfect, percentile, ticks);
+        boolean counted = Starcatcher.attempt("a catch in its guide",
+                () -> StarcatcherCalls.award(fp, key, angler, ticks, percentile, perfect, golden));
+        Starcatcher.attempt("a catch in its tournaments",
+                () -> TournamentHandler.addScore(angler.getServer(), angler.getUUID(), fp, key, perfect, percentile, ticks));
+        Starcatcher.attempt("what its modifiers do with a catch", () -> modifiersCaught(angler, fp, key, ticks, percentile, perfect, golden));
+        return counted;
+    }
+
+    private static void modifiersCaught(ServerPlayer angler, FishProperties fp, @Nullable ResourceLocation key, int ticks, float percentile,
+            boolean perfect, boolean golden) {
         List<AbstractCatchModifier> modifiers = new ArrayList<>(Modifier.getCatchModifiers(angler));
         modifiers.addAll(Modifier.getDefaultCatchModifiers());
         for (AbstractCatchModifier modifier : modifiers) {
             try {
                 // Its own bob goes with the call; there is none of its on our rod, and its own modifiers do not need it here.
-                modifier.onFishCaught(null, angler, fp, key, ticks, percentile, perfect, golden);
+                StarcatcherCalls.fishCaught(modifier, angler, fp, key, ticks, percentile, perfect, golden);
             } catch (RuntimeException e) {
                 // One that needs its bob: not for ours.
             }
@@ -837,7 +869,8 @@ public final class StarcatcherBridge {
 
     /**
      * The rod template kept as this fish's treasure in its data (nine of its fish have one, won only on its minigame's treasure bar):
-     * with a perfect catch always, else one time in {@link #TEMPLATE_ODDS}. Its other treasure is vanilla's, which our roll has.
+     * with a perfect catch always, else one time in {@link #TEMPLATE_ODDS}. Starcatcher 6 has it shut in a puzzle box: on our rod the
+     * template itself comes, as from 5.x. Its other treasure is vanilla's, which our roll has.
      */
     public static ItemStack template(ServerPlayer angler, ItemStack fish, boolean perfect) {
         FishProperties fp = of(angler.level(), fish.getItem());
@@ -850,12 +883,28 @@ public final class StarcatcherBridge {
         if (treasure == null) {
             return ItemStack.EMPTY;
         }
-        List<ItemStack> templates = treasure.stacks().stream().map(entry -> entry.stack().toStack())
+        List<ItemStack> templates = treasure.stacks().stream().flatMap(entry -> unboxed(entry.stack().toStack()).stream())
                 .filter(stack -> RodSkins.of(stack) != null).toList();
         if (templates.isEmpty() || !perfect && angler.getRandom().nextInt(TEMPLATE_ODDS) != 0) {
             return ItemStack.EMPTY;
         }
         return templates.get(angler.getRandom().nextInt(templates.size())).copy();
+    }
+
+    /** What is inside one of Starcatcher 6's puzzle boxes; any other stack as it is. */
+    private static List<ItemStack> unboxed(ItemStack stack) {
+        if (!stack.hasTag() || !(stack.getTag().get(BOX_TREASURE) instanceof ListTag inside)) {
+            return List.of(stack);
+        }
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Tag one : inside) {
+            // Each as its data has it: the item's id, the whole stack beside it.
+            ResourceLocation id = one instanceof CompoundTag tag ? ResourceLocation.tryParse(tag.getString("identifier")) : null;
+            if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+                stacks.add(new ItemStack(BuiltInRegistries.ITEM.get(id)));
+            }
+        }
+        return stacks;
     }
 
     /** Starcatcher's entry for a kind (a fish entry first, then one with a guide entry), null when it has none. */
@@ -948,6 +997,17 @@ public final class StarcatcherBridge {
         return SCDataComponents.has(fish, SCDataComponents.CAUGHT_FISH_INFO);
     }
 
+    /** For the tests: a stack that carries these modifiers itself, each as Starcatcher's data writes it. */
+    public static ItemStack withModifiers(Item item, String... modifiers) {
+        ItemStack stack = new ItemStack(item);
+        List<Modifier> read = new ArrayList<>();
+        for (String modifier : modifiers) {
+            read.add(Modifier.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(modifier)).result().orElseThrow());
+        }
+        SCDataComponents.set(stack, SCDataComponents.MODIFIERS, read);
+        return stack;
+    }
+
     /** For the tests: the fish in one of Starcatcher's buckets, empty for any other stack. */
     public static ItemStack bucketedFish(ItemStack bucket) {
         MaybeStack fish = SCDataComponents.getOrDefault(bucket, SCDataComponents.BUCKETED_FISH, MaybeStack.EMPTY);
@@ -990,7 +1050,7 @@ public final class StarcatcherBridge {
         Map<ResourceLocation, FishCaughtCounter> caught = FishingGuideAttachment.getFishesCaught(angler);
         FishCaughtCounter counter = FishCaughtCounter.create(20, 50.0F, false, false, false);
         for (int i = 1; i < times; i++) {
-            counter = counter.getUpdated(20, 50.0F, false, false, false);
+            counter = StarcatcherCalls.updated(counter, 20, 50.0F);
         }
         caught.put(id, counter);
         FishingGuideAttachment.setFishesCaught(angler, caught);
