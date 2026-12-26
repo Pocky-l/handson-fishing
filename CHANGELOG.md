@@ -4,6 +4,10 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1+26.4.1] - Unreleased
+### Fixed
+- Turning the Angler's Journal to a fish not caught yet stutters less.
+
 ## [1.4.0+26.4.1] - 2026-12-26
 ### Added
 - Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.

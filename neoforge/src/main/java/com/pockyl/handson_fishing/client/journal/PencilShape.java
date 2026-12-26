@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +53,8 @@ final class PencilShape {
     private static final int CELLS = 32;
     /** How far the corners are rounded, in sixteenths of the picture. */
     private static final float ROUND = 0.5F;
+    /** How far a cell is felt, in spreads of its blur: farther ones add nothing seen, and took seven eighths of the time. */
+    private static final float REACH = 5.0F;
 
     private record Key(Item item, int pixels) {
     }
@@ -232,28 +235,32 @@ final class PencilShape {
     private static NativeImage shaded(boolean[] cells, int pixels) {
         // How full it is round a point: the cells blurred along and down, so that half full is the rounded outline.
         float[] along = new float[CELLS * pixels];
-        float[] weights = new float[CELLS];
         float scale = (float) CELLS / pixels;
         float spread = ROUND * CELLS / 16.0F;
+        // For each pixel the weights of the cells within reach, from this one on.
         float[][] kernels = new float[pixels][];
+        int[] from = new int[pixels];
         for (int at = 0; at < pixels; at++) {
             float centre = (at + 0.5F) * scale - 0.5F;
+            from[at] = Math.max(0, Mth.ceil(centre - REACH * spread));
+            float[] kernel = new float[Math.min(CELLS, Mth.floor(centre + REACH * spread) + 1) - from[at]];
             float sum = 0.0F;
-            for (int cell = 0; cell < CELLS; cell++) {
-                float off = (cell - centre) / spread;
-                weights[cell] = (float) Math.exp(-0.5F * off * off);
-                sum += weights[cell];
+            for (int i = 0; i < kernel.length; i++) {
+                float off = (from[at] + i - centre) / spread;
+                kernel[i] = (float) Math.exp(-0.5F * off * off);
+                sum += kernel[i];
             }
-            kernels[at] = new float[CELLS];
-            for (int cell = 0; cell < CELLS; cell++) {
-                kernels[at][cell] = weights[cell] / Math.max(sum, 1.0E-6F);
+            for (int i = 0; i < kernel.length; i++) {
+                kernel[i] /= sum;
             }
+            kernels[at] = kernel;
         }
         for (int row = 0; row < CELLS; row++) {
             for (int x = 0; x < pixels; x++) {
+                float[] kernel = kernels[x];
                 float full = 0.0F;
-                for (int cell = 0; cell < CELLS; cell++) {
-                    full += cells[row * CELLS + cell] ? kernels[x][cell] : 0.0F;
+                for (int i = 0; i < kernel.length; i++) {
+                    full += cells[row * CELLS + from[x] + i] ? kernel[i] : 0.0F;
                 }
                 along[row * pixels + x] = full;
             }
@@ -262,10 +269,11 @@ final class PencilShape {
         int toneHigh = Sketch.TONE.inkHigh;
         NativeImage image = new NativeImage(pixels, pixels, true);
         for (int y = 0; y < pixels; y++) {
+            float[] kernel = kernels[y];
             for (int x = 0; x < pixels; x++) {
                 float full = 0.0F;
-                for (int row = 0; row < CELLS; row++) {
-                    full += along[row * pixels + x] * kernels[y][row];
+                for (int i = 0; i < kernel.length; i++) {
+                    full += along[(from[y] + i) * pixels + x] * kernel[i];
                 }
                 if (full < 0.3F) {
                     continue;
