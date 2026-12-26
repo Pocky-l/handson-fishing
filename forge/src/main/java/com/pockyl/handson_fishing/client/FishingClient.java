@@ -62,6 +62,7 @@ public final class FishingClient {
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onKey);
         MinecraftForge.EVENT_BUS.addListener(SpoonStrike::onUse);
         TackleEntity.cues(WaterCues::onEvent);
+        com.pockyl.handson_fishing.client.rod.Unhook.shareHands();
         MinecraftForge.EVENT_BUS.addListener(SceneMotion::onTick);
         modBus.addListener(TackleTooltips::registerFactories);
         MinecraftForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);

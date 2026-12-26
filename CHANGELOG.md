@@ -4,6 +4,12 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - Unreleased
+### Fixed
+- With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) a fishing rod of the game or of another fishing mod is held like the rod it is drawn as, with its line at the tip.
+- With Punchy! the Angler's Journal lies in your hand the right way round.
+- With [First-person Model](https://www.curseforge.com/minecraft/mc-mods/first-person-model) you see one free hand, not two, while you take a catch off the hook. This needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.33 or newer.
+
 ## [1.4.0] - 2026-12-26
 ### Added
 - Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.

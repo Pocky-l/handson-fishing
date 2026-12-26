@@ -64,13 +64,13 @@ final class RodTests {
             helper.assertTrue(in != null, "Punchy's rule " + path + " is there");
             com.google.gson.JsonObject rule = com.google.gson.JsonParser.parseReader(
                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-            boolean rod = false;
-            for (com.google.gson.JsonElement item : rule.getAsJsonObject("leave_both_hands_to_minecraft").getAsJsonArray("items")) {
-                ResourceLocation id = ResourceLocation.tryParse(item.getAsString());
-                helper.assertTrue(id != null && BuiltInRegistries.ITEM.containsKey(id), "Punchy's rule names an item that exists: " + item);
-                rod |= BuiltInRegistries.ITEM.get(id) == com.pockyl.handson_fishing.registry.FishingItems.ROD.get();
-            }
-            helper.assertTrue(rod, "Punchy's rule names the rod");
+            java.util.Set<String> named = new java.util.HashSet<>();
+            rule.getAsJsonObject("leave_both_hands_to_minecraft").getAsJsonArray("items").forEach(item -> named.add(item.getAsString()));
+            helper.assertTrue(named.remove(BuiltInRegistries.ITEM.getKey(com.pockyl.handson_fishing.registry.FishingItems.ROD.get()).toString()),
+                    "Punchy's rule names the rod");
+            java.util.Set<String> retired = new java.util.HashSet<>();
+            com.pockyl.handson_fishing.rod.RetiredRods.rods().keySet().forEach(id -> retired.add(id.toString()));
+            helper.assertTrue(named.equals(retired), "Punchy's rule names every retired rod drawn as ours and nothing else: " + named + ", " + retired);
         } catch (java.io.IOException | RuntimeException exception) {
             helper.fail("Punchy's rule " + path + " could not be read: " + exception);
         }
