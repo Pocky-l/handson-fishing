@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.client;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -9,6 +10,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
@@ -143,11 +145,9 @@ public final class FishLook {
                     Catches.pounds(weight)).withStyle(ChatFormatting.GRAY));
         }
         // What the knife gives for it, as plainly as its size: a big fish is paid by its size.
-        int fillets = Fillets.left(stack, false);
-        if (fillets > 0) {
-            String key = Fillets.isCut(stack) ? "fillets_left" : "fillets";
-            event.getToolTip().add(Math.min(3, event.getToolTip().size()),
-                    Component.translatable("tooltip." + HandsOnFishing.MOD_ID + "." + key, fillets).withStyle(ChatFormatting.GRAY));
+        int at = Math.min(3, event.getToolTip().size());
+        for (Component told : Fillets.told(stack)) {
+            event.getToolTip().add(at++, told.copy().withStyle(ChatFormatting.GRAY));
         }
     }
 }

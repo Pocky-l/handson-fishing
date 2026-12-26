@@ -290,6 +290,11 @@ public final class FishFight {
         return Math.min(SLACK_THROW_MAX, SLACK_THROW + (slackTicks * slackScale - SLACK_GRACE) / SLACK_THROW_RISE);
     }
 
+    /** For the tests: the fish gets away on the next tick. */
+    public void escapeNow(Escape how) {
+        escape = how;
+    }
+
     /** How the fish got away this fight, or null while it is on. */
     @Nullable
     public Escape escape() {

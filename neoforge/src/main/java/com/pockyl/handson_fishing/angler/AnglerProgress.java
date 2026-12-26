@@ -36,6 +36,8 @@ public final class AnglerProgress {
     private static final String RELEASED = "released";
     /** Things that happen once to an angler: a goal's first step, a hint told. */
     private static final String FIRSTS = "firsts";
+    /** Hints promised and not shown yet. */
+    private static final String OWED = "hints_owed";
     /** Catches since the last giant, counted from the giants' level. */
     private static final String SINCE_GIANT = "since_giant";
     /** The longest giant landed, blocks. */
@@ -481,6 +483,30 @@ public final class AnglerProgress {
         }
         firsts.putBoolean(what, true);
         data.put(FIRSTS, firsts);
+        return true;
+    }
+
+    /** Hints that wait to be shown to this angler ({@link Hints}). */
+    public List<String> owed() {
+        return List.copyOf(data.getCompoundOrEmpty(OWED).keySet());
+    }
+
+    public boolean owes(String hint) {
+        return data.getCompoundOrEmpty(OWED).getBooleanOr(hint, false);
+    }
+
+    public void owe(String hint) {
+        CompoundTag owed = data.getCompoundOrEmpty(OWED);
+        owed.putBoolean(hint, true);
+        data.put(OWED, owed);
+    }
+
+    /** The hint is owed no more; whether it was. */
+    public boolean paid(String hint) {
+        if (!owes(hint)) {
+            return false;
+        }
+        data.getCompoundOrEmpty(OWED).remove(hint);
         return true;
     }
 

@@ -1,16 +1,9 @@
 {
   "camera": {
-    "position": [
-      8,
-      10.6,
-      -3
-    ],
-    "target": [
-      8,
-      7.6,
-      8
-    ],
+    "position": [8, 10.6, -3],
+    "target": [8, 7.6, 8],
     "fov": 50,
+    "transition": 0.55,
     "backdrop": {}
   },
   "player": {
@@ -22,30 +15,22 @@
   "nodes": [
     {
       "id": "book_open",
-      "pos": [
-        8,
-        8.4,
-        3
-      ],
-      "rotation": [
-        -75,
-        0,
-        0
-      ],
+      "pos": [8, 8.75, 3],
+      "rotation": [-75, 0, 0],
       "scale": 0.5,
       "hidden": true,
-      "collider": {
-        "from": [
-          -5.3,
-          -0.4,
-          -3.9
-        ],
-        "to": [
-          5.3,
-          1.4,
-          3.9
-        ]
-      }
+      "collider": {"from": [-5.7, -0.9, -5.0], "to": [5.7, 1.4, 3.9]},
+      "children": [
+        {
+          "$comment": "Never drawn: where the item lies in the shut book, so the library flies it out of the hand and back.",
+          "id": "in_hand",
+          "pos": [-0.0648, 0, 0],
+          "rotation": [90, 0, 0],
+          "scale": 0.48,
+          "hidden": true,
+          "visual": {"held": true, "anchor": [8, 8, 8], "item_display": "none"}
+        }
+      ]
     }
   ]
 }

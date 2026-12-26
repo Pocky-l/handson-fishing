@@ -17,9 +17,10 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run five times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
-        // Starcatcher (gameTestServerStarcatcher), with Lava Fishing (gameTestServerLava) and with Stardew Fishing
-        // (gameTestServerStardewFishing).
+        // The game tests run seven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // the newest Starcatcher (gameTestServerStarcatcher) and with the oldest one accepted (gameTestServerStarcatcher5), with
+        // Lava Fishing (gameTestServerLava), with Stardew Fishing (gameTestServerStardewFishing) and with
+        // the three mods that pay for a catch or help the angler: Artifacts, Quality Food and Project MMO (gameTestServerAnglers).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -40,6 +41,12 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        gameTestServerStarcatcher5 {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-starcatcher5')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         gameTestServerLava {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-lava')
@@ -49,6 +56,12 @@ neoForge {
         gameTestServerStardewFishing {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-stardewfishing')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerAnglers {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-anglers')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -78,6 +91,11 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // The oldest Starcatcher accepted, which is the one compiled against.
+    starcatcher5 {
+        canBeConsumed = false
+        transitive = false
+    }
     // Lava Fishing and Kotlin for Forge (it needs Aquaculture too) for the game-test run with Lava Fishing.
     // Nothing compiles against it: its hooks are Aquaculture's, the rest is ids and loot tables.
     lavafishing {
@@ -86,6 +104,11 @@ configurations {
     }
     // Stardew Fishing for the game-test run with it.
     stardewfishing {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Artifacts, Quality Food and Project MMO for the game-test run with them.
+    anglers {
         canBeConsumed = false
         transitive = false
     }
@@ -99,10 +122,13 @@ dependencies {
     compileOnly "maven.modrinth:aquaculture:${aquaculture_version}"
     aquaculture "maven.modrinth:aquaculture:${aquaculture_version}"
     // Starcatcher: optional, compiled against (only compat/starcatcher touches it), with the libraries nested in its jar
-    // (starcatcherLibs); at run time only in gameTestServerStarcatcher's mods folder, where it brings its nested mods itself.
-    compileOnly "maven.modrinth:starcatcher:${starcatcher_version}"
+    // (starcatcherLibs): the oldest version accepted, so nothing newer is called by mistake; what 6.x changed is called by name
+    // (StarcatcherCalls). At run time only in the mods folders of gameTestServerStarcatcher and gameTestServerStarcatcher5, where
+    // it brings its nested mods itself.
+    compileOnly "maven.modrinth:starcatcher:${starcatcher5_version}"
     compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
     starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
+    starcatcher5 "maven.modrinth:starcatcher:${starcatcher5_version}"
     // Lava Fishing: optional, never compiled against; at run time only in gameTestServerLava's mods folder.
     lavafishing "maven.modrinth:lavafishing:${lavafishing_version}"
     lavafishing "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
@@ -111,10 +137,18 @@ dependencies {
     // gameTestServerStardewFishing's mods folder.
     compileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
     stardewfishing "maven.modrinth:stardew-fishing:${stardewfishing_version}"
+    // Quality Food and Project MMO: optional, compiled against (only compat/qualityfood and compat/pmmo touch them; Artifacts only a
+    // test, it adds to vanilla's own count of luck and lure); at run time only in gameTestServerAnglers' mods folder.
+    compileOnly "maven.modrinth:artifacts:${artifacts_version}"
+    compileOnly "maven.modrinth:quality-food:${qualityfood_version}"
+    compileOnly "maven.modrinth:project-mmo:${pmmo_version}"
+    anglers "maven.modrinth:artifacts:${artifacts_version}"
+    anglers "maven.modrinth:quality-food:${qualityfood_version}"
+    anglers "maven.modrinth:project-mmo:${pmmo_version}"
 }
 
 // The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
-var starcatcherJars = configurations.starcatcher
+var starcatcherJars = configurations.starcatcher5
 tasks.register('starcatcherLibs', Sync) {
     from({ starcatcherJars.findAll { it.name.startsWith('starcatcher') }.collect { zipTree(it) } }) {
         include 'META-INF/jarjar/*.jar'
@@ -131,7 +165,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-starcatcher', 'gametest-lava', 'gametest-stardewfishing'].collect { project.file("run/${it}") }
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-starcatcher', 'gametest-starcatcher5', 'gametest-lava', 'gametest-stardewfishing', 'gametest-anglers'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -147,6 +181,10 @@ var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
     from(configurations.starcatcher)
     into 'run/gametest-starcatcher/mods'
 }
+var syncStarcatcher5Mods = tasks.register('syncStarcatcher5Mods', Sync) {
+    from(configurations.starcatcher5)
+    into 'run/gametest-starcatcher5/mods'
+}
 var syncLavaMods = tasks.register('syncLavaMods', Sync) {
     from(configurations.aquaculture)
     from(configurations.lavafishing)
@@ -155,12 +193,29 @@ var syncLavaMods = tasks.register('syncLavaMods', Sync) {
 tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
 tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
+tasks.named('runGameTestServerStarcatcher5') { dependsOn syncStarcatcher5Mods, prepareGameTestServer }
 tasks.named('runGameTestServerLava') { dependsOn syncLavaMods, prepareGameTestServer }
 var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
     from(configurations.stardewfishing)
     into 'run/gametest-stardewfishing/mods'
 }
 tasks.named('runGameTestServerStardewFishing') { dependsOn syncStardewFishingMods, prepareGameTestServer }
+// A game-test server turns on every pack the mods bring, and Project MMO's optional "easy" one switches off all its requirements:
+// this run gets the jar without that pack's settings, so it is set up as a plain install is.
+var anglersJars = configurations.anglers
+var pmmoForTests = tasks.register('pmmoForTests', Zip) {
+    from({ anglersJars.findAll { it.name.startsWith('project-mmo') }.collect { zipTree(it) } }) {
+        exclude 'resourcepacks/easy/data/pmmo/config/server.json'
+    }
+    archiveFileName = 'project-mmo-tests.jar'
+    destinationDirectory = layout.buildDirectory.dir('pmmo-tests')
+}
+var syncAnglersMods = tasks.register('syncAnglersMods', Sync) {
+    from(configurations.anglers) { exclude 'project-mmo*' }
+    from(pmmoForTests)
+    into 'run/gametest-anglers/mods'
+}
+tasks.named('runGameTestServerAnglers') { dependsOn syncAnglersMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

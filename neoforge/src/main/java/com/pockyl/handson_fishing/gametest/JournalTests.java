@@ -112,7 +112,7 @@ public final class JournalTests {
         for (Item kind : kinds) {
             check(helper, FishGuide.gateKind(kind) || FishTraits.of(kind) != null, "another mod's listed kind is a fish we weigh: " + kind);
         }
-        if (!Aquaculture.loaded() && !Starcatcher.loaded()) {
+        if (kinds.stream().allMatch(kind -> namespace(kind).equals("minecraft"))) {
             check(helper, kinds.equals(List.of(Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH)),
                     "alone the book is vanilla's four fish: " + kinds);
         }

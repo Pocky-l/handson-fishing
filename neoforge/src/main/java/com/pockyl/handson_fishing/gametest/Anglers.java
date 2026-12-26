@@ -4,6 +4,7 @@ import com.pockyl.handson_fishing.rod.RodTackle;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -13,11 +14,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
@@ -97,6 +101,12 @@ final class Anglers {
                 helper.setBlock(x, 0, z, Blocks.WATER);
             }
         }
+    }
+
+    /** Takes the fish out of the pool: one left behind would swim into the tests after it. */
+    static void clearFish(GameTestHelper helper) {
+        AABB pool = new AABB(helper.absolutePos(new BlockPos(5, 1, 5))).inflate(8.0D);
+        helper.getLevel().getEntitiesOfClass(AbstractFish.class, pool).forEach(Entity::discard);
     }
 
     /** An angler on the pool's bank, looking out over it and down a little. */

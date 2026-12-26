@@ -1,6 +1,37 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "handson_fishing:item/angler_journal"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "handson_fishing:item/angler_journal_sprite"
+        }
+      },
+      {
+        "when": [
+          "thirdperson_righthand",
+          "thirdperson_lefthand"
+        ],
+        "model": {
+          "type": "minecraft:condition",
+          "property": "handson_fishing:being_read",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "handson_fishing:item/angler_journal_open_3d"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "handson_fishing:item/angler_journal_3d"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "handson_fishing:item/angler_journal_3d"
+    }
   }
 }

@@ -25,7 +25,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
 import org.jetbrains.annotations.Nullable;
 
-import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
@@ -39,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -46,7 +46,9 @@ import java.util.function.Supplier;
  * Starcatcher, optional: its fish come to our hook by its own chances for the spot, get our weights from its sizes, swim in as
  * its stand-in fish (one entity that wears its fish item), and a catch on our rod is written into its fishing guide. Answered by
  * {@link StarcatcherBridge} when Starcatcher is installed, with "none" when it is not; every bridge call goes through
- * {@link #guard}, as for {@link Aquaculture}. The stand-in is handled here with the game's own calls (its fish is the item it wears).
+ * {@link #guard}: a part of it that this version of Starcatcher cannot do is off alone, the rest stays. Its hooks, bobbers and
+ * baits ({@link StarcatcherTackle}) are known by their ids and call nothing of Starcatcher's. The stand-in is handled here with the
+ * game's own calls (its fish is the item it wears).
  * Its trophies, secrets and messages in a bottle come to our hook as it gives them ({@link #first}); a bucket on our hook brings a
  * fish home alive ({@link #liveBait}); what its hats, charms and potions do is done on our rod ({@link #effects}).
  */
@@ -59,13 +61,13 @@ public final class Starcatcher {
     /** Its bait tag, which also names other mods' baits (Alex's Mobs' maggots, Fish of Thieves' worms). */
     private static final TagKey<Item> BAITS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "baits"));
 
-    private static volatile boolean broken;
+    private static final PartGuard GUARD = new PartGuard(MOD_ID, "Starcatcher");
 
     private Starcatcher() {
     }
 
     public static boolean loaded() {
-        return Loaded.VALUE && !broken;
+        return Loaded.VALUE;
     }
 
     /**
@@ -86,17 +88,18 @@ public final class Starcatcher {
 
     /** Whether the item is one of Starcatcher's rods, retired: none without Starcatcher. */
     public static boolean isRod(Item item) {
-        return loaded() && guard(() -> StarcatcherBridge.isRod(item), false);
+        return loaded() && guard("its rods", () -> StarcatcherBridge.isRod(item), false);
     }
 
     /** Its rods, one of each, retired from tabs and recipe viewers; none without Starcatcher. */
     public static List<ItemStack> rods() {
-        return loaded() ? guard(() -> StarcatcherBridge.rods().stream().map(ItemStack::new).toList(), List.of()) : List.of();
+        return loaded() ? guard("its rods", () -> StarcatcherBridge.rods().stream().map(ItemStack::new).toList(), List.of())
+                : List.of();
     }
 
     /** The hook, bobber and bait on one of its rods, in that order. */
     public static List<ItemStack> rodTackle(ItemStack rod) {
-        return loaded() ? guard(() -> StarcatcherBridge.tackle(rod), List.of()) : List.of();
+        return loaded() ? guard("its rods' tackle", () -> StarcatcherBridge.tackle(rod), List.of()) : List.of();
     }
 
     /** Our rod in place of one of its rods (loot), its tackle on it; null for any other stack. */
@@ -112,10 +115,7 @@ public final class Starcatcher {
      */
     private static void dropRodRecipes(Map<Identifier, JsonElement> recipes) {
         if (loaded()) {
-            guard(() -> {
-                StarcatcherRods.dropRecipes(recipes);
-                return null;
-            }, null);
+            attempt("its rods' recipes", () -> StarcatcherRods.dropRecipes(recipes));
         }
     }
 
@@ -176,7 +176,8 @@ public final class Starcatcher {
      * such fish of its lives there.
      */
     public static CatchPool pool(Entity tackle, Player angler, ItemStack rod, ItemStack bait, Predicate<Item> takes) {
-        return loaded() ? guard(() -> StarcatcherBridge.pool(tackle, angler, rod, bait, takes), CatchPool.NONE) : CatchPool.NONE;
+        return loaded() ? guard("its fish of the spot", () -> StarcatcherBridge.pool(tackle, angler, rod, bait, takes), CatchPool.NONE)
+                : CatchPool.NONE;
     }
 
     /**
@@ -184,7 +185,8 @@ public final class Starcatcher {
      * message in a bottle. Empty without Starcatcher or when none comes.
      */
     public static ItemStack first(Entity tackle, Player angler, ItemStack rod, ItemStack bait) {
-        return loaded() ? guard(() -> StarcatcherBridge.first(tackle, angler, rod, bait), ItemStack.EMPTY) : ItemStack.EMPTY;
+        return loaded() ? guard("its trophies, secrets and messages", () -> StarcatcherBridge.first(tackle, angler, rod, bait),
+                ItemStack.EMPTY) : ItemStack.EMPTY;
     }
 
     /**
@@ -192,7 +194,8 @@ public final class Starcatcher {
      * chances of its tackle on {@code rod}; nothing without Starcatcher.
      */
     public static CatchEffects effects(@Nullable Player angler, ItemStack rod) {
-        return loaded() && angler != null ? guard(() -> StarcatcherBridge.effects(angler, rod), CatchEffects.NONE) : CatchEffects.NONE;
+        return loaded() && angler != null ? guard("its hats, charms and potions", () -> StarcatcherBridge.effects(angler, rod),
+                CatchEffects.NONE) : CatchEffects.NONE;
     }
 
     /**
@@ -213,7 +216,7 @@ public final class Starcatcher {
 
     /** The picture of a catch that does not show itself until it is lifted out; empty without Starcatcher. */
     public static ItemStack unknownCatch() {
-        return loaded() ? guard(StarcatcherBridge::unknownCatch, ItemStack.EMPTY) : ItemStack.EMPTY;
+        return loaded() ? guard("its hidden catch", StarcatcherBridge::unknownCatch, ItemStack.EMPTY) : ItemStack.EMPTY;
     }
 
     /**
@@ -224,7 +227,7 @@ public final class Starcatcher {
         if (!loaded() || loot.isEmpty() || !vanillaFish(loot.get(0).getItem())) {
             return loot;
         }
-        ItemStack fish = guard(() -> pool.get().pick(random), ItemStack.EMPTY);
+        ItemStack fish = guard("its fish of the spot", () -> pool.get().pick(random), ItemStack.EMPTY);
         if (fish.isEmpty()) {
             return loot;
         }
@@ -241,18 +244,18 @@ public final class Starcatcher {
     /** Starcatcher's sizes of a kind as our weights, null when it has none for it. */
     @Nullable
     public static FishTraits.Weights weights(Item kind) {
-        return loaded() ? guard(() -> StarcatcherBridge.weights(kind), null) : null;
+        return loaded() ? guard("its sizes", () -> StarcatcherBridge.weights(kind), null) : null;
     }
 
     /** Starcatcher's fish registry as it is now (a new one after each reload and login), for the journal; null without it. */
     @Nullable
     public static Object journalSource() {
-        return loaded() ? guard(StarcatcherBridge::source, null) : null;
+        return loaded() ? guard("its fish in the journal", StarcatcherBridge::source, null) : null;
     }
 
     /** Starcatcher's fish of the water that come to our rod, each with where and when its guide says it comes; none without it. */
     public static List<FishGuide.Entry> journal() {
-        return loaded() ? guard(StarcatcherBridge::journal, List.of()) : List.of();
+        return loaded() ? guard("its fish in the journal", StarcatcherBridge::journal, List.of()) : List.of();
     }
 
     /**
@@ -261,8 +264,8 @@ public final class Starcatcher {
      * hook, a creature out of the water at {@code at}. {@code first}: the catch that was fought.
      */
     public static LandedCatch landed(ServerPlayer angler, ItemStack rod, ItemStack fish, Vec3 at, int ticks, boolean perfect, boolean first) {
-        return loaded() ? guard(() -> StarcatcherBridge.landed(angler, rod, fish, at, ticks, perfect, first), LandedCatch.NONE)
-                : LandedCatch.NONE;
+        return loaded() ? guard("its landing", () -> StarcatcherBridge.landed(angler, rod, fish, at, ticks, perfect, first),
+                LandedCatch.NONE) : LandedCatch.NONE;
     }
 
     /**
@@ -270,12 +273,12 @@ public final class Starcatcher {
      * none. {@code perfect}: a fish of the most stars always brings it.
      */
     public static ItemStack template(ServerPlayer angler, ItemStack fish, boolean perfect) {
-        return loaded() ? guard(() -> StarcatcherBridge.template(angler, fish, perfect), ItemStack.EMPTY) : ItemStack.EMPTY;
+        return loaded() ? guard("its rod templates", () -> StarcatcherBridge.template(angler, fish, perfect), ItemStack.EMPTY) : ItemStack.EMPTY;
     }
 
     /** Whether Starcatcher's own tooltip shows this fish's size and weight (its caught-fish info is on the item). */
     public static boolean showsWeight(ItemStack fish) {
-        return loaded() && guard(() -> StarcatcherBridge.hasCaughtInfo(fish), false);
+        return loaded() && guard("its fish's size and weight", () -> StarcatcherBridge.hasCaughtInfo(fish), false);
     }
 
     /** The stand-in entity a fish of Starcatcher's swims as, when it has none of its own. */
@@ -307,16 +310,24 @@ public final class Starcatcher {
         return loaded() && entity instanceof LivingEntity && STAND_IN.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
     }
 
-    private static <T> T guard(Supplier<T> call, T none) {
-        try {
-            return call.get();
-        } catch (RuntimeException | LinkageError e) {
-            if (!broken) {
-                broken = true;
-                HandsOnFishing.LOGGER.warn("Starcatcher compatibility is off: this version of Starcatcher is not the one it was made for", e);
-            }
-            return none;
-        }
+    /** Does one part of the compatibility that nothing else waits for; whether it was done. */
+    public static boolean attempt(String part, Runnable call) {
+        return GUARD.attempt(part, call);
+    }
+
+    /** For the tests: the parts of the compatibility that failed since the game started. */
+    public static Set<String> failed() {
+        return GUARD.failed();
+    }
+
+    /** For the tests: {@code part} as if it had never failed. */
+    public static void forgetFailure(String part) {
+        GUARD.forget(part);
+    }
+
+    /** One part of the compatibility, {@code none} when it fails: only that part ({@link PartGuard}). */
+    private static <T> T guard(String part, Supplier<T> call, T none) {
+        return GUARD.ask(part, call, none);
     }
 
     /** Read once, the first time it is asked: the mod list is complete by then. */

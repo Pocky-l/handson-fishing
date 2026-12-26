@@ -16,9 +16,9 @@ import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.Fillets;
 import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.Hints;
-import com.pockyl.handson_fishing.angler.LevelGates;
+import com.pockyl.handson_fishing.angler.LevelNews;
+import com.pockyl.handson_fishing.angler.Release;
 
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -64,7 +64,7 @@ public final class CatchWeights {
             // The journal knows this one: counted, nothing paid, and letting it go once more pays nothing either.
             Catches.markAgain(fish);
             progress.add(fish.getItem(), weighed.weight(), weighed.stars(), weighed.power(), length, false, time);
-            player.sendOverlayMessage(Component.translatable(MESSAGE + "again", name, pounds));
+            Hints.message(player, Component.translatable(MESSAGE + "again", name, pounds), 0);
             AnglerNetwork.sync(player);
             return;
         }
@@ -76,71 +76,37 @@ public final class CatchWeights {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                     SoundSource.PLAYERS, 0.6F, 1.0F);
         }
-        if (landed.levelAfter() > landed.levelBefore()) {
-            int level = landed.levelAfter();
-            player.sendSystemMessage(Component.translatable(MESSAGE + "level_up", level,
-                    Component.translatable("rank." + HandsOnFishing.MOD_ID + "." + level)).withStyle(ChatFormatting.AQUA));
-            Component opens = opens(landed.levelBefore(), level);
-            if (opens != null) {
-                player.sendSystemMessage(opens.copy().withStyle(ChatFormatting.GRAY));
-            }
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS,
-                    0.5F, 1.2F);
-        } else if (landed.newKind()) {
+        // The level, if this brought one, is told in the chat: the bar is the fish's.
+        LevelNews.tell(player, landed.levelBefore(), xpBefore);
+        if (landed.newKind()) {
             // A kind new to the journal: its name and weight, a chime and the journal's page turning as it is written in.
-            player.sendOverlayMessage(Component.translatable(MESSAGE + "new_kind", name, pounds));
+            Hints.message(player, Component.translatable(MESSAGE + "new_kind", name, pounds), 0);
             chime(player, 1.2F);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS,
                     0.7F, 1.0F);
         } else if (landed.newBest()) {
             // Heavier than any of its kind before: the same, a higher chime answering the first.
-            player.sendOverlayMessage(Component.translatable(MESSAGE + "record", name, pounds)
-                    .withStyle(ChatFormatting.YELLOW));
+            Hints.message(player, Component.translatable(MESSAGE + "record", name, pounds).withStyle(ChatFormatting.YELLOW), 0);
             chime(player, 1.2F);
             chime(player, 1.8F);
-        } else if (!weighed.giant()) {
+        } else {
             // A plain catch: what it paid, and why it paid little when its kind is tired of the angler.
             Component paid = landed.freshness() < TIRED
                     ? Component.translatable(MESSAGE + "xp_tired", landed.xp(), name)
                     : Component.translatable(MESSAGE + "xp", landed.xp());
-            player.sendOverlayMessage(paid);
+            Hints.message(player, paid, 0);
         }
-        gate(player, progress, landed, xpBefore);
         if (Fillets.cut(fish.getItem())) {
             Hints.tell(player, Hints.LANDED, Hints.AFTER_CATCH);
         }
+        if (Release.pays(fish) && LiveFish.typeOf(fish.getItem()).isPresent()) {
+            Hints.tell(player, Hints.LET_GO, Hints.AFTER_CATCH);
+        }
         AnglerNetwork.sync(player);
-    }
-
-    /**
-     * The experience just passed a level's mark but the journal's gate keeps it shut: the angler is told what it wants, once,
-     * as the mark is passed.
-     */
-    private static void gate(ServerPlayer player, AnglerProgress progress, AnglerProgress.Landed landed, int xpBefore) {
-        int next = landed.levelAfter() + 1;
-        if (next > AnglerProgress.MAX_LEVEL || xpBefore >= AnglerProgress.xpFor(next) || progress.xp() < AnglerProgress.xpFor(next)) {
-            return;
-        }
-        List<LevelGates.Need> needs = LevelGates.missing(progress, next);
-        if (!needs.isEmpty()) {
-            player.sendSystemMessage(Component.translatable(MESSAGE + "gate", next, LevelGates.text(needs.get(0)))
-                    .withStyle(ChatFormatting.GRAY));
-        }
     }
 
     private static void chime(ServerPlayer player, float pitch) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS,
                 0.35F, pitch);
-    }
-
-    /** What a new level lets come that did not before: bigger kinds, or giants; else bigger fish of every kind. */
-    private static Component opens(int before, int after) {
-        if (AnglerProgress.kindLimit(after) > AnglerProgress.kindLimit(before)) {
-            return Component.translatable(MESSAGE + (after >= AnglerProgress.BIGGEST_KINDS_LEVEL ? "opens.biggest_kinds" : "opens.big_kinds"));
-        }
-        if (before < AnglerProgress.GIANT_LEVEL && after >= AnglerProgress.GIANT_LEVEL) {
-            return Component.translatable(MESSAGE + "opens.giants");
-        }
-        return AnglerProgress.sizeShare(after) > AnglerProgress.sizeShare(before) ? Component.translatable(MESSAGE + "opens.bigger") : null;
     }
 }
