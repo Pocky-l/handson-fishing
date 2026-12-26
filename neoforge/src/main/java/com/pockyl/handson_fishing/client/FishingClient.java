@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.client;
 
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -10,7 +11,8 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
-import com.pockyl.handson_fishing.client.journal.AnglerJournal;
+import com.pockyl.handson_fishing.client.journal.JournalBehavior;
+import com.pockyl.handson_fishing.client.journal.ReaderLayer;
 import com.pockyl.handson_fishing.client.journal.VrJournal;
 import com.pockyl.handson_fishing.client.rod.RodModels;
 import com.pockyl.handson_fishing.client.rod.SceneMotion;
@@ -27,6 +29,7 @@ import com.pockyl.handson_fishing.client.vr.RodHandling;
 import com.pockyl.handson_fishing.client.vr.RodLook;
 import com.pockyl.handson_fishing.compat.CameraHook;
 import com.pockyl.handson_fishing.registry.FishingEntities;
+import com.pockyl.handson_fishing.registry.FishingItems;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 
@@ -42,6 +45,7 @@ public final class FishingClient {
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 event.registerItem(com.pockyl.handson_fishing.client.rod.RodHands.EXTENSIONS, com.pockyl.handson_fishing.registry.FishingItems.ROD.get()));
         modBus.addListener(FishingClient::registerRenderers);
+        modBus.addListener(ReaderLayer::register);
         modBus.addListener(FishingClient::setup);
         modBus.addListener(FishingClient::registerParticles);
         // Last, so a fish another mod does not draw is never left tilted.
@@ -80,7 +84,10 @@ public final class FishingClient {
         // Before the rod's: a hand with a catch in it holds nothing else.
         WorldHands.registerLook(HandsOnFishing.id("catch"), new HandCatch.Look());
         WorldHands.registerLook(HandsOnFishing.id("rod"), new RodLook());
-        DiegesisClient.addBook(HandsOnFishing.id("journal"), view -> new AnglerJournal(), AnglerJournal.STYLE);
+        DiegesisClient.addBehavior(HandsOnFishing.id("journal"), view -> new JournalBehavior());
+        // The journal being read is the open book in its reader's hands.
+        event.enqueueWork(() -> ItemProperties.register(FishingItems.JOURNAL.get(), HandsOnFishing.id("open"),
+                (stack, level, entity, seed) -> DiegesisClient.heldStation(stack).isPresent() ? 1.0F : 0.0F));
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

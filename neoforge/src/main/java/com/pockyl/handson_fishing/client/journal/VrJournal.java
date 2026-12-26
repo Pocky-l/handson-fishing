@@ -58,6 +58,8 @@ public final class VrJournal {
     private static final float CLOSE_SECONDS = 0.3F;
     /** The covers swing open once it has come this much of its way. */
     private static final float OPENS_FROM = 0.55F;
+    /** Its cord comes undone a little before. */
+    private static final float UNTIES_FROM = 0.3F;
     /** The most one drawn frame moves it on: after a hitch it goes on from where it was seen last. */
     private static final float MOST_STEP = 0.034F;
     /** It is pointed at from up to this far, and taken by its body from this near, metres of the player's. */
@@ -69,7 +71,7 @@ public final class VrJournal {
     private static final float THICK = 1.2F;
     private static final float RIM = 0.7F;
     /** Shut in the hand: its size there, its turn to it, and where, metres. */
-    private static final float IN_HAND = 0.55F;
+    private static final float IN_HAND = 0.89F;
     private static final Quaternionfc TURN_IN_HAND = new Quaternionf().rotateX((float) Math.toRadians(50.0)).rotateY(Mth.PI);
     private static final Vector3fc AT_IN_HAND = new Vector3f(0.0F, 0.02F, -0.06F);
     /** With no hand to go back to it shrinks away to this share of its size. */
@@ -120,6 +122,7 @@ public final class VrJournal {
     private static final WorkingHand WORKER = new WorkingHand();
     private static final AtBook[] HANDS = {new AtBook(), new AtBook()};
     private static final Slip SLIP = new Slip();
+    private static final Cord CORD = new Cord();
     private static Book book;
 
     private static ClientLevel level;
@@ -287,6 +290,7 @@ public final class VrJournal {
         if (open && way >= OPENS_FROM && !book.isOpen()) {
             book.openInAir();
         }
+        CORD.step(seconds, book.openness() > 0.0F || open && way > UNTIES_FROM, book.openness());
         PLACE.carry(of(InteractionHand.MAIN_HAND), of(InteractionHand.OFF_HAND), scale());
         settle();
         for (InteractionHand hand : InteractionHand.values()) {
@@ -614,7 +618,8 @@ public final class VrJournal {
             pose.mulPose(drawnTurn);
             pose.scale(drawnPixel, drawnPixel, drawnPixel);
             int light = LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at));
-            book.paint(pose, buffers, light);
+            JournalBody.paint(pose, buffers, JournalBody.atLeast(light, AnglerJournal.STYLE.leastLight()), book.openness(), CORD, 0.0F);
+            book.paint(pose, PlainPages.of(buffers), light);
             pose.translate(SLIP_AT.x(), SLIP_AT.y(), SLIP_AT.z());
             SLIP.paint(pose, buffers, light);
             pose.popPose();

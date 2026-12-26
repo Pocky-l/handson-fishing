@@ -1,0 +1,648 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "handson_fishing:item/angler_journal_3d",
+    "angler_journal_3d": "handson_fishing:item/angler_journal_3d"
+  },
+  "elements": [
+    {
+      "name": "cover_front",
+      "from": [
+        2.5,
+        1,
+        5.5
+      ],
+      "to": [
+        12.5,
+        15,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            12.75,
+            0,
+            13,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            11.75,
+            0,
+            12,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            2.5,
+            5.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            0,
+            5.5,
+            2.5,
+            5.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "cover_back",
+      "from": [
+        2.5,
+        1,
+        9.5
+      ],
+      "to": [
+        12.5,
+        15,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            13.25,
+            0,
+            13.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            2.75,
+            0,
+            5.25,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            12.25,
+            0,
+            12.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            2.5,
+            6.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            0,
+            6.5,
+            2.5,
+            6.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "spine",
+      "from": [
+        12.5,
+        1,
+        6
+      ],
+      "to": [
+        13.5,
+        15,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9.5,
+            0,
+            9.75,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            8.25,
+            0,
+            9.25,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            10.25,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            10.5,
+            0,
+            11.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            5,
+            4,
+            5.25,
+            5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            4,
+            5.75,
+            5
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "pages",
+      "from": [
+        3.5,
+        2,
+        6.5
+      ],
+      "to": [
+        12.5,
+        14,
+        9.5
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            0,
+            14.75,
+            3
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            2.25,
+            4.75
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            2.5,
+            4,
+            4.75,
+            4.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "line",
+      "from": [
+        2.45,
+        4.95,
+        5.45
+      ],
+      "to": [
+        13.55,
+        6.05,
+        10.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            5,
+            5.75,
+            5.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            3,
+            6,
+            4.25,
+            6.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            3,
+            5.5,
+            5.75,
+            5.75
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            4.75,
+            6,
+            6,
+            6.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            6.25,
+            4,
+            9,
+            5.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            9.5,
+            4,
+            12.25,
+            5.25
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "float",
+      "from": [
+        3,
+        4,
+        3.5
+      ],
+      "to": [
+        6,
+        7,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7.25,
+            0.75,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            1,
+            7.25,
+            1.5,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            1.75,
+            7.25,
+            2.25,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            7.25,
+            3.25,
+            7.75
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            7.25,
+            4.25,
+            7.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "float_top",
+      "from": [
+        4,
+        7,
+        4
+      ],
+      "to": [
+        5,
+        8,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            7.25,
+            4.75,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            5,
+            7.25,
+            5.25,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            7.75,
+            4.75,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            5.5,
+            7.25,
+            5.75,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            5,
+            7.75,
+            5.25,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "float_foot",
+      "from": [
+        4,
+        3,
+        4
+      ],
+      "to": [
+        5,
+        4,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            7.25,
+            6.25,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            7.25,
+            6.75,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            6,
+            7.75,
+            6.25,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            7,
+            7.25,
+            7.25,
+            7.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            7.75,
+            6.75,
+            8
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    },
+    {
+      "name": "ribbon",
+      "from": [
+        8,
+        -2,
+        8
+      ],
+      "to": [
+        10,
+        3,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.75,
+            7.25,
+            8.25,
+            8.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            8.5,
+            7.25,
+            9,
+            8.5
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "translation": [
+        0,
+        2.5,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_lefthand": {
+      "translation": [
+        0,
+        2.5,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -15,
+        -170,
+        5
+      ],
+      "translation": [
+        0,
+        4,
+        1
+      ],
+      "scale": [
+        0.34,
+        0.34,
+        0.34
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -15,
+        -170,
+        5
+      ],
+      "translation": [
+        0,
+        4,
+        1
+      ],
+      "scale": [
+        0.34,
+        0.34,
+        0.34
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "gui": {
+      "rotation": [
+        20,
+        155,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "head": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        9,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    }
+  }
+}

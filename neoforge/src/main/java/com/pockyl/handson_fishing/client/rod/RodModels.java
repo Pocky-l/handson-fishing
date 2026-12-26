@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.journal.JournalModel;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -44,10 +45,12 @@ public final class RodModels {
                 event.register(ModelResourceLocation.standalone(id));
             }
         }
+        event.register(ModelResourceLocation.standalone(JournalModel.BOOK));
     }
 
     public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
         compose(event.getModels(), PRESENT);
+        JournalModel.replace(event.getModels());
     }
 
     /**

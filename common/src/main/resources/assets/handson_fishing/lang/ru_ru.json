@@ -245,6 +245,7 @@
   "journal.handson_fishing.stat.giants": "Гигантов: %s",
   "journal.handson_fishing.best": "Рекорд %s фунт., поймано %s",
   "journal.handson_fishing.times": "Поймано: %s",
+  "journal.handson_fishing.close": "Закрыть журнал",
   "journal.handson_fishing.contents": "Оглавление",
   "journal.handson_fishing.guide": "Как рыбачить",
   "journal.handson_fishing.chapter.first_rod": "Первая удочка",
