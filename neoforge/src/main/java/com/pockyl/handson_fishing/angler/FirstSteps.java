@@ -11,11 +11,12 @@ import net.minecraft.world.item.ItemStack;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 
 /**
- * The journal's first goals that no catch counts, marked on the angler once: the first cast of a rod built by hand, and the
- * first fish cut into fillets. Also the journal's gift: the first rod blank in the inventory, crafted or found, earns the
+ * The journal's first goals that no catch counts, marked on the angler once: the first rod blank, the first cast of a rod
+ * built by hand, and the first fish cut into fillets. Also the journal's gift: the first rod blank in the inventory, crafted or found, earns the
  * hidden advancement {@link #FIRST_ROD}, whose reward puts the journal in the bag; the hint says so.
  */
 public final class FirstSteps {
+    public static final String BLANK = "blank";
     public static final String CAST = "cast";
     public static final String FILLET = "fillet";
     public static final Identifier FIRST_ROD = Identifier.fromNamespaceAndPath(HandsOnFishing.MOD_ID, "first_rod");
@@ -44,6 +45,7 @@ public final class FirstSteps {
         if (event.getProgressType() == AdvancementEvent.AdvancementProgressEvent.ProgressType.GRANT
                 && event.getAdvancementProgress().isDone() && FIRST_ROD.equals(event.getAdvancement().id())) {
             Hints.tell(event.getEntity(), Hints.JOURNAL, JOURNAL_HINT_DELAY);
+            mark(event.getEntity(), BLANK);
         }
     }
 

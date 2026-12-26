@@ -17,11 +17,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -63,6 +65,8 @@ public final class CatchRoll {
     public static final TagKey<Item> PREDATORS = ItemTags.create(HandsOnFishing.id("predators"));
     /** Rolls a spoon's catch is rerolled at most before nothing comes this time. */
     static final int PREDATOR_TRIES = 16;
+    /** The seconds one level of vanilla's Lure takes off the wait. */
+    private static final float LURE_SECONDS = 5.0F;
 
     private CatchRoll() {
     }
@@ -107,7 +111,7 @@ public final class CatchRoll {
         }
         ItemStack rod = tackle.rod();
         // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
-        float luck = luck(rod) + angler.getLuck() + tackle.stats().luck();
+        float luck = luck(tackle);
         LootParams params = new LootParams.Builder(server)
                 .withParameter(LootContextParams.ORIGIN, tackle.position())
                 .withParameter(LootContextParams.TOOL, rod)
@@ -163,16 +167,31 @@ public final class CatchRoll {
 
     /** A stand-in fishing hook at the tackle, for what asks for a hook (the table's open water, the fishing advancements). */
     static FishingHook probe(TackleEntity tackle) {
-        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()));
+        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()), null);
     }
 
-    /** The rod's own luck at the cast: Luck of the Sea. The hook's luck comes with the tackle's stats ({@code TackleTable}). */
-    public static int luck(ItemStack rod) {
-        return level(rod, Enchantments.LUCK_OF_THE_SEA);
+    /** As {@link #probe}, and it says whose it is: for a mod told of a catch, which reads the angler off the hook. */
+    static FishingHook probe(TackleEntity tackle, Player angler) {
+        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()), angler);
     }
 
-    /** An enchantment's level on the rod, read without the registries (1.21.1: enchantments are data). */
-    static int level(ItemStack rod, ResourceKey<Enchantment> enchantment) {
+    /**
+     * Levels of Luck of the Sea, as vanilla counts them at a cast: the rod's enchantments (a data pack's too) and what other mods add
+     * there for the angler (Artifacts' hat). The hook's luck comes with the tackle's stats ({@code TackleTable}).
+     */
+    public static int luck(ItemStack rod, @Nullable Player angler) {
+        return angler != null && angler.level() instanceof ServerLevel server ? EnchantmentHelper.getFishingLuckBonus(server, rod, angler)
+                : level(rod, Enchantments.LUCK_OF_THE_SEA);
+    }
+
+    /** All the luck a table is rolled with at the tackle: the rod's, the angler's own (the luck attribute) and the tackle's. */
+    static float luck(TackleEntity tackle) {
+        Player angler = tackle.angler();
+        return luck(tackle.rod(), angler) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
+    }
+
+    /** An enchantment's level on the rod, read without the registries (1.21.1: enchantments are data): where there is no angler to ask for. */
+    private static int level(ItemStack rod, ResourceKey<Enchantment> enchantment) {
         for (var entry : rod.getTagEnchantments().entrySet()) {
             if (entry.getKey().is(enchantment)) {
                 return entry.getIntValue();
@@ -204,9 +223,14 @@ public final class CatchRoll {
         return List.of();
     }
 
-    /** How much quicker a fish comes: Lure and the bait's own speed, as Aquaculture counts them (at most 5); a spoon's rod, Lure only. */
-    public static int lureSpeed(ItemStack rod) {
-        int lure = level(rod, Enchantments.LURE);
+    /**
+     * How much quicker a fish comes: Lure, as vanilla counts it at a cast (the rod's enchantments, a data pack's too, and what other
+     * mods add for the angler, as Artifacts' hat), and the bait's own speed, as Aquaculture counts them (at most 5); a spoon takes no
+     * bait.
+     */
+    public static int lureSpeed(ItemStack rod, @Nullable Player angler) {
+        int lure = angler != null && angler.level() instanceof ServerLevel server
+                ? Math.round(EnchantmentHelper.getFishingTimeReduction(server, rod, angler) / LURE_SECONDS) : level(rod, Enchantments.LURE);
         if (RodData.hasLure(rod)) {
             return Math.min(5, lure);
         }
@@ -427,21 +451,30 @@ public final class CatchRoll {
     }
 
     /**
-     * The stand-in hook a fishing table is rolled with: placed at our float, never added to the world, with no angler (so no
-     * player's {@code fishing} is touched). It only answers the table's question of open water.
+     * The stand-in hook a fishing table is rolled with: placed at our float, never added to the world, never made an angler's own
+     * (so no player's {@code fishing} is touched). It only answers whether it lies in open water, and whose it is when it was told.
      */
     private static final class Probe extends FishingHook {
         private final boolean open;
+        @Nullable
+        private final Player angler;
 
-        Probe(Level level, Vec3 at, boolean open) {
+        Probe(Level level, Vec3 at, boolean open, @Nullable Player angler) {
             super(net.minecraft.world.entity.EntityTypes.FISHING_BOBBER, level);
             this.open = open;
+            this.angler = angler;
             setPos(at.x, at.y, at.z);
         }
 
         @Override
         public boolean isOpenWaterFishing() {
             return open;
+        }
+
+        @Override
+        @Nullable
+        public Player getPlayerOwner() {
+            return angler;
         }
     }
 }
