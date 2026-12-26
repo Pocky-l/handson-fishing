@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With both [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) installed, the fish of each bite as often as the other's.
 - When a fish gets away with the last bait, the line comes in with a word on why.
 - The journal draws its fish pages with less work each frame.
+- Rods, reels, floats, spoons and Starcatcher's rod looks are drawn anew, with light, shade and wear.
+- Reels differ in shape: a low golden one, an iron one with its bail on the spool, a prismarine fan. Spoons are bent and have a side view.
+- [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s iron, golden, diamond, netherite, heart, nautilus and grassy bobbers each have a shape of their own on your rod.
 
 ### Fixed
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the water no longer stay away when [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) is installed too.

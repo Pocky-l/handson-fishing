@@ -1,7 +1,281 @@
 {
-  "parent": "handson_fishing:item/rod/float/tide_cube",
   "textures": {
     "particle": "handson_fishing:item/rod/float/tide_grassy",
     "t": "handson_fishing:item/rod/float/tide_grassy"
-  }
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            5.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            1
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "clod",
+      "from": [
+        7,
+        4,
+        7
+      ],
+      "to": [
+        9,
+        5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            2,
+            4,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1.5,
+            2,
+            2.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            1,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            2,
+            5.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            6,
+            2,
+            7,
+            3
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "blade_a",
+      "from": [
+        6.5,
+        7,
+        8
+      ],
+      "to": [
+        9.5,
+        8,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            3.5,
+            3.5,
+            4
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            3.5,
+            1.5,
+            4
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "blade_b",
+      "from": [
+        8,
+        7,
+        6.5
+      ],
+      "to": [
+        8,
+        8,
+        9.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            4.5,
+            1.5,
+            5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            2,
+            4.5,
+            3.5,
+            5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "knot",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            5.5,
+            2.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1,
+            5.5,
+            1.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            5.5,
+            0.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            5.5,
+            3.5,
+            6
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            4,
+            5.5,
+            4.5,
+            6
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
 }
