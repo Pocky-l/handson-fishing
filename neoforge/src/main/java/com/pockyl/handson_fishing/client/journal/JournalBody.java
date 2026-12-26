@@ -93,7 +93,8 @@ public final class JournalBody {
             return;
         }
         // All of it is on one texture, whichever atlas that lies on.
-        VertexConsumer out = buffers.getBuffer(RenderTypes.entityCutout(spine.get(0).materialInfo().sprite().atlasLocation()));
+        // Culled: the ribbon's two sides lie in one plane, and entityCutout draws both sides since 26.1.
+        VertexConsumer out = buffers.getBuffer(RenderTypes.entityCutoutCull(spine.get(0).materialInfo().sprite().atlasLocation()));
         float shut = 1.0F - openness;
         float turn = COVER_TURN * openness;
         float rise = -1.5F * Mth.sin(turn);

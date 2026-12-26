@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.4.1+26.2] - Unreleased
 ### Fixed
+- With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) a fishing rod of the game or of another fishing mod is held like the rod it is drawn as, with its line at the tip.
+- With Punchy! the Angler's Journal lies in your hand the right way round.
+- With [First-person Model](https://www.curseforge.com/minecraft/mc-mods/first-person-model) no loose arm is drawn beside your own body while you take a catch off the hook.
 - Turning the Angler's Journal to a fish not caught yet stutters less.
+- The ribbon of the Angler's Journal no longer flickers.
 
 ## [1.4.0+26.2] - 2026-12-26
 ### Added
