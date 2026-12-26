@@ -2,6 +2,13 @@
   "id": "handson_fishing/rod",
   "requires_api": 2,
   "leave_both_hands_to_minecraft": {
-    "items": ["handson_fishing:rod"]
+    "items": [
+      "handson_fishing:rod",
+      "minecraft:fishing_rod",
+      "aquaculture:iron_fishing_rod",
+      "aquaculture:gold_fishing_rod",
+      "aquaculture:diamond_fishing_rod",
+      "aquaculture:neptunium_fishing_rod"
+    ]
   }
 }
