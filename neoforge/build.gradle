@@ -21,8 +21,9 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run eleven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua),
-        // with Tide (gameTestServerTide), with Starcatcher (gameTestServerStarcatcher), with Lava Fishing
+        // The game tests run twelve times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua),
+        // with Tide (gameTestServerTide), with the newest Starcatcher (gameTestServerStarcatcher) and with the oldest one
+        // accepted (gameTestServerStarcatcher5), with Lava Fishing
         // (gameTestServerLava), with Crabber's Delight (gameTestServerCrabbers), with Lili's Lucky Lures
         // (gameTestServerLilis), with Nether Depths Upgrade (gameTestServerNetherDepths), with Hybrid Aquatic
         // (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight) and with Stardew Fishing
@@ -50,6 +51,12 @@ neoForge {
         gameTestServerStarcatcher {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-starcatcher')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerStarcatcher5 {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-starcatcher5')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -126,6 +133,11 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // The oldest Starcatcher accepted, which is the one compiled against.
+    starcatcher5 {
+        canBeConsumed = false
+        transitive = false
+    }
     // Lava Fishing and Kotlin for Forge (it needs Aquaculture too) for the game-test run with Lava Fishing.
     // Nothing compiles against it: its hooks are Aquaculture's, the rest is ids and loot tables.
     lavafishing {
@@ -178,10 +190,13 @@ dependencies {
     tide "maven.modrinth:tide:${tide_version}"
     tide "maven.modrinth:cloth-config:${cloth_config_version}"
     // Starcatcher: optional, compiled against (only compat/starcatcher touches it), with the libraries nested in its jar
-    // (starcatcherLibs); at run time only in gameTestServerStarcatcher's mods folder, where it brings its nested mods itself.
-    compileOnly "maven.modrinth:starcatcher:${starcatcher_version}"
+    // (starcatcherLibs): the oldest version accepted, so nothing newer is called by mistake; what 6.x changed is called by name
+    // (StarcatcherCalls). At run time only in the mods folders of gameTestServerStarcatcher and gameTestServerStarcatcher5, where
+    // it brings its nested mods itself.
+    compileOnly "maven.modrinth:starcatcher:${starcatcher5_version}"
     compileOnly fileTree(layout.buildDirectory.dir('starcatcher-libs')) { builtBy 'starcatcherLibs' }
     starcatcher "maven.modrinth:starcatcher:${starcatcher_version}"
+    starcatcher5 "maven.modrinth:starcatcher:${starcatcher5_version}"
     // Lava Fishing: optional, never compiled against; at run time only in gameTestServerLava's mods folder.
     lavafishing "maven.modrinth:lavafishing:${lavafishing_version}"
     lavafishing "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
@@ -219,7 +234,7 @@ dependencies {
 }
 
 // The libraries Starcatcher nests in its jar (its API's signatures use them), taken out of its jar to compile against.
-var starcatcherJars = configurations.starcatcher
+var starcatcherJars = configurations.starcatcher5
 tasks.register('starcatcherLibs', Sync) {
     from({ starcatcherJars.findAll { it.name.startsWith('starcatcher') }.collect { zipTree(it) } }) {
         include 'META-INF/jarjar/*.jar'
@@ -236,7 +251,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-lava', 'gametest-crabbers',
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-starcatcher5', 'gametest-lava', 'gametest-crabbers',
             'gametest-lilis', 'gametest-netherdepths', 'gametest-hybridaquatic',
             'gametest-farmersdelight', 'gametest-stardewfishing']
             .collect { project.file("run/${it}") }
@@ -259,6 +274,10 @@ var syncStarcatcherMods = tasks.register('syncStarcatcherMods', Sync) {
     from(configurations.starcatcher)
     into 'run/gametest-starcatcher/mods'
 }
+var syncStarcatcher5Mods = tasks.register('syncStarcatcher5Mods', Sync) {
+    from(configurations.starcatcher5)
+    into 'run/gametest-starcatcher5/mods'
+}
 var syncLavaMods = tasks.register('syncLavaMods', Sync) {
     from(configurations.aquaculture)
     from(configurations.lavafishing)
@@ -268,6 +287,7 @@ tasks.named('runGameTestServer') { dependsOn prepareGameTestServer }
 tasks.named('runGameTestServerAqua') { dependsOn syncAquaMods, prepareGameTestServer }
 tasks.named('runGameTestServerTide') { dependsOn syncTideMods, prepareGameTestServer }
 tasks.named('runGameTestServerStarcatcher') { dependsOn syncStarcatcherMods, prepareGameTestServer }
+tasks.named('runGameTestServerStarcatcher5') { dependsOn syncStarcatcher5Mods, prepareGameTestServer }
 tasks.named('runGameTestServerLava') { dependsOn syncLavaMods, prepareGameTestServer }
 var syncCrabbersMods = tasks.register('syncCrabbersMods', Sync) {
     from(configurations.crabbers)

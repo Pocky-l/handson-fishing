@@ -4,6 +4,15 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0+1.21.1] - Unreleased
+### Changed
+- If another version of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) changes something this mod uses, only that one thing stops working, not all of its support.
+
+### Fixed
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 works: its hooks, bobbers, baits and fish no longer stop working on your rod after the first catch.
+- The rod templates of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come up with their fish again, out of their puzzle boxes.
+- The quest hooks, bobbers and messages of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come to your rod too.
+
 ## [1.3.0+1.21.1] - 2026-12-25
 ### Added
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s 20 rod and tackle templates dress your rod. Each gives a look of its own and one point to one stat.

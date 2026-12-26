@@ -2,6 +2,7 @@ package com.pockyl.handson_fishing.gametest;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -63,6 +65,7 @@ import static com.pockyl.handson_fishing.gametest.FightTests.check;
 @PrefixGameTestTemplate(false)
 public final class StarcatcherTests {
     private static final ResourceLocation STAND_IN = ResourceLocation.fromNamespaceAndPath(Starcatcher.MOD_ID, "fish");
+    private static final String MADE_UP = "a part made up by the tests";
 
     private StarcatcherTests() {
     }
@@ -222,6 +225,7 @@ public final class StarcatcherTests {
             check(helper, counted == 1, "counted once as a fish caught: " + counted);
             check(helper, player.getInventory().contains(new ItemStack(Anglers.item(Starcatcher.MOD_ID, "starcatcher_guide"))),
                     "its guide comes with the first fish, as with vanilla's rod");
+            nothingFailed(helper);
             angler.leave(helper);
         });
     }
@@ -320,6 +324,67 @@ public final class StarcatcherTests {
             check(helper, inJar("models/item/rod/float/" + model + ".json"), "a model for the float " + model);
         }
         helper.succeed();
+    }
+
+    /**
+     * Every hook, bobber and bait of its own this version of Starcatcher puts on its rods goes on ours (one it adds later is seen
+     * here), but for its blue herring, a fish that Starcatcher 6 also takes as bait for its puzzle boxes.
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void everyStarcatcherTackleIsKnown(GameTestHelper helper) {
+        Map<String, Integer> slots = Map.of("hooks", RodTackle.HOOK, "bobbers", RodTackle.BOBBER, "baits", RodTackle.BAIT);
+        slots.forEach((tag, slot) -> {
+            TagKey<Item> takes = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(Starcatcher.MOD_ID, tag));
+            int own = 0;
+            for (Item item : BuiltInRegistries.ITEM) {
+                ItemStack stack = new ItemStack(item);
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+                if (stack.is(takes) && Starcatcher.MOD_ID.equals(id.getNamespace()) && !id.getPath().equals("blue_herring")) {
+                    own++;
+                    check(helper, Tackle.fits(slot, stack), id + " of its " + tag + " goes on our rod");
+                }
+            }
+            check(helper, own >= 10, "its " + tag + " are read: " + own);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * A call this version of Starcatcher does not have turns off that part alone: its hooks, bobbers, baits and fish stay on our rod.
+     * (With Starcatcher 6 the first fish landed took them all away, until the game was started again.)
+     */
+    @GameTest(templateNamespace = HandsOnFishing.MOD_ID, template = "empty")
+    public static void oneFailedCallTakesNothingElse(GameTestHelper helper) {
+        int[] calls = {0};
+        for (int i = 0; i < 2; i++) {
+            check(helper, !Starcatcher.attempt(MADE_UP, () -> {
+                calls[0]++;
+                throw new NoSuchMethodError("made up by the tests");
+            }), "a call that is not there is not done");
+        }
+        check(helper, calls[0] == 1 && Starcatcher.failed().contains(MADE_UP), "it is known as failed and not made again: " + calls[0]);
+        Starcatcher.forgetFailure(MADE_UP);
+        for (int i = 0; i < 2; i++) {
+            Starcatcher.attempt(MADE_UP, () -> {
+                calls[0]++;
+                throw new IllegalStateException("made up by the tests");
+            });
+        }
+        check(helper, calls[0] == 3, "one that failed on what it was given is made again: " + calls[0]);
+        check(helper, Starcatcher.loaded() && Tackle.fits(RodTackle.HOOK, sc("copper_hook")) && Tackle.fits(RodTackle.BAIT, sc("worm")),
+                "its hooks and baits still go on our rod");
+        check(helper, FloatItem.kindOf(sc("clear_bobber")).equals("starcatcher_clear") && !TackleTable.of(sc("clear_bobber")).isEmpty(),
+                "its bobbers are still drawn as themselves, with their stats");
+        check(helper, FishTraits.of(Anglers.item(Starcatcher.MOD_ID, "aquamarine_pike")) != null, "its fish still have their sizes");
+        Starcatcher.forgetFailure(MADE_UP);
+        helper.succeed();
+    }
+
+    /** Checks that no part of the compatibility failed so far, in this test or in one that ran before it. */
+    static void nothingFailed(GameTestHelper helper) {
+        Set<String> failed = new HashSet<>(Starcatcher.failed());
+        failed.remove(MADE_UP);
+        check(helper, failed.isEmpty(), "this version of Starcatcher does not do all we ask of it: " + failed);
     }
 
     private static ItemStack sc(String name) {
