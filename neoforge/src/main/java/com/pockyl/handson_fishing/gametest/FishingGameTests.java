@@ -8,9 +8,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,13 +22,16 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.tackle.Cast;
 
 /**
  * 1.21.11 line: the game tests as registry entries. Every static method marked {@link GameTest} in the classes below is a test
@@ -46,6 +53,9 @@ public final class FishingGameTests {
     private static final int PADDING = 12;
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,
             HandsOnFishing.MOD_ID);
+
+    /** How long the chunks round a test may take to load before the test fails, in seconds of real time. */
+    private static final long LOAD_SECONDS = 60L;
 
     private record Test(String name, GameTest spec, Consumer<GameTestHelper> function) {
     }
@@ -87,6 +97,7 @@ public final class FishingGameTests {
     }
 
     private static void invoke(Method method, GameTestHelper helper) {
+        tickWhereLinesReach(helper);
         try {
             method.setAccessible(true);
             method.invoke(null, helper);
@@ -100,6 +111,30 @@ public final class FishingGameTests {
             throw new IllegalStateException(e.getCause());
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Keeps entities ticking everywhere a line reaches from the test. The game does so only in the chunks the structure stands in, and
+     * the tests start at a random place: with a structure at its chunk's edge the hook lay in the next chunk and was never ticked. The
+     * test runner lets the chunks go after the batch.
+     */
+    private static void tickWhereLinesReach(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AABB area = helper.getBounds().inflate(Cast.REEL_LINE);
+        List<BlockPos> chunks = new ArrayList<>();
+        for (int x = SectionPos.blockToSectionCoord(area.minX); x <= SectionPos.blockToSectionCoord(area.maxX); x++) {
+            for (int z = SectionPos.blockToSectionCoord(area.minZ); z <= SectionPos.blockToSectionCoord(area.maxZ); z++) {
+                level.setChunkForced(x, z, true);
+                chunks.add(new BlockPos(SectionPos.sectionToBlockCoord(x), 0, SectionPos.sectionToBlockCoord(z)));
+            }
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LOAD_SECONDS);
+        while (!chunks.stream().allMatch(level::isPositionEntityTicking)) {
+            helper.assertTrue(System.nanoTime() < deadline, "the chunks round the test do not tick");
+            if (!level.getChunkSource().pollTask()) {
+                LockSupport.parkNanos(100_000L);
+            }
         }
     }
 
