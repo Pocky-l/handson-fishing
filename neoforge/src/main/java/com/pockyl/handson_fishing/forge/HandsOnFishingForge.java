@@ -29,6 +29,7 @@ import com.pockyl.handson_fishing.gametest.AnglerModsTests;
 import com.pockyl.handson_fishing.gametest.AquacultureTests;
 import com.pockyl.handson_fishing.gametest.CrabbersTests;
 import com.pockyl.handson_fishing.gametest.LavaFishingTests;
+import com.pockyl.handson_fishing.gametest.HookChunks;
 import com.pockyl.handson_fishing.gametest.HybridAquaticTests;
 import com.pockyl.handson_fishing.gametest.LilisTests;
 import com.pockyl.handson_fishing.gametest.FarmersDelightTests;
@@ -82,6 +83,7 @@ public final class HandsOnFishingForge {
         Starcatcher.register(modBus);
         Tide.register(modBus);
         HybridAquatic.register(modBus);
+        modBus.addListener(HookChunks::register);
         modBus.addListener(AquacultureTests::register);
         modBus.addListener(AnglerModsTests::register);
         modBus.addListener(TogetherTests::register);
