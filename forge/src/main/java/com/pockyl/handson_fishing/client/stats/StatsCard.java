@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +22,7 @@ import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.client.stats.RodStatsPanel.Row;
 import com.pockyl.handson_fishing.client.vr.HeldRod;
 import com.pockyl.handson_fishing.hands.RodGrip;
+import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.TackleStats;
 
 import java.util.List;
@@ -145,9 +145,7 @@ public final class StatsCard {
         }
         y = PAD;
         for (Row row : rows) {
-            TextureAtlasSprite sprite = StatIcons.sprite(row.stat());
-            VertexConsumer icon = buffers.getBuffer(RenderType.text(sprite.atlasLocation()));
-            icon(icon, place, sprite, PAD, y, LAYER);
+            icon(buffers.getBuffer(RenderType.text(StatIcons.SHEET)), place, row.stat(), PAD, y, LAYER);
             y += ROW;
         }
         Matrix4f words = new Matrix4f(place).translate(0.0F, 0.0F, LAYER);
@@ -172,11 +170,15 @@ public final class StatsCard {
         out.vertex(place, x1, y0, z).color(red, green, blue, alpha).uv2(LightTexture.FULL_BRIGHT).endVertex();
     }
 
-    private static void icon(VertexConsumer out, Matrix4f place, TextureAtlasSprite sprite, float x, float y, float z) {
+    private static void icon(VertexConsumer out, Matrix4f place, Stat stat, float x, float y, float z) {
         float to = StatIcons.SIZE;
-        out.vertex(place, x, y, z).color(-1).uv(sprite.getU0(), sprite.getV0()).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        out.vertex(place, x, y + to, z).color(-1).uv(sprite.getU0(), sprite.getV1()).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        out.vertex(place, x + to, y + to, z).color(-1).uv(sprite.getU1(), sprite.getV1()).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        out.vertex(place, x + to, y, z).color(-1).uv(sprite.getU1(), sprite.getV0()).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        float u0 = (float) StatIcons.u(stat) / StatIcons.SHEET_WIDTH;
+        float u1 = u0 + to / StatIcons.SHEET_WIDTH;
+        float v0 = (float) StatIcons.v(stat) / StatIcons.SHEET_HEIGHT;
+        float v1 = v0 + to / StatIcons.SHEET_HEIGHT;
+        out.vertex(place, x, y, z).color(-1).uv(u0, v0).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        out.vertex(place, x, y + to, z).color(-1).uv(u0, v1).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        out.vertex(place, x + to, y + to, z).color(-1).uv(u1, v1).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        out.vertex(place, x + to, y, z).color(-1).uv(u1, v0).uv2(LightTexture.FULL_BRIGHT).endVertex();
     }
 }

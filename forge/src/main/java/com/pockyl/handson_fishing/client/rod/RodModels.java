@@ -14,6 +14,7 @@ import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
+import com.pockyl.handson_fishing.client.journal.JournalModel;
 import com.pockyl.handson_fishing.look.DyeRamps;
 import com.pockyl.handson_fishing.look.Ramp;
 import com.pockyl.handson_fishing.look.RodMaterial;
@@ -43,10 +44,12 @@ public final class RodModels {
                 event.register(id);
             }
         }
+        event.register(JournalModel.BOOK);
     }
 
     public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
         compose(event.getModels(), PRESENT);
+        JournalModel.replace(event.getModels());
     }
 
     /**

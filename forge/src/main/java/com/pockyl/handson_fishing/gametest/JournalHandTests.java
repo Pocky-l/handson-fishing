@@ -12,6 +12,7 @@ import org.joml.Vector3f;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.journal.BookPlace;
 import com.pockyl.handson_fishing.client.journal.BookPlace.Hand;
+import com.pockyl.handson_fishing.client.journal.Calm;
 import com.pockyl.handson_fishing.client.journal.WorkingHand;
 import com.pockyl.handson_fishing.client.rod.PagePicture;
 
@@ -130,6 +131,35 @@ public final class JournalHandTests {
             Vector3f front = onPage.transformDirection(new Vector3f(page.front())).normalize();
             helper.assertTrue(front.distance(book.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F)).normalize()) < 1.0E-3F,
                     "The line is turned to the reader, not " + front);
+        }
+        helper.succeed();
+    }
+
+    /** Read, the open journal hardly moves: of the library's bob, sway and corner's lift only a breath is left, wherever it hangs. */
+    @GameTest(template = "empty", batch = "journal_calm")
+    public static void journalReadIsNearlyStill(GameTestHelper helper) {
+        float degrees = (float) Math.toDegrees(1.0);
+        for (float aside : new float[] {0.0F, 3.0F}) {
+            Calm calm = new Calm();
+            Quaternionf facing = new Quaternionf().rotationY(aside * 0.05F);
+            float time = 0.0F;
+            for (int frame = 0; frame < 1200; frame++) {
+                float step = 1.0F / 60.0F;
+                time += step;
+                boolean lifted = frame >= 600;
+                calm.step(step);
+                float height = calm.height(aside, aside + (float) Math.sin(time * 1.3F) * 0.14F, 0.0F);
+                helper.assertTrue(Math.abs(height - aside) < 0.011F, "it bobs by " + (height - aside));
+                // As the library turns it: to the eyes from where it hangs, then the sway and the lift of the corner.
+                Quaternionf asked = new Quaternionf(facing).mul(new Quaternionf().rotationYXZ(
+                        (float) Math.toRadians(Math.cos(time * 0.7F) * 1.5F), (float) Math.toRadians(Math.sin(time * 0.9F) * 1.2F - (lifted ? 5.0F : 0.0F)),
+                        (float) Math.toRadians(lifted ? -5.0F : 0.0F)));
+                Vector3f given = asked.getEulerAnglesYXZ(new Vector3f()).mul(degrees);
+                Vector3f turn = calm.turn(given.x, given.y, given.z).div(degrees);
+                float off = new Quaternionf(facing).conjugate().mul(new Quaternionf().rotationYXZ(turn.y, turn.x, turn.z)).angle() * degrees;
+                float most = !lifted ? 0.15F : aside == 0.0F ? 3.1F : 7.5F;
+                helper.assertTrue(Math.min(off, 360.0F - off) < most, "it turns by " + off + " at " + aside);
+            }
         }
         helper.succeed();
     }

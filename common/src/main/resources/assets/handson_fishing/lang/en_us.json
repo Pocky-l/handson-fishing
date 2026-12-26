@@ -245,6 +245,7 @@
   "journal.handson_fishing.stat.giants": "Giants: %s",
   "journal.handson_fishing.best": "Best %s lb, caught %s",
   "journal.handson_fishing.times": "Caught %s",
+  "journal.handson_fishing.close": "Close the journal",
   "journal.handson_fishing.contents": "Contents",
   "journal.handson_fishing.guide": "How to fish",
   "journal.handson_fishing.chapter.first_rod": "First rod",

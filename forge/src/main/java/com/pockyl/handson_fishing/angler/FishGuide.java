@@ -30,36 +30,26 @@ import java.util.Map;
  * tackle and level each kind wants, worked out from its weights.
  */
 public final class FishGuide {
-    /** Where a kind is caught, as Aquaculture's loot table puts it (Tide's and Starcatcher's places mapped onto it); each with an icon. */
+    /** Where a kind is caught, as Aquaculture's loot table puts it (Tide's and Starcatcher's places mapped onto it). */
     public enum Habitat {
-        ANY(Items.WATER_BUCKET),
-        FRESH(Items.SUGAR_CANE),
-        COLD_SEA(Items.ICE),
-        COOL_SEA(Items.SEAGRASS),
-        SEA(Items.KELP),
-        DRY(Items.DEAD_BUSH),
-        JUNGLE(Items.JUNGLE_SAPLING),
-        SWAMP(Items.LILY_PAD),
-        MUSHROOM(Items.RED_MUSHROOM),
+        ANY,
+        FRESH,
+        COLD_SEA,
+        COOL_SEA,
+        SEA,
+        DRY,
+        JUNGLE,
+        SWAMP,
+        MUSHROOM,
         /** Cave waters: Tide's and Starcatcher's underground fish (none of vanilla's or Aquaculture's). */
-        UNDERGROUND(Items.POINTED_DRIPSTONE),
+        UNDERGROUND,
         /** Lava, fished with a lava-proof hook: Tide's, Starcatcher's and Lava Fishing's lava fish. */
-        LAVA(Items.LAVA_BUCKET),
+        LAVA,
         /**
          * Sky and void, fished in the air on a hook or float that hangs there over a drop (Tide's void hook, Starcatcher's cloud
          * bobber): Tide's void fish, Starcatcher's fish of the air.
          */
-        VOID(Items.ENDER_PEARL);
-
-        private final Item icon;
-
-        Habitat(Item icon) {
-            this.icon = icon;
-        }
-
-        public Item icon() {
-            return icon;
-        }
+        VOID;
 
         /** The habitat of this name in lower case, as data files write it; null for none. */
         @Nullable

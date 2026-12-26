@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rods, reels, floats, spoons and Starcatcher's rod looks are drawn anew, with light, shade and wear.
 - Reels differ in shape: a low golden one, an iron one with its bail on the spool, a prismarine fan. Spoons are bent and have a side view.
 - [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s iron, golden, diamond, netherite, heart, nautilus and grassy bobbers each have a shape of their own on your rod.
+- The Angler's Journal is a worn leather book with a fish on the cover, tied with a cord and a float, and a small picture in slots.
+- Each stat has an icon of its own in tooltips and beside the rod you build.
+- Opening the journal, the book in your hand itself comes up, its cord comes undone and its cover turns; it goes back the same way. Its ribbon at the foot closes it.
+- Others see you reading the open journal in your hands.
+- The journal's pictures, arrows, crafting grids and marks are drawn in pencil, each water has a picture of its own, and a fish not caught yet is a pencil sketch.
+- The open journal hangs nearly still while you read it, and its corner lifts less under the cursor.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.31 or newer.
 
 ### Fixed
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the water no longer stay away when [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) is installed too.
