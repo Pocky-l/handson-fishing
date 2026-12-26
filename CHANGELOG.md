@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.1+26.3] - Unreleased
+## [1.4.1+26.3] - 2026-12-27
 ### Fixed
 - With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) a fishing rod of the game or of another fishing mod is held like the rod it is drawn as, with its line at the tip.
 - With Punchy! the Angler's Journal lies in your hand the right way round.
