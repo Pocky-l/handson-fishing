@@ -4,6 +4,30 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0+1.21.11] - Unreleased
+### Added
+- Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.
+- The koi of [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions) swims to your hook.
+- Data packs can set the weight and the water of any fish: [how to](https://github.com/Pocky-l/handson-fishing/blob/1.21.11/docs/fish-data-packs.md).
+- The Angler's Hat of [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) works on your rod.
+- New hints on letting fish go, twitching the float and why bites are slow under a roof or in tiny water.
+
+### Changed
+- Rods, reels, floats and spoons are drawn anew, and most reels have a new shape.
+- The Angler's Journal is a worn leather book tied with a cord and a float. The same book opens before your eyes, and others see you read it.
+- The journal's pictures are drawn in pencil, and a fish not caught yet is a sketch.
+- The open journal hangs nearly still while you read and costs less to draw.
+- Each stat has an icon of its own.
+- When a fish gets away with the last bait, the line comes in and you are told why.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.31 or newer.
+
+### Fixed
+- With [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture), a fish's tooltip tells how many fillets the crafting table gives.
+- The rod no longer casts again by itself when a fish gets away with the bait.
+- With a rod in each hand, the one that cast pays the bait.
+- A new level no longer hides a new kind, a record or the experience of the same catch.
+- Hints are no longer lost, and the journal no longer says a fish caught often bites less.
+
 ## [1.3.0+1.21.11] - 2026-12-25
 ### Added
 - [Stardew Fishing](https://www.curseforge.com/minecraft/mc-mods/stardew-fishing)'s treasure chests come up on your rod: now and then with a fish of two stars or more, and some of them are golden. Your luck and its treasure bobber bring them more often.

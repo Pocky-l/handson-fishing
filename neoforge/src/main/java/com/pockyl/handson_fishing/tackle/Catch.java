@@ -1,7 +1,6 @@
 package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -11,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Hints;
 import com.pockyl.handson_fishing.compat.Aquaculture;
 import com.pockyl.handson_fishing.life.FishMind;
@@ -91,6 +91,8 @@ public final class Catch {
     FishFight fight;
     double weight;
     double share;
+    /** Ticks this cast has waited for a bite, for the hints on a slow one. */
+    int waited;
     /** The tackle's age when the hook was set: the fight's start. */
     int hookedAt;
     boolean weighed;
@@ -101,7 +103,7 @@ public final class Catch {
 
     Catch(TackleEntity tackle, ItemStack rod) {
         this.tackle = tackle;
-        lureSpeed = CatchRoll.lureSpeed(rod);
+        lureSpeed = CatchRoll.lureSpeed(rod, tackle.angler());
     }
 
     /** Ticks the catch's swing out of the water takes, before it hangs to be looked at. */
@@ -153,7 +155,7 @@ public final class Catch {
         // never comes, and a small kind does not bother a master, so the fish is rolled again among fish alone (junk and
         // treasure rolled meanwhile are passed over), keeping the water's share of junk and treasure as Aquaculture has it.
         // A small kind still comes when no other does; with only too big kinds, nothing comes this time.
-        if (first.is(ItemTags.FISHES) && !fits(first.getItem(), holder)) {
+        if (FishTraits.isFish(first) && !fits(first.getItem(), holder)) {
             rolled = forLevel(rolled, forced == null ? () -> CatchRoll.roll(tackle) : List::of, kind -> CatchRoll.comes(kind, holder),
                     kind -> fits(kind, holder));
             if (rolled == null) {
@@ -163,7 +165,7 @@ public final class Catch {
             first = rolled.get(0);
         }
         coming = rolled;
-        if (!first.is(ItemTags.FISHES)) {
+        if (!FishTraits.isFish(first)) {
             tackle.to(TackleState.SNAG);
             return;
         }
@@ -175,7 +177,7 @@ public final class Catch {
         // Lava hides what bites: no fish swims in there, every bite is unseen until the fish is lifted out.
         boolean lava = WaterSurface.onLava(server, tackle.blockPosition());
         if (near && !lava && LiveFish.swims(server, first.getItem())) {
-            found = LiveFish.seekAny(server, hook, item -> new ItemStack(item).is(ItemTags.FISHES) && fits(item, holder));
+            found = LiveFish.seekAny(server, hook, item -> FishTraits.isFish(new ItemStack(item)) && fits(item, holder));
             if (found != null) {
                 rolled = withFirst(rolled, found.item());
                 coming = rolled;
@@ -195,6 +197,7 @@ public final class Catch {
             // A pool too small for a fish to swim in: the bite is unseen, but the time the swim and the look at the bait take in open
             // water passes all the same, or a hole dug for a rod would beat a lake.
             crampedWait = true;
+            tackle.tell(Hints.TINY_WATER);
             coming = null;
             lureTicks = halfWait();
             return;
@@ -288,7 +291,7 @@ public final class Catch {
         List<ItemStack> small = comes.test(rolled.get(0).getItem()) ? rolled : null;
         for (int tries = 0; tries < REROLLS; tries++) {
             List<ItemStack> again = roll.get();
-            if (again.isEmpty() || !again.get(0).is(ItemTags.FISHES) || !comes.test(again.get(0).getItem())) {
+            if (again.isEmpty() || !FishTraits.isFish(again.get(0)) || !comes.test(again.get(0).getItem())) {
                 continue;
             }
             if (fits.test(again.get(0).getItem())) {
@@ -456,7 +459,7 @@ public final class Catch {
      * nothing to hook or no rod in hand: then the rod takes the tackle back.
      */
     boolean strike(Player player) {
-        ItemStack inHand = AnglerLink.rodInHand(player);
+        ItemStack inHand = AnglerLink.rodOf(tackle, player);
         if (inHand.isEmpty()) {
             return false;
         }

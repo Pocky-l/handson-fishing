@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import org.jetbrains.annotations.Nullable;
 
+import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.life.Attention;
 
 import java.util.Comparator;
@@ -67,6 +68,8 @@ public final class LiveFish {
     private static final double HIDDEN_DEEP = 1.0D;
     /** Degrees a fish turns a tick at most: it curves, never snaps round. */
     private static final float TURN = 14.0F;
+    /** What many mods put before a fish's name for its item. */
+    private static final String RAW = "raw_";
     /** Whether each kind's entity is a fish that can be led to the hook, found once per type (making one is not free). */
     private static final Map<EntityType<?>, Boolean> LEADABLE = new ConcurrentHashMap<>();
 
@@ -101,16 +104,31 @@ public final class LiveFish {
 
     // ---- Who comes ----
 
-    /** The item a fish lands as: the item named as its entity, or empty when there is none. */
+    /** The item a fish lands as: the item named as its entity, or the raw fish of that name, or empty when there is none. */
     public static ItemStack itemOf(Entity fish) {
         Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(fish.getType());
         Item item = BuiltInRegistries.ITEM.getValue(id);
-        return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+        if (item != Items.AIR) {
+            return new ItemStack(item);
+        }
+        ItemStack raw = new ItemStack(BuiltInRegistries.ITEM.getValue(id.withPrefix(RAW)));
+        return FishTraits.isFish(raw) ? raw : ItemStack.EMPTY;
     }
 
     /** The entity a fish item swims as, if there is one by its name. */
     public static Optional<EntityType<?>> typeOf(Item item) {
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(item));
+        return ownType(item);
+    }
+
+    /**
+     * The creature of a fish item's own kind, no stand-in: the one of the item's name, or of its name without "raw_" (Unusual Fish's
+     * raw picklefish is its picklefish).
+     */
+    public static Optional<EntityType<?>> ownType(Item item) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
+        Optional<EntityType<?>> own = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
+        return own.isPresent() || !id.getPath().startsWith(RAW) ? own
+                : BuiltInRegistries.ENTITY_TYPE.getOptional(id.withPath(id.getPath().substring(RAW.length())));
     }
 
     /**

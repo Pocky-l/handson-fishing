@@ -1,7 +1,5 @@
 package com.pockyl.handson_fishing.angler;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -13,6 +11,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
+import org.jetbrains.annotations.Nullable;
+
+import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,35 +24,36 @@ import java.util.Map;
 
 /**
  * Every fish our rod catches in this game and where it lives: the journal's catalogue. Vanilla's four and Aquaculture's (its loot
- * table's biome checks, written out here), then any fish a data pack gives weights to ({@link FishTraits}, synced to every
- * client, so the client's book agrees with the server). Also the
+ * table's biome checks, written out here), then any fish a data pack gives weights to or the fishing table holds
+ * ({@link FishTraits#listed}, synced to every client, so the client's book agrees with the server). Also the
  * tackle and level each kind wants, worked out from its weights.
  */
 public final class FishGuide {
-    /** Where a kind is caught, as Aquaculture's loot table puts it; each with an icon. */
+    /** Where a kind is caught, as Aquaculture's loot table puts it. */
     public enum Habitat {
-        ANY(Items.WATER_BUCKET),
-        FRESH(Items.SUGAR_CANE),
-        COLD_SEA(Items.ICE),
-        COOL_SEA(Items.SEAGRASS),
-        SEA(Items.KELP),
-        DRY(Items.DEAD_BUSH),
-        JUNGLE(Items.JUNGLE_SAPLING),
-        SWAMP(Items.LILY_PAD),
-        MUSHROOM(Items.RED_MUSHROOM),
+        ANY,
+        FRESH,
+        COLD_SEA,
+        COOL_SEA,
+        SEA,
+        DRY,
+        JUNGLE,
+        SWAMP,
+        MUSHROOM,
         /** Cave waters: underground fish another mod adds (none of vanilla's or Aquaculture's). */
-        UNDERGROUND(Items.POINTED_DRIPSTONE),
+        UNDERGROUND,
         /** Lava, fished with a lava-proof hook: lava fish another mod adds. */
-        LAVA(Items.LAVA_BUCKET);
+        LAVA;
 
-        private final Item icon;
-
-        Habitat(Item icon) {
-            this.icon = icon;
-        }
-
-        public Item icon() {
-            return icon;
+        /** The habitat of this name in lower case, as data files write it; null for none. */
+        @Nullable
+        public static Habitat byName(String name) {
+            for (Habitat habitat : values()) {
+                if (habitat.name().toLowerCase(Locale.ROOT).equals(name)) {
+                    return habitat;
+                }
+            }
+            return null;
         }
 
         public String key() {
@@ -156,7 +158,7 @@ public final class FishGuide {
     }
 
     private static Catalogue catalogue() {
-        Object data = FishTraits.all();
+        Object data = FishTraits.version();
         Catalogue known = catalogue;
         if (known != null && known.data() == data) {
             return known;
@@ -165,13 +167,59 @@ public final class FishGuide {
         for (Item kind : gateKinds()) {
             entries.put(kind, new Entry(kind, HABITATS.get(BuiltInRegistries.ITEM.getKey(kind).toString())));
         }
-        // Fish a data pack gives weights to: a pack names the fish its loot brings to the hook.
-        FishTraits.all().keySet().stream().filter(kind -> !entries.containsKey(kind))
-                .sorted(Comparator.comparing(kind -> String.valueOf(BuiltInRegistries.ITEM.getKey(kind))))
-                .forEach(kind -> entries.put(kind, new Entry(kind, Habitat.ANY)));
+        // Fish a data file names, ours or a pack's, and those of the fishing table.
+        FishTraits.listed().entrySet().stream().filter(listed -> !entries.containsKey(listed.getKey()))
+                .sorted(Comparator.comparing(listed -> String.valueOf(BuiltInRegistries.ITEM.getKey(listed.getKey()))))
+                .forEach(listed -> entries.put(listed.getKey(), new Entry(listed.getKey(), listed.getValue().habitat(),
+                        listed.getValue().place().isEmpty() ? List.of() : List.of(listed.getValue().place()), List.of())));
         known = new Catalogue(data, List.copyOf(entries.keySet()), Map.copyOf(entries));
         catalogue = known;
         return known;
+    }
+
+    /**
+     * The place named by the words for it (the biomes a loot table asks for), as one of ours: lava first, then caves, then the special biomes, then sea or fresh water; any water when nothing says.
+     */
+    public static Habitat habitatOf(String words) {
+        String w = words.toLowerCase(Locale.ROOT);
+        if (has(w, "lava")) {
+            return Habitat.LAVA;
+        }
+        if (has(w, "underground", "cave", "dripstone", "deep_dark", "deepslate")) {
+            return Habitat.UNDERGROUND;
+        }
+        if (has(w, "mushroom")) {
+            return Habitat.MUSHROOM;
+        }
+        if (has(w, "jungle", "bamboo")) {
+            return Habitat.JUNGLE;
+        }
+        if (has(w, "swamp", "mangrove")) {
+            return Habitat.SWAMP;
+        }
+        if (has(w, "desert", "arid", "badlands", "savanna")) {
+            return Habitat.DRY;
+        }
+        boolean sea = has(w, "ocean", "saltwater", "sea", "coast", "beach", "shipwreck", "monument");
+        if (sea && has(w, "frozen", "cold")) {
+            return Habitat.COLD_SEA;
+        }
+        if (sea) {
+            return Habitat.SEA;
+        }
+        if (has(w, "river", "lake", "freshwater", "cherry", "forest", "plains", "mountain", "frozen", "ice")) {
+            return Habitat.FRESH;
+        }
+        return Habitat.ANY;
+    }
+
+    private static boolean has(String words, String... any) {
+        for (String word : any) {
+            if (words.contains(word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The power of a big fish of the kind (four fifths of its largest): what a rod must hold for it. */
@@ -198,14 +246,14 @@ public final class FishGuide {
 
     /**
      * What a caught fish is called: its creature's name, "Cod" and not the food's "Raw Cod", when there is a creature by the item's id
-     * and it has a name. Else the item's (Starcatcher's fish all swim as one creature, and many mods' as none); a stack named by a
+     * and it has a name. Else the item's (many mods' fish swim as no creature); a stack named by a
      * player keeps that name.
      */
     public static Component name(ItemStack fish) {
         if (fish.has(DataComponents.CUSTOM_NAME)) {
             return fish.getHoverName();
         }
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(fish.getItem()))
+        return LiveFish.ownType(fish.getItem())
                 .filter(type -> Language.getInstance().has(type.getDescriptionId()))
                 .map(EntityType::getDescription).orElseGet(fish::getHoverName);
     }

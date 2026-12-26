@@ -33,10 +33,10 @@ import com.pockyl.handson_fishing.HandsOnFishing;
  * structure, which a cast would hit (the other lines' tests have none either).
  */
 public final class FishingGameTests {
-    private static final List<Class<?>> CLASSES = List.of(BenchTests.class, ByHandTests.class, CastTests.class, CatchChanceTests.class,
+    private static final List<Class<?>> CLASSES = List.of(BaitTests.class, BenchTests.class, ByHandTests.class, CastTests.class, CatchChanceTests.class,
             ExperienceTests.class, FightTests.class, GestureTests.class, GripTests.class, HandLineTests.class, HandRulesTests.class,
-            JournalHandTests.class, JournalTests.class, LandingTests.class, LavaTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class, SizeTests.class,
-            SpoonTests.class, StartTests.class);
+            JournalHandTests.class, JournalTests.class, LandingTests.class, LavaTests.class, LifeTests.class, LiveFishTests.class, ModGameTests.class,
+            NewsTests.class, OtherFishTests.class, SizeTests.class, SpoonTests.class, StartTests.class);
     /** The tests that need Aquaculture, registered only when it is installed ({@code runGameTestServerAqua}). */
     private static final List<Class<?>> AQUACULTURE = List.of(AquacultureTests.class, FilletTests.class);
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION,
@@ -58,6 +58,9 @@ public final class FishingGameTests {
         List<Class<?>> holders = new ArrayList<>(CLASSES);
         if (com.pockyl.handson_fishing.compat.StardewFishing.loaded()) {
             holders.add(StardewFishingTests.class);
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("artifacts")) {
+            holders.add(ArtifactsTests.class);
         }
         if (com.pockyl.handson_fishing.compat.Aquaculture.loaded()) {
             holders.addAll(AQUACULTURE);

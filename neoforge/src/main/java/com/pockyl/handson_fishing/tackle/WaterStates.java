@@ -34,6 +34,10 @@ final class WaterStates {
     static final double TWITCH = 0.3D;
     static final int TWITCH_EVERY = 40;
 
+    /** Ticks waited for a bite when the angler learns that a roof slows it, and that a twitch hurries it. */
+    private static final int ROOF_TOLD = 100;
+    static final int TWITCH_TOLD = 400;
+
     /** Blocks past its line's end from which a rod in a tracked hand lifts the float out of the water. */
     private static final double LIFTS = 0.2D;
 
@@ -106,6 +110,7 @@ final class WaterStates {
      * slow by the bank and in the shallows, quick far out over deep water); then something comes. Reeling pauses it.
      */
     private static void waiting(TackleEntity tackle) {
+        slowHints(tackle, ++tackle.onLine.waited);
         if (tackle.onLine.lureTicks < 0) {
             tackle.onLine.lureTicks = tackle.onLine.fullWait();
             tackle.onLine.lureTicks += tackle.owed;
@@ -126,6 +131,16 @@ final class WaterStates {
         tackle.onLine.lureTicks -= whole + (tackle.randomSource().nextDouble() < paced - whole ? 1 : 0);
         if (tackle.onLine.lureTicks <= 0) {
             tackle.onLine.somethingComes(null);
+        }
+    }
+
+    /** The first time each: a roof over the float told of soon after the cast, the twitch once the wait has grown long. */
+    private static void slowHints(TackleEntity tackle, int waited) {
+        // A tick later, so they stand behind a line being read.
+        if (waited == ROOF_TOLD && tackle.level().dimensionType().hasSkyLight() && !tackle.level().canSeeSky(tackle.blockPosition().above())) {
+            Hints.tell(tackle.angler(), Hints.ROOF, 1);
+        } else if (waited == TWITCH_TOLD && !tackle.hands.active()) {
+            Hints.tell(tackle.angler(), Hints.TWITCH, 1);
         }
     }
 

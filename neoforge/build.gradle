@@ -21,8 +21,9 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run three times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua) and
-        // with Stardew Fishing (gameTestServerStardewFishing).
+        // The game tests run five times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // Stardew Fishing (gameTestServerStardewFishing), with Artifacts (gameTestServerArtifacts) and with a mod that only
+        // adds fish (gameTestServerFishes).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory: in run/ it would share the folder with the dev client.
@@ -40,6 +41,18 @@ neoForge {
         gameTestServerStardewFishing {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-stardewfishing')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerArtifacts {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-artifacts')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerFishes {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-fishes')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -69,6 +82,16 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Artifacts for the game-test run with it.
+    artifacts {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Critters and Companions, which only adds fish, with its libraries, for the game-test run with it. Nothing compiles against it.
+    fishes {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 dependencies {
@@ -83,6 +106,14 @@ dependencies {
     // gameTestServerStardewFishing's mods folder.
     compileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
     stardewfishing "maven.modrinth:stardew-fishing:${stardewfishing_version}"
+    // Artifacts: optional, only a test compiles against it (it adds to vanilla's own count of luck and lure); at run time only in
+    // gameTestServerArtifacts' mods folder.
+    compileOnly "maven.modrinth:artifacts:${artifacts_version}"
+    artifacts "maven.modrinth:artifacts:${artifacts_version}"
+    fishes "maven.modrinth:critters-and-companions:${critters_version}"
+    fishes "maven.modrinth:architectury-api:${architectury_version}"
+    fishes "maven.modrinth:geckolib:${geckolib_version}"
+    fishes "maven.modrinth:yacl:${yacl_version}"
 }
 
 var syncAquaMods = tasks.register('syncAquaMods', Sync) {
@@ -92,7 +123,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 
 // The game tests run on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
-    var dirs = [project.file('run/gametest'), project.file('run/gametest-aqua')]
+    var dirs = ['gametest', 'gametest-aqua', 'gametest-stardewfishing', 'gametest-artifacts', 'gametest-fishes'].collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
     doLast {
@@ -111,6 +142,16 @@ var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
     into 'run/gametest-stardewfishing/mods'
 }
 tasks.named('runGameTestServerStardewFishing') { dependsOn syncStardewFishingMods, prepareGameTestServer }
+var syncArtifactsMods = tasks.register('syncArtifactsMods', Sync) {
+    from(configurations.artifacts)
+    into 'run/gametest-artifacts/mods'
+}
+tasks.named('runGameTestServerArtifacts') { dependsOn syncArtifactsMods, prepareGameTestServer }
+var syncFishesMods = tasks.register('syncFishesMods', Sync) {
+    from(configurations.fishes)
+    into 'run/gametest-fishes/mods'
+}
+tasks.named('runGameTestServerFishes') { dependsOn syncFishesMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

@@ -140,6 +140,11 @@ public final class Release {
         return under == null ? null : under.getLocation();
     }
 
+    /** Whether letting {@code fish} go earns experience: of enough stars, and never let go before. */
+    public static boolean pays(ItemStack fish) {
+        return Catches.stars(fish) >= STARS_FOR_XP && !Catches.again(fish);
+    }
+
     private static ItemStack find(Player angler, ItemStack like) {
         for (int slot = 0; slot < angler.getInventory().getContainerSize(); slot++) {
             ItemStack stack = angler.getInventory().getItem(slot);
@@ -204,21 +209,32 @@ public final class Release {
         LiveFish.markLetGo(swimmer);
         int stars = Catches.stars(fish);
         boolean again = Catches.again(fish);
+        boolean pays = pays(fish);
         // Read before the stack is used up: a weighed fish is a stack of one, empty (air) after the shrink.
         Item kind = fish.getItem();
         Component name = FishGuide.name(fish);
         double weight = Catches.weight(fish);
         if (takes) {
             fish.shrink(1);
+        } else if (pays) {
+            // Creative keeps the fish in hand: it pays once.
+            Catches.markAgain(fish);
         }
         server.sendParticles(FishingParticles.RING.get(), surface.x, surface.y, surface.z, 0, 0.7D, 0.0D, 0.0D, 1.0D);
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.FISH_SWIM, SoundSource.PLAYERS, 0.6F, 1.0F);
         server.playSound(null, surface.x, surface.y, surface.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.25F, 1.4F);
-        if (stars >= STARS_FOR_XP && !again) {
-            int xp = AnglerProgress.of(angler).release(kind, stars, weight, angler.level().getGameTime());
-            angler.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".released", name, xp)
-                    .withStyle(ChatFormatting.AQUA), true);
+        String message = "message." + HandsOnFishing.MOD_ID + ".released";
+        if (pays) {
+            AnglerProgress progress = AnglerProgress.of(angler);
+            int levelBefore = progress.level();
+            int xpBefore = progress.xp();
+            int xp = progress.release(kind, stars, weight, angler.level().getGameTime());
+            Hints.message(angler, Component.translatable(message, name, xp).withStyle(ChatFormatting.AQUA), 0);
+            LevelNews.tell(angler, levelBefore, xpBefore);
             AnglerNetwork.sync(angler);
+        } else {
+            // Said too when it pays nothing, and why: too small, or paid before.
+            Hints.message(angler, Component.translatable(message + (again ? ".again" : ".small"), name, STARS_FOR_XP), 0);
         }
         return true;
     }

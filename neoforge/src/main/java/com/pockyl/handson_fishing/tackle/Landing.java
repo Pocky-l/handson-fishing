@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -65,10 +64,10 @@ final class Landing {
         RandomSource random = tackle.randomSource();
         CastGuard.block(angler);
         tackle.level().broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
-        ItemStack rod = AnglerLink.rodInHand(angler);
+        ItemStack rod = AnglerLink.castRod(tackle, angler);
         if (rod.isEmpty()) {
-            // Put away while the catch hung: it is theirs all the same.
-            rod = tackle.onLine.landedWith;
+            // Put away while the catch hung, for another rod or none: it is theirs all the same, and that rod's bait it took.
+            rod = tackle.onLine.landedWith.isEmpty() ? AnglerLink.rodInHand(angler) : tackle.onLine.landedWith;
         }
         List<ItemStack> caught = new ArrayList<>(tackle.onLine.hooked == null ? List.of() : tackle.onLine.hooked);
         if (!caught.isEmpty()) {
@@ -156,7 +155,7 @@ final class Landing {
         ItemEntity lying = null;
         for (ItemStack stack : caught) {
             ItemStack item = stack.copy();
-            if (item.is(ItemTags.FISHES) && !loot.contains(stack)) {
+            if (FishTraits.isFish(item) && !loot.contains(stack)) {
                 angler.awardStat(Stats.FISH_CAUGHT, 1);
             }
             // Not isAlive(): who leaves the End by its portal is removed here, but their inventory goes on with them.
@@ -175,17 +174,17 @@ final class Landing {
 
     /**
      * A bait is spent on a catch (or taken by a fish that got away), as Aquaculture spends it: a bait that wears (Aquaculture's)
-     * takes a point of wear, the rest one of the stack.
+     * takes a point of wear, the rest one of the stack. True when that was the last of it: the hook is bare now.
      */
-    static void useBait(Player angler, ItemStack rod, RandomSource random) {
+    static boolean useBait(Player angler, ItemStack rod, RandomSource random) {
         if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem) || RodData.hasLure(rod)) {
             // A spoon takes the fish, not the bait: the bait waits unused on its hook.
-            return;
+            return false;
         }
         RodTackle slots = RodTackle.of(rod);
         ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
         if (bait.isEmpty()) {
-            return;
+            return false;
         }
         if (bait.isDamageableItem()) {
             bait.setDamageValue(bait.getDamageValue() + 1);
@@ -201,6 +200,7 @@ final class Landing {
             bait.shrink(1);
         }
         slots.setStackInSlot(RodSlots.BAIT, bait);
+        return bait.isEmpty();
     }
 
     /**

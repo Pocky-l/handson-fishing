@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.Connection;
@@ -102,10 +103,14 @@ public final class JournalTests {
         for (Item kind : kinds) {
             check(helper, FishGuide.gateKind(kind) || FishTraits.of(kind) != null, "another mod's listed kind is a fish we weigh: " + kind);
         }
-        if (!Aquaculture.loaded()) {
+        if (kinds.stream().allMatch(kind -> namespace(kind).equals("minecraft"))) {
             check(helper, kinds.equals(List.of(Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH)),
                     "alone the book is vanilla's four fish: " + kinds);
         }
         helper.succeed();
+    }
+
+    private static String namespace(Item kind) {
+        return BuiltInRegistries.ITEM.getKey(kind).getNamespace();
     }
 }
