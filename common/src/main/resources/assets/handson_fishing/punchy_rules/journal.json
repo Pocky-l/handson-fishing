@@ -1,0 +1,12 @@
+{
+  "id": "handson_fishing/journal",
+  "requires_api": 3,
+  "display_context": [
+    {
+      "as": "firstperson",
+      "items": [
+        "handson_fishing:angler_journal"
+      ]
+    }
+  ]
+}
