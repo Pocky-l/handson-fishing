@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.gametest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -127,6 +129,36 @@ public final class StarcatcherCatchTests {
     }
 
     /**
+     * A hook its quests give comes to our rod too: its amethyst hook, once the message that tells of it was read (in Starcatcher 6 the
+     * quest asks for that very message, which only the angler knows, not the hook in the water).
+     */
+    @GameTest(template = "pool", timeoutTicks = 40)
+    public static void starcatcherQuestHookComes(GameTestHelper helper) {
+        Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, true);
+        ServerPlayer player = (ServerPlayer) angler.player();
+        Item hook = Anglers.item(Starcatcher.MOD_ID, "amethyst_hook");
+        StarcatcherBridge.fishEntries(helper.getLevel()).forEach(kind -> StarcatcherBridge.markCaught(player, kind, 1));
+        StarcatcherBridge.entries(helper.getLevel()).stream().filter(id -> id.getPath().equals("message/amethyst_hook"))
+                .forEach(id -> StarcatcherBridge.markCaught(player, id, 1));
+        // It lives below y 0, and this version's test world lies above: the line goes into water down there.
+        BlockPos deep = angler.tackle().blockPosition().atY(-3);
+        helper.getLevel().setBlockAndUpdate(deep, Blocks.WATER.defaultBlockState());
+        angler.tackle().snapTo(Vec3.atCenterOf(deep));
+        boolean came = false;
+        // What else all those catches earned comes in its turn, each once.
+        for (int i = 0; i < 100 && !came; i++) {
+            ItemStack rolled = CatchRoll.roll(angler.tackle()).get(0);
+            came = rolled.is(hook);
+            Starcatcher.landed(player, angler.rod(), rolled, angler.tackle().position(), 20, false, true);
+        }
+        helper.getLevel().setBlockAndUpdate(deep, Blocks.AIR.defaultBlockState());
+        check(helper, came, "its amethyst hook comes up to an angler who read of it");
+        StarcatcherTests.nothingFailed(helper);
+        angler.leave(helper);
+        helper.succeed();
+    }
+
+    /**
      * A message another player threw into the sea comes to our hook now and then, snags, and once landed is out of the sea. In a
      * batch of its own: a message in the sea comes to every angler's hook, the other tests' too.
      */
@@ -216,14 +248,15 @@ public final class StarcatcherCatchTests {
         check(helper, landed.counted(), "Starcatcher counts the minnow as a fish caught");
         // Every rank is worth ten points in the test's tournament.
         check(helper, Math.abs(score - 10.0F) < 0.01F, "the fish scores, the trophy does not: " + score);
+        StarcatcherTests.nothingFailed(helper);
         angler.leave(helper);
         helper.succeed();
     }
 
     /**
-     * What Starcatcher's hats say is done on our rod: its light gray hat brings one more fish, no golden catch and a catch that does
-     * not show itself; its green one pays more experience and lets a fish throw the hook sooner on a slack line; its cyan and
-     * magenta ones change how a fish gets away and how fast the reel turns.
+     * What Starcatcher's modifiers on a hat say is done on our rod: ranks kept away, a tired fish and more experience; how a fish gets
+     * away and how fast the reel turns; one more fish, no golden catch and a catch that does not show itself. They are written on the
+     * hats here, for which hat has which changes with Starcatcher's version; its lime one is read as it is.
      */
     @GameTest(template = "pool", timeoutTicks = 1600)
     public static void hatsWorkOnOurRod(GameTestHelper helper) {
@@ -235,16 +268,25 @@ public final class StarcatcherCatchTests {
                 && bare.waitScale() == 1.0F && bare.cast() == 1.0F && bare.reel() == 1.0F && bare.slack() == 1.0F
                 && bare.tearing() == 1.0F && !bare.neverLost(), "bare-headed nothing changes: " + bare);
         check(helper, !bare.golden().isEmpty(), "a golden catch has Starcatcher's own chance on our rod: " + bare.golden());
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Anglers.item(Starcatcher.MOD_ID, "fisherman_hat_green")));
+        player.setItemSlot(EquipmentSlot.HEAD, StarcatcherBridge.withModifiers(Items.LEATHER_HELMET,
+                "{type:'starcatcher:adjust_hp',multiplier:0.5}", "{type:'starcatcher:extra_exp_based_on_performance'}",
+                "{type:'starcatcher:restricted_rarities',rarities:['epic','legendary']}"));
         CatchEffects green = Starcatcher.effects(player, angler.rod());
-        check(helper, green.extraExperience() && green.slack() > 1.0F, "its green hat: " + green);
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Anglers.item(Starcatcher.MOD_ID, "fisherman_hat_cyan")));
-        check(helper, Starcatcher.effects(player, angler.rod()).slack() < 1.0F, "its cyan hat keeps a fish on a slack line longer");
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Anglers.item(Starcatcher.MOD_ID, "fisherman_hat_magenta")));
-        check(helper, Starcatcher.effects(player, angler.rod()).reel() > 1.0F, "its magenta hat turns the reel faster");
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Anglers.item(Starcatcher.MOD_ID, "fisherman_hat_light_gray")));
+        check(helper, !green.takes("epic") && !green.takes("legendary") && green.takes("common") && green.stamina() == 0.5F
+                && green.extraExperience(), "ranks kept away, a tired fish, more experience: " + green);
+        player.setItemSlot(EquipmentSlot.HEAD, StarcatcherBridge.withModifiers(Items.LEATHER_HELMET,
+                "{type:'starcatcher:adjust_decay_rate',multiplier:0.6}"));
+        check(helper, Starcatcher.effects(player, angler.rod()).slack() < 1.0F, "a slower escape keeps a fish on a slack line longer");
+        player.setItemSlot(EquipmentSlot.HEAD, StarcatcherBridge.withModifiers(Items.LEATHER_HELMET,
+                "{type:'starcatcher:adjust_handle_speed',multiplier:1.25}"));
+        check(helper, Starcatcher.effects(player, angler.rod()).reel() > 1.0F, "a faster handle turns the reel faster");
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Anglers.item(Starcatcher.MOD_ID, "fisherman_hat_lime")));
+        check(helper, Starcatcher.effects(player, angler.rod()).waitScale() == 0.5F, "its lime hat halves the wait");
+        player.setItemSlot(EquipmentSlot.HEAD, StarcatcherBridge.withModifiers(Items.LEATHER_HELMET,
+                "{type:'starcatcher:extra_base_catch',count:1,only_for_perfect_catch:false}", "{type:'starcatcher:cancel_golden'}",
+                "{type:'starcatcher:hide_catch',weight:1.0}"));
         CatchEffects gray = Starcatcher.effects(player, angler.rod());
-        check(helper, gray.extraFish(false) == 1 && gray.noGolden() && gray.hidden() == 1.0F, "its light gray hat: " + gray);
+        check(helper, gray.extraFish(false) == 1 && gray.noGolden() && gray.hidden() == 1.0F, "one more fish, none golden, none shown: " + gray);
         Item unknown = Anglers.item(Starcatcher.MOD_ID, "unknown_fish");
         helper.runAfterDelay(5, () -> {
             TackleEntity tackle = angler.tackle();
@@ -354,13 +396,19 @@ public final class StarcatcherCatchTests {
         Anglers.Out angler = new Anglers.Out(player,
                 TackleEntity.placed(player, rod, helper.absoluteVec(new Vec3(5.5D, 1.85D, 5.5D)), TackleState.WAIT));
         ItemStack head = ItemStack.EMPTY;
-        for (int i = 0; i < 200 && head.isEmpty(); i++) {
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (int i = 0; i < 2000 && head.isEmpty(); i++) {
             List<ItemStack> rolled = CatchRoll.roll(angler.tackle());
+            kinds.merge(rolled.get(0).toString(), 1, Integer::sum);
+            if (rolled.get(0).is(Anglers.item(Starcatcher.MOD_ID, "message_in_a_bottle"))) {
+                // Starcatcher 6 tells of the creeper in a message first, called up by the same bait: landed, it comes once.
+                Starcatcher.landed(player, rod, rolled.get(0), angler.tackle().position(), 20, false, true);
+            }
             if (rolled.get(0).is(Items.CREEPER_HEAD)) {
                 head = rolled.get(0);
             }
         }
-        check(helper, !head.isEmpty(), "its gunpowder bait calls the creeper up");
+        check(helper, !head.isEmpty(), "its gunpowder bait calls the creeper up: " + kinds);
         angler.tackle().onLine().somethingComes(List.of(head));
         check(helper, angler.tackle().state() == TackleState.SNAG, "it snags the hook: " + angler.tackle().state());
         Vec3 at = angler.tackle().position();

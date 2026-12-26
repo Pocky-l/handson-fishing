@@ -454,15 +454,15 @@ final class FightStates {
         }
 
         /**
-         * The fish got away by the angler's mistake: it bolts off free, the bait goes with it, and the empty float is back on the
-         * water. The first time, a hint says what went wrong.
+         * The fish got away by the angler's mistake: it bolts off free, the bait goes with it, and the float is back on the water, or
+         * comes in when that was the last bait. The first time, a hint says what went wrong.
          */
         private static void escape(TackleEntity tackle, Player angler, FishFight.Escape how) {
             tackle.level().broadcastEntityEvent(tackle, how == FishFight.Escape.TORN ? TackleEntity.TORN_EVENT : TackleEntity.THROWN_EVENT);
-            Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
             tackle.lost(how == FishFight.Escape.TORN ? "cranked on at the line's top until the hook tore out" : "it shook the hook off a slack line");
-            tackle.tell(how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
+            boolean told = tackle.tell(how == FishFight.Escape.TORN ? Hints.TORN : Hints.THROWN);
             tackle.onLine.restart(ESCAPE_SPEED);
+            tackle.baitTaken(angler, told);
         }
 
         /**
@@ -492,14 +492,14 @@ final class FightStates {
             return swimmerCame >= SWIMMER_CLOSES;
         }
 
-        /** A swimmer came at the fish: it tears off with the bait and bolts, the empty float back on the water. */
+        /** A swimmer came at the fish: it tears off with the bait and bolts, the float back on the water while bait is left. */
         private void scared(TackleEntity tackle, Player angler) {
             swimmer = null;
             swimmerCame = 0.0D;
             tackle.lost("scared by a swimmer");
             tackle.level().broadcastEntityEvent(tackle, TackleEntity.THROWN_EVENT);
-            Landing.useBait(angler, AnglerLink.rodInHand(angler), tackle.randomSource());
             tackle.onLine.restart(ESCAPE_SPEED);
+            tackle.baitTaken(angler, false);
         }
 
         /**

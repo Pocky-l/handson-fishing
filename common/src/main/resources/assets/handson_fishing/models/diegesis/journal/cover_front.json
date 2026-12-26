@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "particle": "handson_fishing:item/angler_journal_3d",
+    "angler_journal_3d": "handson_fishing:item/angler_journal_3d"
+  },
+  "elements": [
+    {
+      "name": "cover_front",
+      "from": [
+        2.5,
+        1,
+        5.5
+      ],
+      "to": [
+        12.5,
+        15,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "east": {
+          "uv": [
+            12.75,
+            0,
+            13,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            0,
+            8,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "west": {
+          "uv": [
+            11.75,
+            0,
+            12,
+            3.5
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            2.5,
+            5.25
+          ],
+          "texture": "#angler_journal_3d"
+        },
+        "down": {
+          "uv": [
+            0,
+            5.5,
+            2.5,
+            5.75
+          ],
+          "texture": "#angler_journal_3d"
+        }
+      }
+    }
+  ]
+}

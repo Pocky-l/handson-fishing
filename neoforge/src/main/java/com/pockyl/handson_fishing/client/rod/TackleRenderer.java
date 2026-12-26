@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +36,7 @@ import org.joml.Vector3f;
 import com.pockyl.diegesis.api.client.WorldHands;
 import com.pockyl.diegesis.api.client.WorldHead;
 import com.pockyl.handson_fishing.angler.Catches;
+import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.port.Clamp;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
@@ -522,7 +522,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
             return;
         }
         float scale = catchScale(bobber) * size;
-        boolean beats = bobber.size() > 0.0F || caught.is(ItemTags.FISHES);
+        boolean beats = bobber.size() > 0.0F || FishTraits.isFish(caught);
         boolean diagonal = diagonal(caught);
         boolean lies = junkInWater(bobber, phase);
         pose.pushPose();
@@ -588,7 +588,7 @@ public final class TackleRenderer extends EntityRenderer<TackleEntity, TackleRen
      */
     public static boolean diagonal(ItemStack stack) {
         Item item = stack.getItem();
-        return stack.is(ItemTags.FISHES) || stack.has(net.minecraft.core.component.DataComponents.TOOL) || stack.has(net.minecraft.core.component.DataComponents.WEAPON) || item instanceof FishingRodItem || item instanceof ProjectileWeaponItem
+        return FishTraits.isFish(stack) || stack.has(net.minecraft.core.component.DataComponents.TOOL) || stack.has(net.minecraft.core.component.DataComponents.WEAPON) || item instanceof FishingRodItem || item instanceof ProjectileWeaponItem
                 || item instanceof FoodOnAStickItem<?> || stack.is(Items.STICK) || stack.is(Items.BONE) || stack.is(Items.BLAZE_ROD)
                 || stack.is(Tags.Items.RODS_WOODEN);
     }

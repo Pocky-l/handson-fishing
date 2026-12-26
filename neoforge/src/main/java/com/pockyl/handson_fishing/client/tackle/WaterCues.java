@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.diegesis.api.client.HandFeel;
+import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.client.vr.RodFeel;
 import com.pockyl.handson_fishing.registry.FishingParticles;
 import com.pockyl.handson_fishing.registry.FishingSounds;
@@ -251,7 +251,7 @@ public final class WaterCues {
 
     /** Whether the catch is a fish (it beats its tail, drips along its body) rather than junk (it pours). */
     public static boolean fishy(TackleEntity tackle) {
-        return tackle.fishWeight() > 0.0F || tackle.caught().is(ItemTags.FISHES);
+        return tackle.fishWeight() > 0.0F || FishTraits.isFish(tackle.caught());
     }
 
     /** Treasure rather than junk: anything uncommon or enchanted, and Aquaculture's boxes and chests. */
@@ -371,7 +371,7 @@ public final class WaterCues {
                 particle(level, ParticleTypes.SPLASH, at.x + random.triangle(0.0D, 0.3D), y + 0.05D, at.z + random.triangle(0.0D, 0.3D),
                         0.0D, 0.05D, 0.0D);
             }
-            boolean fishy = tackle.caught().is(ItemTags.FISHES) || tackle.size() > 0.0F;
+            boolean fishy = FishTraits.isFish(tackle.caught()) || tackle.size() > 0.0F;
             sound(at, fishy ? FishingSounds.THRASH.get() : SoundEvents.GENERIC_SPLASH, fishy ? 1.0F : 0.15F, 0.9F + random.nextFloat() * 0.2F);
         }
         if (state == TackleState.LIFT && (view.liftAge() <= Catch.liftTicks(tackle.pole()) || tackle.tickCount % 4 == 0)) {

@@ -8,11 +8,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.port.StackData;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+
+import java.util.List;
 
 /**
  * What a fish gives when it is cut with a fillet knife in a crafting grid (Aquaculture's recipe, the fish and a knife). A weighed
@@ -67,6 +70,16 @@ public final class Fillets {
             return own.getIntOr(LEFT, 0);
         }
         return whole(fish.getItem(), Catches.weight(fish), neptunium);
+    }
+
+    /** What a knife makes of a fish: the crafting table's fillets with Aquaculture (this line has no cutting board to tell of). */
+    public static List<Component> told(ItemStack fish) {
+        int fillets = left(fish, false);
+        return fillets > 0 ? List.of(told(isCut(fish) ? "fillets_left" : "fillets", fillets, Aquaculture.fillet(1))) : List.of();
+    }
+
+    private static Component told(String key, int count, ItemStack given) {
+        return Component.translatable("tooltip." + HandsOnFishing.MOD_ID + "." + key, count, given.getHoverName());
     }
 
     /** Whether this fish was cut already, the rest of it waiting for the knife. */

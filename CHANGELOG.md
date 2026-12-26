@@ -4,6 +4,29 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0+26.4.1] - Unreleased
+### Added
+- Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.
+- Data packs can set the weight and the water of any fish: [how to](https://github.com/Pocky-l/handson-fishing/blob/26.4.1/docs/fish-data-packs.md).
+- New hints on letting fish go, twitching the float and why bites are slow under a roof or in tiny water.
+
+### Changed
+- Rods, reels, floats, spoons and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s rod looks are drawn anew, and most reels have a new shape.
+- The Angler's Journal is a worn leather book tied with a cord and a float. The same book opens before your eyes, and others see you read it.
+- The journal's pictures are drawn in pencil, and a fish not caught yet is a sketch.
+- The open journal hangs nearly still while you read and costs less to draw.
+- Each stat has an icon of its own.
+- When a fish gets away with the last bait, the line comes in and you are told why.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.32 or newer.
+
+### Fixed
+- Hooks, bobbers, baits and fish of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 no longer stop working after the first catch.
+- The rod templates and quest catches of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come to your rod again.
+- The rod no longer casts again by itself when a fish gets away with the bait.
+- With a rod in each hand, the one that cast pays the bait.
+- A new level no longer hides a new kind, a record or the experience of the same catch.
+- Hints are no longer lost, and the journal no longer says a fish caught often bites less.
+
 ## [1.3.0+26.4.1] - 2026-12-25
 ### Added
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s 20 rod and tackle templates dress your rod. Each gives a look of its own and one point to one stat.
