@@ -143,6 +143,34 @@
     {
       "id": "tide:red_snapper",
       "required": false
+    },
+    {
+      "id": "hybrid_aquatic:herring",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:mackerel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:danio",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tetra",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tiger_barb",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:surgeonfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:flying_fish",
+      "required": false
     }
   ]
 }

@@ -49,7 +49,8 @@ public final class ByHandTests {
         Anglers.deepen(helper);
         Item cod = Items.COD;
         AbstractFish fish = fish(helper, cod);
-        Player player = Anglers.onBank(helper, false);
+        // Joined: Project MMO's own answer to a hit takes nobody else.
+        Player player = Anglers.onBank(helper, true);
         fish.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F);
         helper.runAfterDelay(2, () -> {
             List<ItemEntity> drops = drops(helper);
@@ -60,6 +61,7 @@ public final class ByHandTests {
             check(helper, Catches.stars(dropped) == 1 && Catches.weight(dropped) == Catches.minWeight(cod)
                     && Fillets.left(dropped, false) == fillets, "the smallest of its kind, " + fillets + " fillet: " + dropped.getComponents());
             check(helper, drops.stream().noneMatch(drop -> drop.getItem().is(Items.BONE_MEAL)), "no bone meal");
+            helper.getLevel().getServer().getPlayerList().remove((ServerPlayer) player);
             helper.succeed();
         });
     }

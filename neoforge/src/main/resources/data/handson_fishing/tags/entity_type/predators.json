@@ -128,6 +128,50 @@
     {
       "id": "tide:abyss_angler",
       "required": false
+    },
+    {
+      "id": "upgrade_aquatic:pike",
+      "required": false
+    },
+    {
+      "id": "upgrade_aquatic:perch",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tuna",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:moray_eel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:trevally",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:piranha",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:golden_dorado",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:mahi",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_bass",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:needlefish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:anglerfish",
+      "required": false
     }
   ]
 }

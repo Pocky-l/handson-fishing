@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.angler.FirstSteps;
 import com.pockyl.handson_fishing.angler.Hints;
+import com.pockyl.handson_fishing.compat.ProjectMmo;
 import com.pockyl.handson_fishing.look.RodMaterial;
 import com.pockyl.handson_fishing.registry.FishingSounds;
 import com.pockyl.handson_fishing.station.RodSlots;
@@ -108,6 +109,9 @@ public final class RodItem extends FishingRodItem {
             }
             return InteractionResultHolder.fail(stack);
         }
+        if (!ProjectMmo.allows(player, stack)) {
+            return InteractionResultHolder.fail(stack);
+        }
         if (!level.isClientSide) {
             cast(level, player, hand);
         }
@@ -148,6 +152,9 @@ public final class RodItem extends FishingRodItem {
         Component missing = RodData.missing(stack);
         if (missing != null) {
             player.displayClientMessage(missing, true);
+            return null;
+        }
+        if (!ProjectMmo.allows(player, stack)) {
             return null;
         }
         TackleEntity tackle = cast(player.level(), player, hand);

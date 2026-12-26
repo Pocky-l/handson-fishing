@@ -1,7 +1,5 @@
 package com.pockyl.handson_fishing.angler;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
+import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,7 +26,8 @@ import java.util.Map;
 /**
  * Every fish our rod catches in this game and where it lives: the journal's catalogue. Vanilla's four and Aquaculture's (its loot
  * table's biome checks, written out here), then Tide's and Starcatcher's fish of the water read from their data (synced to every
- * client, so the client's book agrees with the server), then any fish a data pack gives weights to ({@link FishTraits}). Also the
+ * client, so the client's book agrees with the server), then any fish a data pack gives weights to or the fishing table holds
+ * ({@link FishTraits#listed}). Also the
  * tackle and level each kind wants, worked out from its weights.
  */
 public final class FishGuide {
@@ -62,6 +62,17 @@ public final class FishGuide {
             return icon;
         }
 
+        /** The habitat of this name in lower case, as data files write it; null for none. */
+        @Nullable
+        public static Habitat byName(String name) {
+            for (Habitat habitat : values()) {
+                if (habitat.name().toLowerCase(Locale.ROOT).equals(name)) {
+                    return habitat;
+                }
+            }
+            return null;
+        }
+
         public String key() {
             return "habitat.handson_fishing." + name().toLowerCase(java.util.Locale.ROOT);
         }
@@ -77,9 +88,6 @@ public final class FishGuide {
             this(kind, habitat, List.of(), List.of());
         }
     }
-
-    /** Lava Fishing's namespace: its fish are lava fish, named in our weight data. */
-    private static final String LAVA_FISHING = "lavafishing";
 
     /** Vanilla's and Aquaculture's kinds: the book's own, by which the level gates are measured. */
     private static final Map<String, Habitat> HABITATS = new LinkedHashMap<>();
@@ -169,7 +177,7 @@ public final class FishGuide {
     private static Catalogue catalogue() {
         Object tide = Tide.journalSource();
         Object starcatcher = Starcatcher.journalSource();
-        Object data = FishTraits.all();
+        Object data = FishTraits.version();
         Catalogue known = catalogue;
         if (known != null && known.tide() == tide && known.starcatcher() == starcatcher && known.data() == data) {
             return known;
@@ -184,11 +192,11 @@ public final class FishGuide {
         for (Entry entry : Starcatcher.journal()) {
             entries.putIfAbsent(entry.kind(), entry);
         }
-        // Fish a data pack gives weights to: a pack names the fish its loot brings to the hook (ours name Lava Fishing's lava fish).
-        FishTraits.all().keySet().stream().filter(kind -> !entries.containsKey(kind))
-                .sorted(Comparator.comparing(kind -> String.valueOf(BuiltInRegistries.ITEM.getKey(kind))))
-                .forEach(kind -> entries.put(kind, new Entry(kind,
-                        BuiltInRegistries.ITEM.getKey(kind).getNamespace().equals(LAVA_FISHING) ? Habitat.LAVA : Habitat.ANY)));
+        // Fish a data file names, ours or a pack's, and those of the fishing table.
+        FishTraits.listed().entrySet().stream().filter(listed -> !entries.containsKey(listed.getKey()))
+                .sorted(Comparator.comparing(listed -> String.valueOf(BuiltInRegistries.ITEM.getKey(listed.getKey()))))
+                .forEach(listed -> entries.put(listed.getKey(), new Entry(listed.getKey(), listed.getValue().habitat(),
+                        listed.getValue().place().isEmpty() ? List.of() : List.of(listed.getValue().place()), List.of())));
         known = new Catalogue(tide, starcatcher, data, List.copyOf(entries.keySet()), Map.copyOf(entries));
         catalogue = known;
         return known;
@@ -335,7 +343,7 @@ public final class FishGuide {
         if (fish.has(DataComponents.CUSTOM_NAME)) {
             return fish.getHoverName();
         }
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(BuiltInRegistries.ITEM.getKey(fish.getItem()))
+        return LiveFish.ownType(fish.getItem())
                 .filter(type -> Language.getInstance().has(type.getDescriptionId()))
                 .map(EntityType::getDescription).orElseGet(fish::getHoverName);
     }

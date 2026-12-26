@@ -989,6 +989,12 @@ public final class StarcatcherBridge {
         return key != null && FishingGuideAttachment.getFishesCaught(angler).containsKey(key);
     }
 
+    /** For the tests: how many times Starcatcher's guide says this fish was caught. */
+    public static int timesCaught(ServerPlayer angler, Item kind) {
+        return inGuide(angler, kind) ? FishingGuideAttachment.getFishesCaught(angler)
+                .get(FishApi.getKey(angler.level(), of(angler.level(), kind))).count() : 0;
+    }
+
     /** Whether Starcatcher keeps its caught-fish info on this item (its tooltip shows the size and weight then). */
     public static boolean hasCaughtInfo(ItemStack fish) {
         return SCDataComponents.has(fish, SCDataComponents.CAUGHT_FISH_INFO);

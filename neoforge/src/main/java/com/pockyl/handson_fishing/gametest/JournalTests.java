@@ -117,7 +117,7 @@ public final class JournalTests {
         for (Item kind : kinds) {
             check(helper, FishGuide.gateKind(kind) || FishTraits.of(kind) != null, "another mod's listed kind is a fish we weigh: " + kind);
         }
-        if (!Aquaculture.loaded() && !Tide.loaded() && !Starcatcher.loaded()) {
+        if (kinds.stream().allMatch(kind -> namespace(kind).equals("minecraft"))) {
             check(helper, kinds.equals(List.of(Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH)),
                     "alone the book is vanilla's four fish: " + kinds);
         }
@@ -177,7 +177,7 @@ public final class JournalTests {
                 "its best catch is kept for its page");
         check(helper, LevelGates.missing(progress, 4, vanilla).stream().noneMatch(need -> need.what().equals("kinds")),
                 "it counts as a kind toward the level");
-        check(helper, LevelGates.missing(progress, 2).isEmpty(), "level 2 is open with it");
+        check(helper, LevelGates.missing(progress, 2, vanilla).isEmpty(), "level 2 is open with it");
         progress.reset();
         helper.succeed();
     }

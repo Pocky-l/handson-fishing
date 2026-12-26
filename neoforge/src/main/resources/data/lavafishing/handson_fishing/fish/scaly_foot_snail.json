@@ -1,4 +1,5 @@
 {
   "min_weight": 0.02,
-  "max_weight": 0.3
+  "max_weight": 0.3,
+  "habitat": "lava"
 }
