@@ -80,13 +80,18 @@ public final class AnglerJournal implements BookSource {
         builtKinds = book;
         lefts.clear();
         rights.clear();
+        Ink.forget();
+        FishSpreads.forget();
         List<BookPage> built = new ArrayList<>();
         List<FishSpreads.Group> groups = FishSpreads.groups(progress);
         List<Item> kinds = groups.stream().flatMap(group -> group.kinds().stream()).toList();
         // The index of waters when there is more than one (vanilla's fish alone live in any water): the door to the fish leads there.
         boolean indexed = groups.size() > 1;
         String door = indexed ? FishSpreads.INDEX : FishSpreads.gridKey(0);
-        built.add(spread(CONTENTS, (canvas, page) -> contentsLeft(canvas, progress, kinds, door),
+        // The level asks the whole record, once for every level below it: worked out here and not at every drawing.
+        int level = progress.level();
+        List<LevelGates.Need> needs = level >= AnglerProgress.MAX_LEVEL ? List.of() : LevelGates.missing(progress, level + 1);
+        built.add(spread(CONTENTS, (canvas, page) -> contentsLeft(canvas, progress, level, needs, kinds, door),
                 (canvas, page) -> contentsRight(canvas, progress)));
         built.add(spread(Chapter.FIRST_ROD.pageKey(), (canvas, page) -> GuideSpreads.firstRodLeft(canvas),
                 (canvas, page) -> GuideSpreads.firstRodRight(canvas)));
@@ -207,15 +212,15 @@ public final class AnglerJournal implements BookSource {
     }
 
     /** The angler: level and rank, the bar to the next level and what it wants, the tally; then the door to the fish. */
-    private static void contentsLeft(PageCanvas canvas, AnglerProgress progress, List<Item> kinds, String door) {
-        int level = progress.level();
+    private static void contentsLeft(PageCanvas canvas, AnglerProgress progress, int level, List<LevelGates.Need> needs, List<Item> kinds,
+            String door) {
         float x = 5.0F;
         float wide = canvas.width() - FOLD - x - 3.0F;
         canvas.item(new ItemStack(FishingItems.ROD.get()), x, 4.0F, 14.0F);
         Ink.heading(canvas, Component.translatable(JOURNAL + "level.title", level), x + 17.0F, x + wide, 5.0F, 0.75F);
         Ink.heading(canvas, Component.translatable("rank." + KEY + "." + level).withStyle(ChatFormatting.DARK_AQUA), x + 17.0F, x + wide,
                 13.0F, 0.55F);
-        rank(canvas, progress, x, 22.0F, wide);
+        rank(canvas, progress, level, needs, x, 22.0F, wide);
         Ink.rule(canvas, x, 44.0F, wide);
         float y = 47.0F;
         if (progress.catches() == 0) {
@@ -233,10 +238,8 @@ public final class AnglerJournal implements BookSource {
     }
 
     /** The bar to the next level, and under it the one line that matters now: what the level still wants, else the experience. */
-    private static void rank(PageCanvas canvas, AnglerProgress progress, float x, float y, float wide) {
-        int level = progress.level();
+    private static void rank(PageCanvas canvas, AnglerProgress progress, int level, List<LevelGates.Need> needs, float x, float y, float wide) {
         boolean top = level >= AnglerProgress.MAX_LEVEL;
-        List<LevelGates.Need> needs = top ? List.of() : LevelGates.missing(progress, level + 1);
         boolean waits = !needs.isEmpty() && progress.xp() >= AnglerProgress.xpFor(level + 1);
         float share;
         Component under;

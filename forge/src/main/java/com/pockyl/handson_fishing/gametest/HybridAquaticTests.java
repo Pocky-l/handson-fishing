@@ -4,6 +4,7 @@ import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.HybridAquatic;
 import com.pockyl.handson_fishing.compat.hybridaquatic.HybridAquaticTackle;
 import com.pockyl.handson_fishing.look.RodMaterial;
+import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodTackle;
 import com.pockyl.handson_fishing.rod.Stat;
 import com.pockyl.handson_fishing.rod.Tackle;
@@ -111,6 +112,7 @@ public final class HybridAquaticTests {
             tackle.onLine().somethingComes(List.of(new ItemStack(Items.STICK)));
             check(helper, tackle.state() == TackleState.SNAG, "something took the bait");
             check(helper, !angler.useTaken(), "nothing is hooked: the rod takes the line back");
+            check(helper, CastGuard.held(angler.player()), "and the button still held casts no second line");
             AABB around = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16.0D);
             List<Entity> called = helper.getLevel().getEntities((Entity) null, around,
                     entity -> creature.equals(ForgeRegistries.ENTITY_TYPES.getKey(entity.getType())));

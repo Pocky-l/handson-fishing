@@ -31,6 +31,7 @@ import com.pockyl.handson_fishing.registry.FishingItems;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -59,7 +60,7 @@ final class FishSpreads {
     /** The shade of the fold on a left page, kept clear. */
     private static final float FOLD = 5.0F;
     private static final int SHAPE = 0xFF000000;
-    /** A kind at least this fresh bites eagerly; under {@link #BORED} it is bored of the bait. */
+    /** A kind at least this fresh gives about all its experience; under {@link #BORED} little of it. It bites as before. */
     private static final double FRESH = 0.8D;
     private static final double BORED = 0.4D;
     private static final int STALE = 0xFFA0402A;
@@ -82,7 +83,17 @@ final class FishSpreads {
     private static Object biomesOf;
     private static Set<String> biomeNames = Set.of();
 
+    /** Each kind's facts, fitted once, and whether it lives where the angler stands: kept until the pages are built anew. */
+    private static final Map<Item, FactSheet> SHEETS = new HashMap<>();
+    private static final Map<Item, Boolean> LIVES_HERE = new HashMap<>();
+
     private FishSpreads() {
+    }
+
+    /** The pages are built anew: another record, language, place or book of fish. */
+    static void forget() {
+        SHEETS.clear();
+        LIVES_HERE.clear();
     }
 
     /**
@@ -349,7 +360,7 @@ final class FishSpreads {
         } else {
             canvas.silhouette(fish, x + 1.0F, y + 1.0F, TILE - 2.0F, SHAPE);
         }
-        boolean here = livesHere(kind);
+        boolean here = LIVES_HERE.computeIfAbsent(kind, FishSpreads::livesHere);
         if (here) {
             canvas.rect(x + TILE - 3.0F, y + 1.0F, 2.0F, 2.0F, Ink.WATER, 2);
         }
@@ -406,6 +417,21 @@ final class FishSpreads {
 
     /** Where it lives, the rod its big ones want, the level it bites from, a tip on the tackle: four pictures, each with its line. */
     static void fishRight(PageCanvas canvas, Item kind) {
+        float wide = canvas.width() - factText(canvas) - 3.0F;
+        int round = Ink.round();
+        FactSheet sheet = SHEETS.get(kind);
+        if (sheet == null || sheet.round() != round || sheet.wide() != wide) {
+            sheet = factSheet(kind, wide, round);
+            SHEETS.put(kind, sheet);
+        }
+        float y = FACTS_TOP;
+        for (Fact fact : sheet.facts()) {
+            y = fact(canvas, fact, y, wide, sheet.scale());
+        }
+    }
+
+    /** A kind's facts and the one size they are written in: the largest at which the last line ends above the page arrow in the corner. */
+    private static FactSheet factSheet(Item kind, float wide, int round) {
         FishGuide.Habitat habitat = FishGuide.entry(kind).habitat();
         int strength = FishGuide.strengthFor(kind);
         int from = FishGuide.levelFor(kind);
@@ -423,16 +449,15 @@ final class FishSpreads {
                 new Fact(new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable(JOURNAL + "angler"),
                         from <= 1 ? Component.translatable(JOURNAL + "level.any") : Component.translatable(JOURNAL + "level.from", from)),
                 new Fact(tipIcon(tip), Component.translatable(JOURNAL + "tip"), Component.translatable(JOURNAL + "tip." + tip)));
-        float wide = canvas.width() - factText(canvas) - 3.0F;
-        // All in one size: the largest at which the last line ends above the page arrow in the corner.
         float scale = FACT_SCALE;
         while (scale > Ink.LEAST && factsEnd(facts, wide, scale) > Ink.ARROWS_TOP) {
             scale -= Ink.SMALLER;
         }
-        float y = FACTS_TOP;
-        for (Fact fact : facts) {
-            y = fact(canvas, fact, y, wide, scale);
-        }
+        return new FactSheet(facts, wide, scale, round);
+    }
+
+    /** A kind's facts as fitted: for a page this {@code wide}, in this {@link Ink#round}. */
+    private record FactSheet(List<Fact> facts, float wide, float scale, int round) {
     }
 
     /** What it is about, its line, and its picture. */

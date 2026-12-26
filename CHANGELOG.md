@@ -14,13 +14,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The fish of [Upgrade Aquatic](https://www.curseforge.com/minecraft/mc-mods/upgrade-aquatic), [Hybrid Aquatic](https://www.curseforge.com/minecraft/mc-mods/hybrid-aquatic) and [Nether Depths Upgrade](https://www.curseforge.com/minecraft/mc-mods/nether-depths-upgrade) have weights and journal pages of their own.
 - So do the fish of [Unusual Fish](https://www.curseforge.com/minecraft/mc-mods/unusual-fish-mod) and the koi of [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions).
 - Data packs can set the weight and the water of any fish: [how to](https://github.com/Pocky-l/handson-fishing/blob/main/docs/fish-data-packs.md).
+- Hints, once each, on letting a good fish go, on the twitch that brings a fish sooner, and on why bites are slow under a roof or in tiny water.
+- A small fish let go is answered too, with the stars it takes to earn experience.
 
 ### Changed
 - With both [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) installed, the fish of each bite as often as the other's.
+- When a fish gets away with the last bait, the line comes in with a word on why.
+- The journal draws its fish pages with less work each frame.
 
 ### Fixed
 - [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the water no longer stay away when [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) is installed too.
 - A float in the sky no longer catches the fish [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) keeps for the void under the world.
+- The button still held after a fish got away with the bait no longer casts again by itself.
+- With a rod in each hand, the rod that cast pays the bait.
+- The journal no longer says a fish caught often bites less: it bites as before and gives less experience.
+- A new level no longer hides a new kind, a record or the experience of the same catch, and is announced when a fish let go brings it.
+- Hints that come close together no longer replace each other, and one missed by leaving the game is shown next time.
+- The "First rod" chapter is ticked once you have a rod blank.
 
 ## [1.3.1] - Unreleased
 ### Changed

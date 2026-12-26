@@ -2,6 +2,7 @@ package com.pockyl.handson_fishing.tackle;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -10,6 +11,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -32,6 +34,7 @@ import com.pockyl.handson_fishing.rod.CastGuard;
 import com.pockyl.handson_fishing.rod.RodData;
 import com.pockyl.handson_fishing.rod.RodItem;
 import com.pockyl.handson_fishing.rod.RodTackle;
+import com.pockyl.handson_fishing.rod.Tackle;
 import com.pockyl.handson_fishing.rod.TackleStats;
 import com.pockyl.handson_fishing.rod.TackleTable;
 
@@ -141,6 +144,8 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     private Player angler;
     /** The rod as it was cast: its look and its stats for the whole cast (its parts cannot change while the line is out). */
     private ItemStack rod = ItemStack.EMPTY;
+    /** The hand it was cast from: of two rods alike, that one is the line's. The server's. */
+    private InteractionHand castHand = InteractionHand.MAIN_HAND;
     private boolean pole;
     private boolean floats = true;
     private boolean baited;
@@ -219,6 +224,7 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         angler = player;
         anglerId = player.getUUID();
         anglerEntity = player.getId();
+        castHand = cast == player.getOffhandItem() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         readRod(cast.copy());
         onLine = new Catch(this, rod);
     }
@@ -258,6 +264,10 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
     /** The rod as it was cast. */
     public ItemStack rod() {
         return rod;
+    }
+
+    InteractionHand castHand() {
+        return castHand;
     }
 
     public TackleStats stats() {
@@ -550,13 +560,12 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
         return true;
     }
 
-    /** What went wrong, or why: a mouse player is told the first time, one with tracked hands always, for there it is harder to see. */
-    void tell(String hint) {
-        if (hands.active()) {
-            Hints.say(angler(), hint);
-        } else {
-            Hints.tell(angler(), hint);
-        }
+    /**
+     * What went wrong, or why: a mouse player is told the first time, one with tracked hands always, for there it is harder to
+     * see. True when told now.
+     */
+    boolean tell(String hint) {
+        return hands.active() ? Hints.say(angler(), hint) : Hints.tell(angler(), hint);
     }
 
     /** A fish that tracked hands had at the bait or on the line got away: while the mod is developed the log says how. */
@@ -616,14 +625,35 @@ public final class TackleEntity extends Entity implements IEntityAdditionalSpawn
 
     /** The empty float came in to the angler under their held button: the line is out of the water. */
     void lineOut() {
-        Player holder = angler();
+        guard();
+        retrieve();
+    }
+
+    /** The cast ends of itself: the button the angler may still hold casts nothing until it is let go. */
+    void guard() {
         if (!hands.active()) {
+            Player holder = angler();
             if (holder != null) {
                 CastGuard.block(holder);
             }
             level().broadcastEntityEvent(this, GUARD_EVENT);
         }
-        retrieve();
+    }
+
+    /**
+     * A fish got away with the bait: with none left on the hook the line comes in, for a bare hook would lie there unseen for three
+     * times as long. The angler is told, after what went wrong when that was just said ({@code told}).
+     */
+    void baitTaken(Player holder, boolean told) {
+        ItemStack fishing = AnglerLink.rodOf(this, holder);
+        if (!Landing.useBait(holder, fishing, random)) {
+            return;
+        }
+        // The next cast baits the hook from the off hand, but for a rod held in it.
+        boolean more = castHand == InteractionHand.OFF_HAND || Tackle.isBait(holder.getOffhandItem());
+        Hints.message(holder, Component.translatable("message." + HandsOnFishing.MOD_ID + (more ? ".bait_taken" : ".bait_taken.none")),
+                told ? Hints.READ : 0);
+        lineOut();
     }
 
     // ---- The server's tick ----

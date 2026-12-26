@@ -38,7 +38,8 @@ final class GuideSpreads {
 
     /** The chapters in the order a new angler needs them; {@code drawn} false: not written yet, left out of the contents. */
     enum Chapter {
-        FIRST_ROD("first_rod", () -> new ItemStack(Items.CRAFTING_TABLE), true, progress -> progress.did(FirstSteps.CAST)),
+        FIRST_ROD("first_rod", () -> new ItemStack(Items.CRAFTING_TABLE), true,
+                progress -> progress.did(FirstSteps.BLANK) || progress.did(FirstSteps.CAST)),
         BUILD("build", GuideSpreads::rigged, true, progress -> progress.did(FirstSteps.CAST)),
         BAIT("bait", () -> item("aquaculture", "worm", Items.SPIDER_EYE), false, progress -> false),
         CAST("cast", () -> new ItemStack(FishingItems.CORK_FLOAT.get()), false, progress -> progress.did(FirstSteps.CAST)),

@@ -111,6 +111,8 @@ public final class HandsOnFishingForge {
         MinecraftForge.EVENT_BUS.addListener(Release::onUse);
         MinecraftForge.EVENT_BUS.addListener(RodItem::onUse);
         MinecraftForge.EVENT_BUS.addListener(Hints::onTick);
+        MinecraftForge.EVENT_BUS.addListener(Hints::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(Hints::onLogout);
         MinecraftForge.EVENT_BUS.addListener(FirstSteps::onCrafted);
         MinecraftForge.EVENT_BUS.addListener(FirstSteps::onAdvancement);
         MinecraftForge.EVENT_BUS.addListener(FishByHand::onAttack);
@@ -124,6 +126,7 @@ public final class HandsOnFishingForge {
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             AnglerLink.clearServer();
             LeavingFish.clear();
+            Hints.clear();
         });
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof Level level) {

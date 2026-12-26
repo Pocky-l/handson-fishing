@@ -163,7 +163,7 @@ public final class AnglerLink {
      * catch is theirs even with another item in hand.
      */
     static boolean keeps(TackleEntity tackle, @Nullable Player angler) {
-        boolean keeps = reaches(tackle, angler) && (tackle.state() == TackleState.LIFT || holdsCastRod(angler, tackle.rod()));
+        boolean keeps = reaches(tackle, angler) && (tackle.state() == TackleState.LIFT || !castRod(tackle, angler).isEmpty());
         if (!keeps && !tackle.isRemoved()) {
             tackle.discard();
         }
@@ -177,12 +177,27 @@ public final class AnglerLink {
     }
 
     /**
-     * Whether {@code angler} still holds the rod the line was cast from: a rod with the same parts (another rod taken in hand takes
-     * the line in, as its own line is not the one out).
+     * The rod in {@code angler}'s hands the line was cast from: one with the same parts (another rod taken in hand takes the line in, as
+     * its own line is not the one out), of two alike the one in the hand that cast. Empty when neither hand holds it.
      */
-    private static boolean holdsCastRod(Player angler, ItemStack cast) {
-        RodParts parts = RodParts.of(cast);
-        return parts != null && (parts.equals(RodParts.of(angler.getMainHandItem())) || parts.equals(RodParts.of(angler.getOffhandItem())));
+    static ItemStack castRod(TackleEntity tackle, Player angler) {
+        RodParts parts = RodParts.of(tackle.rod());
+        if (parts == null) {
+            return ItemStack.EMPTY;
+        }
+        InteractionHand by = tackle.castHand();
+        ItemStack rod = angler.getItemInHand(by);
+        if (parts.equals(RodParts.of(rod))) {
+            return rod;
+        }
+        rod = angler.getItemInHand(by == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        return parts.equals(RodParts.of(rod)) ? rod : ItemStack.EMPTY;
+    }
+
+    /** The rod that fishes with {@code tackle}: the one it was cast from, else any of ours in hand; empty for none. */
+    static ItemStack rodOf(TackleEntity tackle, Player angler) {
+        ItemStack cast = castRod(tackle, angler);
+        return cast.isEmpty() ? rodInHand(angler) : cast;
     }
 
     /** The hand that holds one of our rods, the main hand first; null for none. */

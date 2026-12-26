@@ -79,10 +79,10 @@ final class Landing {
         RandomSource random = tackle.randomSource();
         CastGuard.block(angler);
         tackle.level().broadcastEntityEvent(tackle, TackleEntity.GUARD_EVENT);
-        ItemStack rod = AnglerLink.rodInHand(angler);
+        ItemStack rod = AnglerLink.castRod(tackle, angler);
         if (rod.isEmpty()) {
-            // Put away while the catch hung: it is theirs all the same.
-            rod = tackle.onLine.landedWith;
+            // Put away while the catch hung, for another rod or none: it is theirs all the same, and that rod's bait it took.
+            rod = tackle.onLine.landedWith.isEmpty() ? AnglerLink.rodInHand(angler) : tackle.onLine.landedWith;
         }
         List<ItemStack> caught = new ArrayList<>(tackle.onLine.hooked == null ? List.of() : tackle.onLine.hooked);
         if (!caught.isEmpty()) {
@@ -250,18 +250,18 @@ final class Landing {
 
     /**
      * A bait is spent on a catch (or taken by a fish that got away), as Aquaculture spends it: a bait that wears (Aquaculture's)
-     * takes a point of wear, the rest one of the stack.
+     * takes a point of wear, the rest one of the stack. True when that was the last of it: the hook is bare now.
      */
-    static void useBait(Player angler, ItemStack rod, RandomSource random) {
+    static boolean useBait(Player angler, ItemStack rod, RandomSource random) {
         if (angler.getAbilities().instabuild || !(rod.getItem() instanceof RodItem) || RodData.hasLure(rod)) {
             // A spoon takes the fish, not the bait: the bait waits unused on its hook.
-            return;
+            return false;
         }
         ItemStackHandler slots = RodTackle.slots(rod);
         ItemStack bait = slots.getStackInSlot(RodSlots.BAIT);
         if (bait.isEmpty() || Starcatcher.liveBait(bait)) {
             // No fish eats a bucket: it leaves the hook only with a fish in it.
-            return;
+            return false;
         }
         if (bait.getItem().canBeDepleted()) {
             if (bait.hurt(1, random, null)) {
@@ -276,6 +276,7 @@ final class Landing {
             bait.shrink(1);
         }
         slots.setStackInSlot(RodSlots.BAIT, bait);
+        return bait.isEmpty();
     }
 
     /**
