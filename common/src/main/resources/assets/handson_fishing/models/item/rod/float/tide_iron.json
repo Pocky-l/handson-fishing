@@ -1,7 +1,206 @@
 {
-  "parent": "handson_fishing:item/rod/float/tide_cube",
   "textures": {
     "particle": "handson_fishing:item/rod/float/tide_iron",
     "t": "handson_fishing:item/rod/float/tide_iron"
-  }
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [
+        7,
+        4,
+        7
+      ],
+      "to": [
+        9,
+        7,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            4,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1.5,
+            0,
+            2.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            0,
+            5.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            6,
+            0,
+            7,
+            1
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            7.5,
+            0,
+            8.5,
+            1
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "band",
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            2,
+            5.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            3.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            1.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            6,
+            2,
+            7.5,
+            2.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            2,
+            9.5,
+            3.5
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            10,
+            2,
+            11.5,
+            3.5
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "knot",
+      "from": [
+        7.5,
+        7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            4,
+            2.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            1,
+            4,
+            1.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            0.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            3,
+            4,
+            3.5,
+            4.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            4,
+            4,
+            4.5,
+            4.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
 }

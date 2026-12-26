@@ -104,13 +104,6 @@
       "why": "reel flanges, side plates, bails and fins are zero-thickness planes seen from outside and from between the plates; frame bars pass through them as opaque joints"
     },
     {
-      "model": "handson_fishing:item/angler_journal",
-      "flags": [
-        "T004"
-      ],
-      "why": "the journal item is the closed book of its scene: it takes the scene book's own cover texture, 64 x 32 in the entity book layout"
-    },
-    {
       "model": "handson_fishing:item/rod/body/*",
       "element": "*",
       "face": "*",
@@ -134,6 +127,22 @@
         "density"
       ],
       "why": "flat guides drawn smaller by inflate (-0.18, -0.35) over whole-texel islands of their 2 px base, to fit the thinned sections"
+    },
+    {
+      "model": "handson_fishing:item/rod/float/tide_grassy",
+      "element": "blade_*",
+      "face": "*",
+      "flags": [
+        "intersect"
+      ],
+      "why": "two crossed grass blades grow through the dark knot the line ties to: opaque planes, meant to pass through it"
+    },
+    {
+      "model": "handson_fishing:item/angler_journal",
+      "flags": [
+        "T004"
+      ],
+      "why": "the journal item is the closed book of its scene: it takes the scene book's own cover texture, 64 x 32 in the entity book layout"
     }
   ]
 }
