@@ -106,6 +106,8 @@ public final class Catch {
     double weight;
     double share;
     boolean weighed;
+    /** Ticks this cast has waited for a bite, for the hints on a slow one. */
+    int waited;
     /** The tackle's age when the hook was set: the fight's start. */
     int hookedAt;
     /** Where the float lay when the hook was set: what floats there (Lili's Lucky Lures' fish pools) gives its loot at the landing. */
@@ -234,6 +236,7 @@ public final class Catch {
             // A pool too small for a fish to swim in: the bite is unseen, but the time the swim and the look at the bait take in open
             // water passes all the same, or a hole dug for a rod would beat a lake.
             crampedWait = true;
+            tackle.tell(Hints.TINY_WATER);
             coming = null;
             lureTicks = halfWait();
             return;
@@ -503,7 +506,7 @@ public final class Catch {
      * nothing to hook or no rod in hand: then the rod takes the tackle back.
      */
     boolean strike(Player player) {
-        ItemStack inHand = AnglerLink.rodInHand(player);
+        ItemStack inHand = AnglerLink.rodOf(tackle, player);
         if (inHand.isEmpty()) {
             return false;
         }
@@ -517,6 +520,7 @@ public final class Catch {
             // hook, and the line comes in.
             Landing.useBait(player, inHand, tackle.randomSource());
             Landing.useHook(player, inHand);
+            tackle.guard();
             return false;
         }
         hook(rolled, inHand);

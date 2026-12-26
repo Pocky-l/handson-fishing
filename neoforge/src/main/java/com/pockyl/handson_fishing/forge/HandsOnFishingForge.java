@@ -113,6 +113,8 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener(Release::onUse);
         NeoForge.EVENT_BUS.addListener(RodItem::onUse);
         NeoForge.EVENT_BUS.addListener(Hints::onTick);
+        NeoForge.EVENT_BUS.addListener(Hints::onLogin);
+        NeoForge.EVENT_BUS.addListener(Hints::onLogout);
         NeoForge.EVENT_BUS.addListener(com.pockyl.handson_fishing.compat.OldAquacultureData::onTick);
         NeoForge.EVENT_BUS.addListener(com.pockyl.handson_fishing.compat.OldAquacultureData::onOpen);
         NeoForge.EVENT_BUS.addListener(FirstSteps::onCrafted);
@@ -128,6 +130,7 @@ public final class HandsOnFishingForge {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             AnglerLink.clearServer();
             LeavingFish.clear();
+            Hints.clear();
         });
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof Level level) {

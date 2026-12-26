@@ -577,6 +577,8 @@ public final class HandRulesTests {
             ItemStack rod = angler.rod().copy();
             player.getInventory().clearContent();
             player.setItemInHand(InteractionHand.MAIN_HAND, rod);
+            // The lake's own cod, which the layout may have put here: only what this hand lets go is counted.
+            Anglers.clearFish(helper);
             int before = cods(helper);
             check(helper, before == 0, "no other cod about before: " + before);
             check(helper, !Release.letGo(player, water) && cods(helper) == 0, "dropped meanwhile, it cannot swim off as well");

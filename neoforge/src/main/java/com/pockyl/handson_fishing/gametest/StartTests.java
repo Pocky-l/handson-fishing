@@ -83,7 +83,8 @@ public final class StartTests {
         player.getInventory().add(new ItemStack(FishingItems.ROD.get()));
         player.inventoryMenu.broadcastChanges();
         check(helper, journals(player) == 1, "the first blank brings one journal: " + journals(player));
-        check(helper, AnglerProgress.of(player).did("hint_" + Hints.JOURNAL), "the journal's hint is told");
+        check(helper, AnglerProgress.of(player).owes(Hints.JOURNAL), "the journal's hint waits to be shown");
+        check(helper, AnglerProgress.of(player).did(FirstSteps.BLANK), "the first chapter's step is done with the blank in hand");
         player.getInventory().add(new ItemStack(FishingItems.ROD.get()));
         player.inventoryMenu.broadcastChanges();
         check(helper, journals(player) == 1, "a second blank brings no second journal: " + journals(player));

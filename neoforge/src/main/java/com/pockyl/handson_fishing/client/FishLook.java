@@ -1,6 +1,7 @@
 package com.pockyl.handson_fishing.client;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -9,11 +10,11 @@ import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.fml.ModList;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
@@ -25,7 +26,6 @@ import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.tackle.LiveFish;
 
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -38,10 +38,6 @@ public final class FishLook {
     /** Held by another player or in an item frame a monster would fill the room: a trophy, but no bigger than this. */
     private static final float HELD_OR_FRAMED_MAX = 3.0F;
     private static final Set<Integer> SCALED = new HashSet<>();
-
-    /** Whether Farmer's Delight's cutting board is there to be told of, and from how many times the usual slices a fish says so. */
-    private static final boolean BOARD = ModList.get().isLoaded("farmersdelight");
-    private static final double BOARD_SHOWN = 1.25D;
 
     private FishLook() {
     }
@@ -132,16 +128,12 @@ public final class FishLook {
                     Catches.pounds(weight)).withStyle(ChatFormatting.GRAY));
         }
         // What the knife gives for it, as plainly as its size: a big fish is paid by its size.
-        int fillets = Fillets.left(stack, false);
-        if (fillets > 0) {
-            String key = Fillets.isCut(stack) ? "fillets_left" : "fillets";
-            event.getToolTip().add(Math.min(3, event.getToolTip().size()),
-                    Component.translatable("tooltip." + HandsOnFishing.MOD_ID + "." + key, fillets).withStyle(ChatFormatting.GRAY));
-        }
-        double share = BOARD ? Fillets.boardShare(stack) : 1.0D;
-        if (share >= BOARD_SHOWN) {
-            event.getToolTip().add(Component.translatable("tooltip." + HandsOnFishing.MOD_ID + ".board",
-                    String.format(Locale.ROOT, "%.1f", share)).withStyle(ChatFormatting.GRAY));
+        Level level = Minecraft.getInstance().level;
+        if (level != null) {
+            int at = Math.min(3, event.getToolTip().size());
+            for (Component told : Fillets.told(level, stack)) {
+                event.getToolTip().add(at++, told.copy().withStyle(ChatFormatting.GRAY));
+            }
         }
     }
 }

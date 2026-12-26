@@ -1,15 +1,22 @@
 package com.pockyl.handson_fishing.client.journal;
 
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 
 import com.pockyl.diegesis.api.client.book.PageCanvas;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * The journal's drawings in ink: dots a paper pixel square, so every line sits on the paper's own grid as a pen sketch would.
@@ -169,31 +176,121 @@ final class Ink {
         }
     }
 
-    /** {@link PageCanvas#wrapped} by whole words: written smaller when a word, or all of it, would not fit at {@code scale}. */
+    /**
+     * As {@link PageCanvas#wrapped}, by whole words: written smaller when a word, or all of it, would not fit at {@code scale}. The lines
+     * are kept ({@link #fit}), so a page breaks its words once and not every frame. Returns the height drawn.
+     */
     static float wrapped(PageCanvas canvas, Component text, float x, float y, float width, float scale, int maxLines) {
-        return canvas.wrapped(text, x, y, width, fitted(text, width, scale, maxLines), maxLines);
+        Fit fit = fit(text, width, scale, maxLines);
+        float line = Minecraft.getInstance().font.lineHeight * fit.scale();
+        for (int i = 0; i < fit.lines().size(); i++) {
+            canvas.text(fit.lines().get(i), x, y + i * line, fit.scale());
+        }
+        return fit.lines().size() * line;
     }
 
     /** How high {@link #wrapped} writes {@code text}. */
     static float wrappedHeight(Component text, float width, float scale, int maxLines) {
-        Font font = Minecraft.getInstance().font;
-        float drawn = fitted(text, width, scale, maxLines);
-        return Math.min(maxLines, font.getSplitter().splitLines(text, (int) (width / drawn), Style.EMPTY).size()) * font.lineHeight * drawn;
+        Fit fit = fit(text, width, scale, maxLines);
+        return fit.lines().size() * Minecraft.getInstance().font.lineHeight * fit.scale();
     }
 
     /** A name in lines of whole words, each centred on {@code middle}. */
     static void centred(PageCanvas canvas, Component name, float middle, float y, float width, float scale, int maxLines) {
-        Font font = Minecraft.getInstance().font;
-        float drawn = fitted(name, width, scale, maxLines);
-        List<FormattedText> lines = font.getSplitter().splitLines(name, (int) (width / drawn), Style.EMPTY);
-        for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
-            Component line = Component.literal(lines.get(i).getString());
-            canvas.text(line, middle - canvas.measure(line, drawn) / 2.0F, y + i * font.lineHeight * drawn, drawn);
+        Fit fit = fit(name, width, scale, maxLines);
+        float high = Minecraft.getInstance().font.lineHeight * fit.scale();
+        for (int i = 0; i < fit.lines().size(); i++) {
+            Component line = fit.lines().get(i);
+            canvas.text(line, middle - canvas.measure(line, fit.scale()) / 2.0F, y + i * high, fit.scale());
         }
     }
 
+    // ---- Words fitted once ----
+
+    /** Words to fit: what, how wide, the scale wanted, the most lines. */
+    private record Words(Component text, float width, float scale, int maxLines) {
+    }
+
+    /** How they fit: the scale they are written at and their lines, the last cut short with an ellipsis when there were more. */
+    private record Fit(float scale, List<Component> lines) {
+    }
+
+    /** What the fitted words were measured with: the language (a new one after every resource reload), the font, the window. */
+    private record Measured(Language language, boolean unicode, int width, int height, double guiScale) {
+        static Measured now() {
+            Minecraft minecraft = Minecraft.getInstance();
+            Window window = minecraft.getWindow();
+            return new Measured(Language.getInstance(), minecraft.isEnforceUnicode(), window.getWidth(), window.getHeight(),
+                    window.getGuiScale());
+        }
+
+        boolean same(Measured other) {
+            return other != null && language == other.language && unicode == other.unicode && width == other.width && height == other.height
+                    && guiScale == other.guiScale;
+        }
+    }
+
+    /** More texts than the open pages can hold: texts that keep changing would pile up. */
+    private static final int MOST_FITS = 512;
+    private static final Map<Words, Fit> FITS = new HashMap<>();
+    private static Measured measured;
+    private static int round;
+
+    /** Forgets every fitted text: the pages were built anew. */
+    static void forget() {
+        FITS.clear();
+        round++;
+    }
+
+    /** Goes up whenever the fitted texts were forgotten; what else is worked out from them is old then. */
+    static int round() {
+        Measured now = Measured.now();
+        if (!now.same(measured)) {
+            measured = now;
+            forget();
+        }
+        return round;
+    }
+
+    private static Fit fit(Component text, float width, float scale, int maxLines) {
+        round();
+        Words words = new Words(text, width, scale, maxLines);
+        Fit fit = FITS.get(words);
+        if (fit == null) {
+            if (FITS.size() >= MOST_FITS) {
+                FITS.clear();
+            }
+            fit = lines(text, width, fitted(text, width, scale, maxLines), maxLines);
+            // The key keeps a copy: a component may still be added to by whoever made it.
+            FITS.put(new Words(text.copy(), width, scale, maxLines), fit);
+        }
+        return fit;
+    }
+
+    private static Fit lines(Component text, float width, float scale, int maxLines) {
+        Font font = Minecraft.getInstance().font;
+        int room = Math.max(1, (int) (width / scale));
+        List<FormattedText> all = font.getSplitter().splitLines(text, room, Style.EMPTY);
+        List<Component> lines = new ArrayList<>();
+        for (int i = 0; i < Math.min(all.size(), maxLines); i++) {
+            boolean cut = i == maxLines - 1 && all.size() > maxLines;
+            MutableComponent line = component(cut ? font.substrByWidth(all.get(i), room - font.width("…")) : all.get(i));
+            lines.add(cut ? line.append("…") : line);
+        }
+        return new Fit(scale, List.copyOf(lines));
+    }
+
+    private static MutableComponent component(FormattedText text) {
+        MutableComponent line = Component.empty();
+        text.visit((style, part) -> {
+            line.append(Component.literal(part).withStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return line;
+    }
+
     /** The scale, {@code scale} or less, at which {@code text} takes {@code maxLines} lines at most and no word is broken. */
-    static float fitted(Component text, float width, float scale, int maxLines) {
+    private static float fitted(Component text, float width, float scale, int maxLines) {
         Font font = Minecraft.getInstance().font;
         int longest = 1;
         for (String word : text.getString().split("\\s+")) {

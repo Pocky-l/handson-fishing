@@ -1,5 +1,6 @@
 package com.pockyl.handson_fishing.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.ItemTags;
@@ -28,6 +29,8 @@ import static com.pockyl.handson_fishing.gametest.FightTests.check;
 @GameTestHolder(HandsOnFishing.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CatchChanceTests {
+    private static final String CRITTERS = "crittersandcompanions";
+
     private CatchChanceTests() {
     }
 
@@ -54,21 +57,27 @@ public final class CatchChanceTests {
     public static void waterGivesFishAndJunkAsAquaculture(GameTestHelper helper) {
         Anglers.Out angler = Anglers.out(helper, RodMaterial.WOODEN, true, false);
         int fish = 0;
+        int swapped = 0;
         int rolls = 3000;
         for (int i = 0; i < rolls; i++) {
             List<ItemStack> loot = CatchRoll.roll(angler.tackle());
-            if (!loot.isEmpty() && loot.get(0).is(ItemTags.FISHES)) {
+            if (!loot.isEmpty() && CRITTERS.equals(BuiltInRegistries.ITEM.getKey(loot.get(0).getItem()).getNamespace())) {
+                swapped++;
+            } else if (!loot.isEmpty() && loot.get(0).is(ItemTags.FISHES)) {
                 fish++;
             }
         }
-        double share = fish / (double) rolls;
+        double share = fish / (double) (rolls - swapped);
         angler.leave(helper);
         // 170 fish to 20 junk in a pool too small for treasure: 89.5% (Aquaculture's goldfish in its junk adds a little).
         // With Tide the pool, deep underground, gives Tide's own junk, treasure and crates in vanilla's junk's place: about 79%.
         // With Crabber's Delight a float outside its fishing spots has its luck penalty, more junk by its own design: about 83%.
-        // Critters and Companions swaps some of the catch for its clam, which is no fish: about 82%.
-        double least = Tide.loaded() || ModList.get().isLoaded("crittersandcompanions") ? 0.7D : CrabbersDelight.loaded() ? 0.78D : 0.85D;
+        double least = Tide.loaded() ? 0.7D : CrabbersDelight.loaded() ? 0.78D : 0.85D;
         check(helper, share > least && share < 0.94D, "fish share " + share);
+        // Critters and Companions' own loot modifier swaps 15% of all that vanilla's table gives, on any rod, for its clam (two in
+        // three) or its koi. That takes the share of fish down to 81%; what it leaves alone keeps the water's share.
+        double swaps = swapped / (double) rolls;
+        check(helper, ModList.get().isLoaded(CRITTERS) ? swaps > 0.12D && swaps < 0.18D : swapped == 0, "swapped by Critters: " + swaps);
         helper.succeed();
     }
 
