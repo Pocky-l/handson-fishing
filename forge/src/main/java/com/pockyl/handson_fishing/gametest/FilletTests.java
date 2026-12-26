@@ -102,6 +102,18 @@ public final class FilletTests {
         return recipe(helper, grid).assemble(grid, helper.getLevel().registryAccess()).getCount();
     }
 
+    /** All the fillets of {@code fish}, cut until nothing of it is left in the grid. */
+    static int cutUp(GameTestHelper helper, ItemStack fish) {
+        CraftingContainer grid = grid(fish.copy(), new ItemStack(AquaItems.WOODEN_FILLET_KNIFE.get()));
+        int got = 0;
+        while (!grid.getItem(0).isEmpty()) {
+            CraftingRecipe recipe = recipe(helper, grid);
+            got += recipe.assemble(grid, helper.getLevel().registryAccess()).getCount();
+            take(grid, recipe.getRemainingItems(grid));
+        }
+        return got;
+    }
+
     private static CraftingContainer grid(ItemStack fish, ItemStack knife) {
         CraftingContainer grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
             @Override

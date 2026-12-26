@@ -7,10 +7,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.FarmersDelight;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,8 @@ public final class Fillets {
     private static final String LEFT = "left";
     private static final String ALL = "all";
     private static final String WHOLE = "whole";
+    /** What is being cut on a board of Farmer's Delight's right now. */
+    private static final ThreadLocal<ItemStack> CUTTING = ThreadLocal.withInitial(() -> ItemStack.EMPTY);
 
     private Fillets() {
     }
@@ -103,6 +107,38 @@ public final class Fillets {
             }
         }
         return bigger;
+    }
+
+    /** What lies on the board being cut, empty when none is. */
+    public static ItemStack cutting() {
+        return CUTTING.get();
+    }
+
+    /** A board starts to cut {@code stored}; empty when it is done. */
+    public static void cutting(ItemStack stored) {
+        CUTTING.set(stored);
+    }
+
+    /**
+     * What a plain knife makes of a fish in each way of cutting there is, a line for each: the crafting table with Aquaculture, the
+     * cutting board with Farmer's Delight. They give different things and numbers, so each line names its place and its item.
+     */
+    public static List<Component> told(Level level, ItemStack fish) {
+        List<Component> lines = new ArrayList<>();
+        int fillets = left(fish, false);
+        if (fillets > 0) {
+            lines.add(told(isCut(fish) ? "fillets_left" : "fillets", fillets, Aquaculture.fillet(1)));
+        }
+        ItemStack slices = FarmersDelight.cut(level, fish);
+        if (!slices.isEmpty()) {
+            int count = onBoard(fish, List.of(slices)).stream().mapToInt(ItemStack::getCount).sum();
+            lines.add(told("board", count, slices));
+        }
+        return lines;
+    }
+
+    private static Component told(String key, int count, ItemStack given) {
+        return Component.translatable("tooltip." + HandsOnFishing.MOD_ID + "." + key, count, given.getHoverName());
     }
 
     /** Whether this fish was cut already, the rest of it waiting for the knife. */

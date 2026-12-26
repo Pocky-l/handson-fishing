@@ -6,10 +6,12 @@
   "refmap": "handson_fishing.refmap.json",
   "plugin": "com.pockyl.handson_fishing.mixin.FishingMixins",
   "mixins": [
+    "CuttingBoardMixin",
     "CuttingBoardRecipeMixin",
     "FishFilletRecipeMixin",
     "GoalSelectorMixin",
     "LivingEntityMixin",
+    "OldCuttingBoardRecipeMixin",
     "RecipeManagerMixin",
     "RetiredRodsLootMixin"
   ],

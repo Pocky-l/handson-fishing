@@ -15,8 +15,9 @@ import java.util.List;
 
 /**
  * A weighed fish on Farmer's Delight's cutting board gives slices by its size ({@link Fillets#onBoard}), whatever recipe cuts it.
- * Hands-On Delight cuts through the same board. The method is Farmer's Delight's own, so it is not remapped; an older one without
- * the board's contents in its hands is left as it is.
+ * Hands-On Delight cuts through the same board. The method is Farmer's Delight's own, so it is not remapped; it is there from
+ * 1.3.0 on, before that {@link OldCuttingBoardRecipeMixin} stands in. Never applied without it: Mixin would take the older method
+ * of the same name and fail, and no recipe would load.
  */
 @Mixin(CuttingBoardRecipe.class)
 abstract class CuttingBoardRecipeMixin {

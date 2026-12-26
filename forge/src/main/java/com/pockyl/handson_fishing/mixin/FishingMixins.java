@@ -11,8 +11,11 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.service.MixinService;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Leaves out the mixins into another mod's classes when that mod is not installed: the mod works without it. */
@@ -21,7 +24,13 @@ public final class FishingMixins implements IMixinConfigPlugin {
             "com.pockyl.handson_fishing.mixin.FishFilletRecipeMixin",
             "com.pockyl.handson_fishing.mixin.client.FishMountRendererMixin");
 
-    private static final String CUTTING_BOARD = "com.pockyl.handson_fishing.mixin.CuttingBoardRecipeMixin";
+    /** The mixins into Farmer's Delight's board, each with the kind of its recipe's {@code rollResults} it is for. */
+    private static final Map<String, String> CUTTING_BOARD = Map.of(
+            "com.pockyl.handson_fishing.mixin.CuttingBoardRecipeMixin",
+            "(Lnet/minecraft/util/RandomSource;ILnet/minecraftforge/items/wrapper/RecipeWrapper;)Ljava/util/List;",
+            "com.pockyl.handson_fishing.mixin.OldCuttingBoardRecipeMixin", "(Lnet/minecraft/util/RandomSource;I)Ljava/util/List;",
+            "com.pockyl.handson_fishing.mixin.CuttingBoardMixin", "(Lnet/minecraft/util/RandomSource;I)Ljava/util/List;");
+    private static final String BOARD_RECIPE = "vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe";
     private static final String CAMERA_UNBOUND = "com.pockyl.handson_fishing.mixin.client.CameraUnboundHookMixin";
     private static final String IMMERSIVE_FISHING = "com.pockyl.handson_fishing.mixin.client.ImmersiveFishingHookMixin";
     private static final String ADAPTIVE_MUSIC = "com.pockyl.handson_fishing.mixin.client.AdaptiveMusicHookMixin";
@@ -55,10 +64,20 @@ public final class FishingMixins implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return (aquaculture || !AQUACULTURE.contains(mixinClassName))
-                && (farmersDelight || !CUTTING_BOARD.equals(mixinClassName))
+                && (!CUTTING_BOARD.containsKey(mixinClassName) || farmersDelight && rolls(CUTTING_BOARD.get(mixinClassName)))
                 && (cameraUnbound || !CAMERA_UNBOUND.equals(mixinClassName))
                 && (immersiveFishing || !IMMERSIVE_FISHING.equals(mixinClassName))
                 && (adaptiveMusic || !ADAPTIVE_MUSIC.equals(mixinClassName));
+    }
+
+    /** Whether Farmer's Delight's cutting recipe rolls its results by a method of this kind; read from its class file, not loaded. */
+    private static boolean rolls(String descriptor) {
+        try {
+            return MixinService.getService().getBytecodeProvider().getClassNode(BOARD_RECIPE).methods.stream()
+                    .anyMatch(method -> method.name.equals("rollResults") && method.desc.equals(descriptor));
+        } catch (ClassNotFoundException | IOException e) {
+            return false;
+        }
     }
 
     @Override

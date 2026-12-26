@@ -22,11 +22,12 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run fourteen times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // The game tests run fifteen times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
         // Tide (gameTestServerTide), with the newest Starcatcher (gameTestServerStarcatcher) and with the oldest one accepted
         // (gameTestServerStarcatcher5), with Lava Fishing (gameTestServerLava), with
         // Lili's Lucky Lures (gameTestServerLilis), with Nether Depths Upgrade (gameTestServerNetherDepths), with Hybrid
-        // Aquatic (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight), with Stardew Fishing
+        // Aquatic (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight; its 1.2
+        // with Aquaculture: gameTestServerFarmersDelight12), with Stardew Fishing
         // (gameTestServerStardewFishing), with the four mods that pay for a catch or help the angler: Artifacts, Quality Food,
         // Project MMO and Fishing Upgrades (gameTestServerAnglers), with Aquaculture, Tide and Starcatcher
         // together (gameTestServerTogether) and with three mods that only add fish (gameTestServerFishes).
@@ -88,6 +89,12 @@ legacyForge {
         gameTestServerFarmersDelight {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-farmersdelight')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerFarmersDelight12 {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-farmersdelight12')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -186,6 +193,10 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    farmersdelight12 {
+        canBeConsumed = false
+        transitive = false
+    }
     // Stardew Fishing for the game-test run with it, remapped the same way.
     stardewfishing {
         canBeConsumed = false
@@ -213,6 +224,7 @@ obfuscation.createRemappingConfiguration(configurations.lilis)
 obfuscation.createRemappingConfiguration(configurations.netherdepths)
 obfuscation.createRemappingConfiguration(configurations.hybridaquatic)
 obfuscation.createRemappingConfiguration(configurations.farmersdelight)
+obfuscation.createRemappingConfiguration(configurations.farmersdelight12)
 obfuscation.createRemappingConfiguration(configurations.stardewfishing)
 obfuscation.createRemappingConfiguration(configurations.anglers)
 obfuscation.createRemappingConfiguration(configurations.fishes)
@@ -263,6 +275,7 @@ dependencies {
     modHybridaquatic "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
     modCompileOnly "maven.modrinth:farmers-delight:${farmersdelight_version}"
     modFarmersdelight "maven.modrinth:farmers-delight:${farmersdelight_version}"
+    modFarmersdelight12 "maven.modrinth:farmers-delight:${farmersdelight12_version}"
     // Stardew Fishing: optional, compiled against (only compat/stardew touches it); at run time only in
     // gameTestServerStardewFishing's mods folder.
     modCompileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
@@ -318,7 +331,7 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-starcatcher5', 'gametest-lava', 'gametest-lilis',
-            'gametest-netherdepths', 'gametest-hybridaquatic', 'gametest-farmersdelight', 'gametest-stardewfishing', 'gametest-anglers', 'gametest-together',
+            'gametest-netherdepths', 'gametest-hybridaquatic', 'gametest-farmersdelight', 'gametest-farmersdelight12', 'gametest-stardewfishing', 'gametest-anglers', 'gametest-together',
             'gametest-fishes']
             .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
@@ -383,6 +396,13 @@ var syncFarmersDelightMods = tasks.register('syncFarmersDelightMods', Sync) {
     into 'run/gametest-farmersdelight/mods'
 }
 tasks.named('runGameTestServerFarmersDelight') { dependsOn syncFarmersDelightMods, prepareGameTestServer }
+var syncFarmersDelight12Mods = tasks.register('syncFarmersDelight12Mods', Sync) {
+    from(configurations.devMods)
+    from(configurations.aquaculture)
+    from(configurations.farmersdelight12)
+    into 'run/gametest-farmersdelight12/mods'
+}
+tasks.named('runGameTestServerFarmersDelight12') { dependsOn syncFarmersDelight12Mods, prepareGameTestServer }
 var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
     from(configurations.devMods)
     from(configurations.stardewfishing)

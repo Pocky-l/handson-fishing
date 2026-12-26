@@ -6,50 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.4.0] - Unreleased
 ### Added
-- The Angler's Hat of [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) helps your rod as it helps any other: more luck, and fish that bite sooner.
-- A fish caught on your rod gets a quality with [Quality Food](https://www.curseforge.com/minecraft/mc-mods/quality-food).
-- Fish caught on your rod give fishing experience in [Project MMO](https://www.curseforge.com/minecraft/mc-mods/project-mmo), and a rod your skills are too low for does not cast.
-- The rod enchantments of [Fishing Upgrades](https://modrinth.com/mod/fishing-upgrade) bring up their extra fish, meat, ores and trash on your rod.
-- A fish that any mod or data pack adds to fishing bites on your rod, weighs as much as its body suggests and has a page in the Angler's Journal.
-- The fish of [Upgrade Aquatic](https://www.curseforge.com/minecraft/mc-mods/upgrade-aquatic), [Hybrid Aquatic](https://www.curseforge.com/minecraft/mc-mods/hybrid-aquatic) and [Nether Depths Upgrade](https://www.curseforge.com/minecraft/mc-mods/nether-depths-upgrade) have weights and journal pages of their own.
-- So do the fish of [Unusual Fish](https://www.curseforge.com/minecraft/mc-mods/unusual-fish-mod) and the koi of [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions).
+- Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.
+- [Upgrade Aquatic](https://www.curseforge.com/minecraft/mc-mods/upgrade-aquatic), [Hybrid Aquatic](https://www.curseforge.com/minecraft/mc-mods/hybrid-aquatic), [Nether Depths Upgrade](https://www.curseforge.com/minecraft/mc-mods/nether-depths-upgrade), [Unusual Fish](https://www.curseforge.com/minecraft/mc-mods/unusual-fish-mod) and [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions) have fish weights of their own.
 - Data packs can set the weight and the water of any fish: [how to](https://github.com/Pocky-l/handson-fishing/blob/main/docs/fish-data-packs.md).
-- Hints, once each, on letting a good fish go, on the twitch that brings a fish sooner, and on why bites are slow under a roof or in tiny water.
-- A small fish let go is answered too, with the stars it takes to earn experience.
+- The Angler's Hat of [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) and the rod enchantments of [Fishing Upgrades](https://modrinth.com/mod/fishing-upgrade) work on your rod.
+- A catch on your rod gets a quality with [Quality Food](https://www.curseforge.com/minecraft/mc-mods/quality-food) and gives fishing experience in [Project MMO](https://www.curseforge.com/minecraft/mc-mods/project-mmo).
+- New hints on letting fish go, twitching the float and why bites are slow under a roof or in tiny water.
 
 ### Changed
-- With both [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) installed, the fish of each bite as often as the other's.
-- When a fish gets away with the last bait, the line comes in with a word on why.
-- The journal draws its fish pages with less work each frame.
-- Rods, reels, floats, spoons and Starcatcher's rod looks are drawn anew, with light, shade and wear.
-- Reels differ in shape: a low golden one, an iron one with its bail on the spool, a prismarine fan. Spoons are bent and have a side view.
-- [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s iron, golden, diamond, netherite, heart, nautilus and grassy bobbers each have a shape of their own on your rod.
-- The Angler's Journal is a worn leather book with a fish on the cover, tied with a cord and a float, and a small picture in slots.
-- Each stat has an icon of its own in tooltips and beside the rod you build.
-- Opening the journal, the book in your hand itself comes up, its cord comes undone and its cover turns; it goes back the same way. Its ribbon at the foot closes it.
-- Others see you reading the open journal in your hands.
-- The journal's pictures, arrows, crafting grids and marks are drawn in pencil, each water has a picture of its own, and a fish not caught yet is a pencil sketch.
-- The open journal hangs nearly still while you read it, and its corner lifts less under the cursor.
+- Rods, reels, floats, spoons and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s rod looks are drawn anew, and most reels have a new shape.
+- Seven of [Tide](https://www.curseforge.com/minecraft/mc-mods/tide)'s bobbers have a shape of their own on your rod.
+- The Angler's Journal is a worn leather book tied with a cord and a float. The same book opens before your eyes, and others see you read it.
+- The journal's pictures are drawn in pencil, and a fish not caught yet is a sketch.
+- The open journal hangs nearly still while you read and costs less to draw.
+- Each stat has an icon of its own.
+- With both [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) installed, the fish of each bite equally often.
+- When a fish gets away with the last bait, the line comes in and you are told why.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.31 or newer.
 
 ### Fixed
-- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the water no longer stay away when [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) is installed too.
-- A float in the sky no longer catches the fish [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) keeps for the void under the world.
-- The button still held after a fish got away with the bait no longer casts again by itself.
-- With a rod in each hand, the rod that cast pays the bait.
-- The journal no longer says a fish caught often bites less: it bites as before and gives less experience.
-- A new level no longer hides a new kind, a record or the experience of the same catch, and is announced when a fish let go brings it.
-- Hints that come close together no longer replace each other, and one missed by leaving the game is shown next time.
-- The "First rod" chapter is ticked once you have a rod blank.
-
-## [1.3.1] - Unreleased
-### Changed
-- If another version of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) changes something this mod uses, only that one thing stops working, not all of its support.
-
-### Fixed
-- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 works: its hooks, bobbers, baits and fish no longer stop working on your rod after the first catch.
-- The rod templates of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come up with their fish again, out of their puzzle boxes.
-- The quest hooks, bobbers and messages of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come to your rod too.
+- A big fish gives more slices on the cutting board of [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) older than 1.3.0 too.
+- A fish's tooltip tells how much the crafting table and [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight)'s cutting board each give.
+- Hooks, bobbers, baits and fish of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 no longer stop working after the first catch.
+- The rod templates and quest catches of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) 6 come to your rod again.
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s water fish bite again beside [Tide](https://www.curseforge.com/minecraft/mc-mods/tide), and a float in the sky no longer catches Tide's void fish.
+- The rod no longer casts again by itself when a fish gets away with the bait.
+- With a rod in each hand, the one that cast pays the bait.
+- A new level no longer hides a new kind, a record or the experience of the same catch.
+- Hints are no longer lost, and the journal no longer says a fish caught often bites less.
 
 ## [1.3.0] - 2026-12-25
 ### Added
