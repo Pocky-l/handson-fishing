@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - With [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) a fishing rod of the game or of another fishing mod is held like the rod it is drawn as, with its line at the tip.
 - With Punchy! the Angler's Journal lies in your hand the right way round.
-- With [First-person Model](https://www.curseforge.com/minecraft/mc-mods/first-person-model) you see one free hand, not two, while you take a catch off the hook. This needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.33 or newer.
+- With [First-person Model](https://www.curseforge.com/minecraft/mc-mods/first-person-model) no loose arm is drawn beside your own body while you take a catch off the hook.
 
 ## [1.4.0] - 2026-12-26
 ### Added

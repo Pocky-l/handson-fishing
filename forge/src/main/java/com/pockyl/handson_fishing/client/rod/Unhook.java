@@ -25,7 +25,6 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.pockyl.diegesis.api.client.WorldHands;
-import com.pockyl.diegesis.api.client.motion.FirstPersonHands;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.client.tackle.TackleView;
 import com.pockyl.handson_fishing.tackle.Catch;
@@ -71,26 +70,7 @@ public final class Unhook {
     private static Vector3f tookAt;
     private static int poppedId = -1;
 
-    /** Whether this Diegesis shares the hands with other mods (from 1.0.0-beta.33; the mod works with older ones). */
-    private static boolean sharesHands;
-
     private Unhook() {
-    }
-
-    /** Takes the free hand for the unhooking from a mod that draws the hands or the player's own body in the first person. */
-    public static void shareHands() {
-        try {
-            FirstPersonHands.take(HandsOnFishing.MOD_ID + "/unhook", hand -> hand == InteractionHand.OFF_HAND && takesHand());
-            sharesHands = true;
-        } catch (LinkageError e) {
-            sharesHands = false;
-        }
-    }
-
-    private static boolean takesHand() {
-        Minecraft minecraft = Minecraft.getInstance();
-        TackleEntity bobber = minecraft.player == null ? null : AnglerLink.of(minecraft.player);
-        return bobber != null && ownHand(minecraft.player) && progress(bobber, 0.0F) >= 0.0F;
     }
 
     /**
@@ -181,9 +161,6 @@ public final class Unhook {
         float u = progress(bobber, event.getPartialTick());
         if (u < 0.0F) {
             tookAt = null;
-            return;
-        }
-        if (sharesHands && !FirstPersonHands.mayDraw(InteractionHand.OFF_HAND)) {
             return;
         }
         // The free hand is busy: whatever it held (the bait) is put aside for the moment.
