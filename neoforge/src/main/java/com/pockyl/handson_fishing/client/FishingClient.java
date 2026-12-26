@@ -64,7 +64,6 @@ public final class FishingClient {
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onKey);
         NeoForge.EVENT_BUS.addListener(SpoonStrike::onUse);
         TackleEntity.cues(WaterCues::onEvent);
-        com.pockyl.handson_fishing.client.rod.Unhook.shareHands();
         NeoForge.EVENT_BUS.addListener(SceneMotion::onTick);
         modBus.addListener(TackleTooltips::registerFactories);
         NeoForge.EVENT_BUS.addListener(TackleTooltips::onTooltip);
