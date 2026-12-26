@@ -4,7 +4,7 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0+1.21.1] - Unreleased
+## [1.4.0+1.21.1] - 2026-12-26
 ### Added
 - Fish that any mod or data pack adds to fishing bite on your rod, have a fitting weight and a page in the Angler's Journal.
 - [Upgrade Aquatic](https://www.curseforge.com/minecraft/mc-mods/upgrade-aquatic), [Hybrid Aquatic](https://www.curseforge.com/minecraft/mc-mods/hybrid-aquatic), [Nether Depths Upgrade](https://www.curseforge.com/minecraft/mc-mods/nether-depths-upgrade), [Unusual Fish](https://www.curseforge.com/minecraft/mc-mods/unusual-fish-mod) and [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions) have fish weights of their own.
