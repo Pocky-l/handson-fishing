@@ -2,6 +2,28 @@
   "id": "handson_fishing/rod",
   "requires_api": 2,
   "leave_both_hands_to_minecraft": {
-    "items": ["handson_fishing:rod"]
+    "items": [
+      "handson_fishing:rod",
+      "minecraft:fishing_rod",
+      "aquaculture:iron_fishing_rod",
+      "aquaculture:gold_fishing_rod",
+      "aquaculture:diamond_fishing_rod",
+      "aquaculture:neptunium_fishing_rod",
+      "tide:stone_fishing_rod",
+      "tide:honeycomb_fishing_rod",
+      "tide:iron_fishing_rod",
+      "tide:village_fishing_rod",
+      "tide:prismarine_fishing_rod",
+      "tide:blazing_fishing_rod",
+      "tide:golden_fishing_rod",
+      "tide:crystal_fishing_rod",
+      "tide:sunflower_fishing_rod",
+      "tide:midas_fishing_rod",
+      "tide:diamond_fishing_rod",
+      "tide:echo_fishing_rod",
+      "tide:netherite_fishing_rod",
+      "lavafishing:obsidian_fishing_rod",
+      "lavafishing:netherite_fishing_rod"
+    ]
   }
 }
