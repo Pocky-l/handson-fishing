@@ -577,6 +577,8 @@ public final class HandRulesTests {
             ItemStack rod = angler.rod().copy();
             player.getInventory().clearContent();
             player.setItemInHand(InteractionHand.MAIN_HAND, rod);
+            int before = cods(helper);
+            check(helper, before == 0, "no other cod about before: " + before);
             check(helper, !Release.letGo(player, water) && cods(helper) == 0, "dropped meanwhile, it cannot swim off as well");
             for (Vec3 at : List.of(new Vec3(0.0D, 3.0D, 0.0D), water.scale(20.0D), new Vec3(Double.NaN, 0.0D, 0.0D), Vec3.ZERO)) {
                 ItemStack fish = new ItemStack(Items.COD);

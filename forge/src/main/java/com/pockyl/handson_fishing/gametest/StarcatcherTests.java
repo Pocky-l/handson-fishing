@@ -28,6 +28,7 @@ import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.LevelGates;
 import com.pockyl.handson_fishing.compat.Starcatcher;
+import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherRods;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherTackle;
@@ -101,8 +102,8 @@ public final class StarcatcherTests {
         angler.leave(helper);
         HandsOnFishing.LOGGER.info("Fish rolled with Starcatcher in the test pool: {}", kinds);
         double share = fish / (double) rolls;
-        check(helper, share > 0.85D && share < 0.95D, "vanilla's table still decides fish or junk: fish share " + share);
-        check(helper, starcatcher > fish / 4, "Starcatcher's fish come in vanilla's place: " + kinds);
+        check(helper, share > (Tide.loaded() ? 0.7D : 0.85D) && share < 0.95D, "vanilla's table still decides fish or junk: fish share " + share);
+        check(helper, starcatcher > fish / (Tide.loaded() ? 10 : 4), "Starcatcher's fish come in vanilla's place: " + kinds);
         helper.succeed();
     }
 
@@ -149,8 +150,10 @@ public final class StarcatcherTests {
             progress.add(kind, 1.0D, 4, 1, 0.0D, true, 0L);
         }
         check(helper, progress.kindsOf(FishGuide.kinds()) == 4, "the journal lists them");
+        // By vanilla's kinds: with Aquaculture the gates want more than four.
+        List<Item> vanilla = List.of(Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH);
         for (int level = 2; level <= AnglerProgress.MAX_LEVEL; level++) {
-            List<LevelGates.Need> needs = LevelGates.missing(progress, level).stream()
+            List<LevelGates.Need> needs = LevelGates.missing(progress, level, vanilla).stream()
                     .filter(need -> !need.what().equals("giants") && !need.what().equals("long_giant")).toList();
             check(helper, needs.isEmpty(), "level " + level + " with Starcatcher's fish wants " + needs);
         }

@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -33,6 +34,7 @@ import com.pockyl.handson_fishing.angler.AnglerProgress;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.Artifacts;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
@@ -122,7 +124,7 @@ public final class CatchRoll {
             return fish.isEmpty() ? List.of() : new ArrayList<>(List.of(fish));
         }
         // The hook's own luck (the gold hooks, Aquaculture's nether star hook) is among the tackle's stats: counted once.
-        float luck = luck(tackle.rod()) + angler.getLuck() + tackle.stats().luck();
+        float luck = luck(tackle);
         LootParams params = params(tackle, server, angler);
         if (WaterSurface.onLava(server, tackle.blockPosition())) {
             return LavaRoll.roll(tackle, server, params, luck, pools.tideLava, pools.starcatcher);
@@ -130,7 +132,7 @@ public final class CatchRoll {
         LootTable table = server.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> loot = new ArrayList<>(table.getRandomItems(params));
         // Where Tide has junk and treasure of its own (rolled above, and they did not come), vanilla's are not added to them.
-        for (int i = 0; extras.fishOnly() && i < FISH_TRIES && !loot.isEmpty() && !loot.get(0).is(ItemTags.FISHES); i++) {
+        for (int i = 0; extras.fishOnly() && i < FISH_TRIES && !loot.isEmpty() && !FishTraits.isFish(loot.get(0)); i++) {
             loot = new ArrayList<>(table.getRandomItems(params));
         }
         if (loot.isEmpty()) {
@@ -144,8 +146,12 @@ public final class CatchRoll {
                         server.getBiome(tackle.blockPosition()).unwrapKey().map(key -> key.location().toString()).orElse("?"));
             }
         }
-        // With Tide: a fish of vanilla's becomes one of Tide's that lives here; with Starcatcher, then one vanilla's still is, one
-        // of Starcatcher's (the bait on the hook as its bait; a spoon has none).
+        // With Tide or Starcatcher: a fish of vanilla's becomes one of theirs that lives here (for Starcatcher the bait on the hook
+        // is its bait; a spoon has none). With both, each is first as often as the other; the second gets what vanilla's still is.
+        if (Tide.loaded() && Starcatcher.loaded() && tackle.randomSource().nextBoolean()) {
+            loot = Starcatcher.reroll(loot, pools.starcatcher, tackle.randomSource());
+            return Tide.reroll(loot, pools.tide, tackle.randomSource());
+        }
         loot = Tide.reroll(loot, pools.tide, tackle.randomSource());
         return Starcatcher.reroll(loot, pools.starcatcher, tackle.randomSource());
     }
@@ -158,7 +164,7 @@ public final class CatchRoll {
                 .withParameter(LootContextParams.TOOL, rod)
                 .withParameter(LootContextParams.THIS_ENTITY, probe(tackle))
                 .withParameter(LootContextParams.KILLER_ENTITY, angler)
-                .withLuck(luck(rod) + angler.getLuck() + tackle.stats().luck())
+                .withLuck(luck(tackle))
                 .create(LootContextParamSets.FISHING);
     }
 
@@ -189,7 +195,7 @@ public final class CatchRoll {
             tide = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
                 ItemStack rod = tackle.rod();
-                float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
+                float luck = luck(tackle);
                 return tackle.level() instanceof ServerLevel server
                         ? Tide.pool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource(), open::get)
                         : CatchPool.NONE;
@@ -197,18 +203,19 @@ public final class CatchRoll {
             tideVoid = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
                 ItemStack rod = tackle.rod();
-                float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
-                return tackle.level() instanceof ServerLevel server
+                float luck = luck(tackle);
+                return tackle.level() instanceof ServerLevel server && overVoid(server, tackle)
                         ? Tide.voidPool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
             });
             tideFirst = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
-                if (!extras || angler == null || !(tackle.level() instanceof ServerLevel server)) {
+                if (!extras || angler == null || !(tackle.level() instanceof ServerLevel server)
+                        || tackle.aloft() && !overVoid(server, tackle)) {
                     return TideExtras.NONE;
                 }
                 ItemStack rod = tackle.rod();
                 ItemStack bait = RodData.hasLure(rod) ? ItemStack.EMPTY : RodTackle.bait(rod);
-                float luck = luck(rod) + angler.getLuck() + tackle.stats().luck();
+                float luck = luck(tackle);
                 Tide.Medium medium = tackle.aloft() ? Tide.Medium.AIR
                         : WaterSurface.onLava(server, tackle.blockPosition()) ? Tide.Medium.LAVA : Tide.Medium.WATER;
                 return Tide.first(server, tackle.position(), rod, bait, Mth.floor(luck), medium, open::get, tackle.randomSource(),
@@ -217,7 +224,7 @@ public final class CatchRoll {
             tideLava = Suppliers.memoize(() -> {
                 Player angler = tackle.angler();
                 ItemStack rod = tackle.rod();
-                float luck = luck(rod) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
+                float luck = luck(tackle);
                 return tackle.level() instanceof ServerLevel server
                         ? Tide.lavaPool(server, tackle.position(), rod, Mth.floor(luck), takes, tackle.randomSource()) : CatchPool.NONE;
             });
@@ -230,14 +237,35 @@ public final class CatchRoll {
         }
     }
 
-    /** A stand-in fishing hook at the tackle, for what asks for a hook (the table's open water, the fishing advancements). */
-    static FishingHook probe(TackleEntity tackle) {
-        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()));
+    /** Whether nothing is under the tackle down to the void: a cloud float over a meadow hangs in the sky, not over it. */
+    private static boolean overVoid(ServerLevel server, TackleEntity tackle) {
+        BlockPos at = tackle.blockPosition();
+        return at.getY() < server.getMinBuildHeight()
+                || server.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) <= server.getMinBuildHeight();
     }
 
-    /** The rod's own luck at the cast: Luck of the Sea. The hook's luck comes with the tackle's stats ({@code TackleTable}). */
-    public static int luck(ItemStack rod) {
-        return EnchantmentHelper.getFishingLuckBonus(rod);
+    /** A stand-in fishing hook at the tackle, for what asks for a hook (the table's open water, the fishing advancements). */
+    static FishingHook probe(TackleEntity tackle) {
+        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()), null);
+    }
+
+    /** As {@link #probe}, and it says whose it is: for a mod told of a catch, which reads the angler off the hook. */
+    static FishingHook probe(TackleEntity tackle, Player angler) {
+        return new Probe(tackle.level(), tackle.position(), openWater(tackle.level(), tackle.blockPosition()), angler);
+    }
+
+    /**
+     * Levels of Luck of the Sea: the rod's, and what the angler wears (Artifacts' hat). The hook's luck comes with the tackle's stats
+     * ({@code TackleTable}).
+     */
+    public static int luck(ItemStack rod, @Nullable Player angler) {
+        return EnchantmentHelper.getFishingLuckBonus(rod) + Artifacts.luck(angler);
+    }
+
+    /** All the luck a table is rolled with at the tackle: the rod's, the angler's own (the luck attribute) and the tackle's. */
+    static float luck(TackleEntity tackle) {
+        Player angler = tackle.angler();
+        return luck(tackle.rod(), angler) + (angler == null ? 0.0F : angler.getLuck()) + tackle.stats().luck();
     }
 
     /**
@@ -263,9 +291,12 @@ public final class CatchRoll {
         return List.of();
     }
 
-    /** How much quicker a fish comes: Lure and the bait's own speed, as Aquaculture counts them (at most 5); a spoon's rod, Lure only. */
-    public static int lureSpeed(ItemStack rod) {
-        int lure = EnchantmentHelper.getFishingSpeedBonus(rod);
+    /**
+     * How much quicker a fish comes: Lure, on the rod and from what the angler wears (Artifacts' hat), and the bait's own speed, as
+     * Aquaculture counts them (at most 5); a spoon takes no bait.
+     */
+    public static int lureSpeed(ItemStack rod, @Nullable Player angler) {
+        int lure = EnchantmentHelper.getFishingSpeedBonus(rod) + Artifacts.lure(angler);
         if (RodData.hasLure(rod)) {
             return Math.min(5, lure);
         }
@@ -486,21 +517,30 @@ public final class CatchRoll {
     }
 
     /**
-     * The stand-in hook a fishing table is rolled with: placed at our float, never added to the world, with no angler (so no
-     * player's {@code fishing} is touched). It only answers the table's question of open water.
+     * The stand-in hook a fishing table is rolled with: placed at our float, never added to the world, never made an angler's own
+     * (so no player's {@code fishing} is touched). It only answers whether it lies in open water, and whose it is when it was told.
      */
     private static final class Probe extends FishingHook {
         private final boolean open;
+        @Nullable
+        private final Player angler;
 
-        Probe(Level level, Vec3 at, boolean open) {
+        Probe(Level level, Vec3 at, boolean open, @Nullable Player angler) {
             super(EntityType.FISHING_BOBBER, level);
             this.open = open;
+            this.angler = angler;
             setPos(at.x, at.y, at.z);
         }
 
         @Override
         public boolean isOpenWaterFishing() {
             return open;
+        }
+
+        @Override
+        @Nullable
+        public Player getPlayerOwner() {
+            return angler;
         }
     }
 }

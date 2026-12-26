@@ -372,7 +372,7 @@ public final class StarcatcherCatchTests {
                 TackleEntity.placed(player, rod, helper.absoluteVec(new Vec3(5.5D, 1.85D, 5.5D)), TackleState.WAIT));
         ItemStack head = ItemStack.EMPTY;
         Map<String, Integer> kinds = new TreeMap<>();
-        for (int i = 0; i < 200 && head.isEmpty(); i++) {
+        for (int i = 0; i < 2000 && head.isEmpty(); i++) {
             List<ItemStack> rolled = CatchRoll.roll(angler.tackle());
             kinds.merge(rolled.get(0).toString(), 1, Integer::sum);
             if (rolled.get(0).is(Anglers.item(Starcatcher.MOD_ID, "message_in_a_bottle"))) {

@@ -6,6 +6,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -63,7 +64,8 @@ public final class CatchChanceTests {
         angler.leave(helper);
         // 170 fish to 20 junk in a pool too small for treasure: 89.5% (Aquaculture's goldfish in its junk adds a little).
         // With Tide the pool, deep underground, gives Tide's own junk, treasure and crates in vanilla's junk's place: about 79%.
-        check(helper, share > (Tide.loaded() ? 0.7D : 0.85D) && share < 0.94D, "fish share " + share);
+        // Critters and Companions swaps some of the catch for its clam, which is no fish: about 82%.
+        check(helper, share > (Tide.loaded() || ModList.get().isLoaded("crittersandcompanions") ? 0.7D : 0.85D) && share < 0.94D, "fish share " + share);
         helper.succeed();
     }
 

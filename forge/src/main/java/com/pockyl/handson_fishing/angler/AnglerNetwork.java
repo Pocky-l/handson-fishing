@@ -23,10 +23,10 @@ import java.util.function.Supplier;
 
 /**
  * The server tells each player their own angling ({@link AnglerProgress}): on joining, and after every catch; and the players
- * around a fish leaving the bait how big to keep drawing it; and every player the data packs' fish weights ({@link FishTraits}).
+ * around a fish leaving the bait how big to keep drawing it; and every player the data packs' fish ({@link FishTraits}).
  */
 public final class AnglerNetwork {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HandsOnFishing.id("angler"), () -> VERSION,
             VERSION::equals, VERSION::equals);
 
@@ -41,9 +41,13 @@ public final class AnglerNetwork {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
-    /** The fish weights of the data packs, to one player on joining, to all after a reload. */
+    /** The fish of the data packs, to one player on joining, to all after a reload. */
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        FishWeights message = new FishWeights(FishTraits.all());
+        if (event.getPlayer() == null) {
+            // After a reload: the tables are new.
+            FishTraits.readTables(event.getPlayerList().getServer());
+        }
+        FishWeights message = new FishWeights(FishTraits.all(), FishTraits.listed());
         if (event.getPlayer() != null) {
             CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), message);
         } else {
@@ -107,13 +111,18 @@ public final class AnglerNetwork {
         }
     }
 
-    /** The data packs' fish weights, by item. */
-    public record FishWeights(Map<Item, FishTraits.Weights> weights) {
+    /** The data packs' fish weights, and the kinds the journal lists for them, by item. */
+    public record FishWeights(Map<Item, FishTraits.Weights> weights, Map<Item, FishTraits.Listing> listed) {
         static void write(FishWeights message, FriendlyByteBuf buffer) {
             buffer.writeVarInt(message.weights.size());
             message.weights.forEach((kind, weights) -> {
                 buffer.writeId(BuiltInRegistries.ITEM, kind);
                 weights.write(buffer);
+            });
+            buffer.writeVarInt(message.listed.size());
+            message.listed.forEach((kind, listing) -> {
+                buffer.writeId(BuiltInRegistries.ITEM, kind);
+                listing.write(buffer);
             });
         }
 
@@ -127,11 +136,20 @@ public final class AnglerNetwork {
                     weights.put(kind, read);
                 }
             }
-            return new FishWeights(weights);
+            int kinds = buffer.readVarInt();
+            Map<Item, FishTraits.Listing> listed = new HashMap<>();
+            for (int i = 0; i < kinds; i++) {
+                Item kind = buffer.readById(BuiltInRegistries.ITEM);
+                FishTraits.Listing read = FishTraits.Listing.read(buffer);
+                if (kind != null) {
+                    listed.put(kind, read);
+                }
+            }
+            return new FishWeights(weights, listed);
         }
 
         static void handle(FishWeights message, Supplier<NetworkEvent.Context> context) {
-            context.get().enqueueWork(() -> FishTraits.setClient(message.weights));
+            context.get().enqueueWork(() -> FishTraits.setClient(message.weights, message.listed));
             context.get().setPacketHandled(true);
         }
     }

@@ -109,7 +109,7 @@ public final class StardewFishing {
             return 0.0D;
         }
         double chance = guard(StardewBridge::chestChance, 0.0D) + attribute(angler, TREASURE_BONUS)
-                + (CatchRoll.luck(rod) + TackleStats.of(rod).luck()) * LUCK_BONUS;
+                + (CatchRoll.luck(rod, angler instanceof Player player ? player : null) + TackleStats.of(rod).luck()) * LUCK_BONUS;
         // A spoon takes the float's place.
         boolean floats = !RodData.hasLure(rod);
         return floats && StardewTackle.drawsChests(RodTackle.slots(rod).getStackInSlot(RodTackle.BOBBER).getItem()) ? chance + BOBBER_BONUS : chance;

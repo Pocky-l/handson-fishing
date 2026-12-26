@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.ItemFishedEvent;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,8 +28,11 @@ import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.angler.Release;
 import com.pockyl.handson_fishing.compat.Aquaculture;
+import com.pockyl.handson_fishing.compat.FishingUpgrades;
 import com.pockyl.handson_fishing.compat.LandedCatch;
 import com.pockyl.handson_fishing.compat.LilisLuckyLures;
+import com.pockyl.handson_fishing.compat.ProjectMmo;
+import com.pockyl.handson_fishing.compat.QualityFood;
 import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.StardewFishing;
 import com.pockyl.handson_fishing.compat.Tide;
@@ -49,8 +53,9 @@ import java.util.List;
  * fish-caught statistic and the fishing advancements as vanilla gives them (the trigger is fired with a stand-in hook, so
  * datapacks' advancements on fishing work too); Aquaculture's double hook rolls a second catch; the bait is used up; the
  * angler's journal and progress take the fish (and Tide's journal and Starcatcher's guide, with them); a trophy chimes. No fished event is sent: other
- * mods' fishing never sees ours. With Starcatcher a catch may be golden, go into the bucket on the hook alive, come with more of its
- * kind (its hats), bring the rod template it guards or come out of the water as a creature ({@link Starcatcher#landed}).
+ * mods' fishing never sees ours. The few that only pay or season a catch are told of it one by one ({@link ProjectMmo},
+ * {@link FishingUpgrades}, {@link QualityFood}). With Starcatcher a catch may be golden, go into the bucket on the hook alive, come
+ * with more of its kind (its hats), bring the rod template it guards or come out of the water as a creature ({@link Starcatcher#landed}).
  * With Stardew Fishing a good fish may bring up a treasure chest ({@link StardewFishing#chest}).
  */
 final class Landing {
@@ -82,21 +87,26 @@ final class Landing {
         List<ItemStack> caught = new ArrayList<>(tackle.onLine.hooked == null ? List.of() : tackle.onLine.hooked);
         if (!caught.isEmpty()) {
             ItemStack first = caught.get(0);
+            HookKind hook = CatchRoll.hook(rod);
+            // Aquaculture's double hook: a second catch comes up with the first.
+            List<ItemStack> second = hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch() ? CatchRoll.rollSecond(tackle)
+                    : List.of();
+            caught.addAll(second);
+            // With Project MMO: its experience and perks, none for a fish let go before; a pack's rule may take the catch away.
+            if (!tackle.onLine.again && !ProjectMmo.landed(angler, rod, () -> new ItemFishedEvent(caught, 1, CatchRoll.probe(tackle, angler)))) {
+                Release.notInHand(angler);
+                tackle.discard();
+                return;
+            }
             if (tackle.onLine.weighed) {
                 CatchWeights.landed(angler, first, new CatchWeights.Weighed(tackle.onLine.weight, tackle.onLine.share,
                         tackle.onLine.share > 1.0D, power(tackle), tackle.onLine.again));
             }
             aquacultureWeight(first);
-            HookKind hook = CatchRoll.hook(rod);
-            if (hook.doubleCatch() > 0.0D && random.nextDouble() <= hook.doubleCatch()) {
-                // Aquaculture's double hook: a second catch comes up with the first.
-                List<ItemStack> second = CatchRoll.rollSecond(tackle);
-                if (!second.isEmpty()) {
-                    second.forEach(Landing::aquacultureWeight);
-                    caught.addAll(second);
-                    level.playSound(null, angler.getX(), angler.getY(), angler.getZ(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL,
-                            0.25F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
-                }
+            if (!second.isEmpty()) {
+                second.forEach(Landing::aquacultureWeight);
+                level.playSound(null, angler.getX(), angler.getY(), angler.getZ(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL,
+                        0.25F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
             }
             // Stacks Starcatcher counted as fish caught already: the statistic is not given twice.
             List<ItemStack> counted = new ArrayList<>();
@@ -127,13 +137,13 @@ final class Landing {
                     }
                 }
             }
-            if (first.is(ItemTags.FISHES)) {
+            if (FishTraits.isFish(first)) {
                 // With Starcatcher's hats: more of the fish come up with it.
                 for (int more = Starcatcher.effects(angler, rod).extraFish(perfect); more > 0; more--) {
                     caught.add(new ItemStack(first.getItem()));
                 }
             }
-            if (angler instanceof ServerPlayer player && first.is(ItemTags.FISHES)) {
+            if (angler instanceof ServerPlayer player && FishTraits.isFish(first)) {
                 ItemStack template = Starcatcher.template(player, first, perfect);
                 if (!template.isEmpty()) {
                     player.displayClientMessage(Component.translatable("message." + HandsOnFishing.MOD_ID + ".template",
@@ -142,6 +152,11 @@ final class Landing {
                 }
             }
             if (angler instanceof ServerPlayer player) {
+                // With Quality Food: each stack's quality, beside its weight.
+                caught.forEach(stack -> QualityFood.landed(player, stack));
+                if (!tackle.onLine.again) {
+                    FishingUpgrades.landed(player);
+                }
                 treasure(tackle, player, rod, first, caught, counted);
             }
             Release.notInHand(angler);

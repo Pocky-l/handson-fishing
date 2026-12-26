@@ -3,7 +3,6 @@ package com.pockyl.handson_fishing.angler;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
@@ -79,7 +78,7 @@ public final class Fillets {
      */
     public static double boardShare(ItemStack fish) {
         double weight = wholeWeight(fish);
-        if (weight <= 0.0D || !fish.is(ItemTags.FISHES) || Catches.killed(fish)) {
+        if (weight <= 0.0D || !FishTraits.isFish(fish) || Catches.killed(fish)) {
             return 1.0D;
         }
         CompoundTag own = fish.getTagElement(HandsOnFishing.MOD_ID);

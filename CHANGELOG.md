@@ -4,6 +4,24 @@ All notable changes to this mod are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - Unreleased
+### Added
+- The Angler's Hat of [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) helps your rod as it helps any other: more luck, and fish that bite sooner.
+- A fish caught on your rod gets a quality with [Quality Food](https://www.curseforge.com/minecraft/mc-mods/quality-food).
+- Fish caught on your rod give fishing experience in [Project MMO](https://www.curseforge.com/minecraft/mc-mods/project-mmo), and a rod your skills are too low for does not cast.
+- The rod enchantments of [Fishing Upgrades](https://modrinth.com/mod/fishing-upgrade) bring up their extra fish, meat, ores and trash on your rod.
+- A fish that any mod or data pack adds to fishing bites on your rod, weighs as much as its body suggests and has a page in the Angler's Journal.
+- The fish of [Upgrade Aquatic](https://www.curseforge.com/minecraft/mc-mods/upgrade-aquatic), [Hybrid Aquatic](https://www.curseforge.com/minecraft/mc-mods/hybrid-aquatic) and [Nether Depths Upgrade](https://www.curseforge.com/minecraft/mc-mods/nether-depths-upgrade) have weights and journal pages of their own.
+- So do the fish of [Unusual Fish](https://www.curseforge.com/minecraft/mc-mods/unusual-fish-mod) and the koi of [Critters and Companions](https://www.curseforge.com/minecraft/mc-mods/critters-and-companions).
+- Data packs can set the weight and the water of any fish: [how to](https://github.com/Pocky-l/handson-fishing/blob/main/docs/fish-data-packs.md).
+
+### Changed
+- With both [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) and [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) installed, the fish of each bite as often as the other's.
+
+### Fixed
+- [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher)'s fish of the water no longer stay away when [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) is installed too.
+- A float in the sky no longer catches the fish [Tide](https://www.curseforge.com/minecraft/mc-mods/tide) keeps for the void under the world.
+
 ## [1.3.1] - Unreleased
 ### Changed
 - If another version of [Starcatcher](https://www.curseforge.com/minecraft/mc-mods/starcatcher) changes something this mod uses, only that one thing stops working, not all of its support.

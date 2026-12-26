@@ -31,6 +31,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.Catches;
 import com.pockyl.handson_fishing.angler.FishTraits;
+import com.pockyl.handson_fishing.compat.Starcatcher;
 import com.pockyl.handson_fishing.compat.Tide;
 import com.pockyl.handson_fishing.compat.tide.TideBridge;
 import com.pockyl.handson_fishing.compat.tide.TideRods;
@@ -105,7 +106,7 @@ public final class TideTests {
         HandsOnFishing.LOGGER.info("Fish rolled with Tide in the test pool: {}", kinds);
         double share = fish / (double) rolls;
         check(helper, share > 0.7D && share < 0.92D, "a fish comes as often as with Tide's own hook: fish share " + share);
-        check(helper, tide > fish / 4, "Tide's fish come in vanilla's place: " + kinds);
+        check(helper, tide > fish / (Starcatcher.loaded() ? 10 : 4), "Tide's fish come in vanilla's place: " + kinds);
         helper.succeed();
     }
 
@@ -388,13 +389,15 @@ public final class TideTests {
                 kinds.merge(id, 1, Integer::sum);
                 if (stack.is(ItemTags.FISHES)) {
                     fish++;
-                    check(helper, id.startsWith(Tide.MOD_ID + ":"), "a fish not of Tide's lava: " + id);
+                    check(helper, id.startsWith(Tide.MOD_ID + ":") || Starcatcher.loaded() && id.startsWith(Starcatcher.MOD_ID + ":"),
+                            "a fish not of Tide's lava: " + id);
                 }
             }
         }
         angler.leave(helper);
         HandsOnFishing.LOGGER.info("Rolled on lava with Tide: {}", kinds);
-        check(helper, fish > rolls / 2, "Tide's lava fish come: " + kinds);
+        // Starcatcher's have an equal share, and its lava crabs are no fish to the tag.
+        check(helper, fish > rolls / (Starcatcher.loaded() ? 4 : 2), "Tide's lava fish come: " + kinds);
         check(helper, !kinds.containsKey("minecraft:cod") && !kinds.containsKey("minecraft:salmon"), "no fish of the water: " + kinds);
         helper.succeed();
     }
@@ -483,6 +486,10 @@ public final class TideTests {
             for (ItemStack stack : CatchRoll.roll(tackle)) {
                 String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                 kinds.merge(id, 1, Integer::sum);
+                if (Starcatcher.loaded() && id.startsWith(Starcatcher.MOD_ID + ":")) {
+                    // Its fish of the air have an equal share here.
+                    continue;
+                }
                 if (stack.is(ItemTags.FISHES)) {
                     fish++;
                     check(helper, id.startsWith(Tide.MOD_ID + ":"), "a fish not of Tide's void: " + id);
@@ -493,7 +500,7 @@ public final class TideTests {
             }
         }
         HandsOnFishing.LOGGER.info("Rolled over the End's void with Tide's void hook at {}: {}", tackle.position(), kinds);
-        check(helper, fish > rolls / 2, "Tide's void fish come: " + kinds);
+        check(helper, fish > rolls / (Starcatcher.loaded() ? 4 : 2), "Tide's void fish come: " + kinds);
         check(helper, !bites.isEmpty(), "a void fish comes to a beginner: " + kinds);
         tackle.onLine().trusting();
         tackle.onLine().somethingComes(List.of(bites));

@@ -22,12 +22,14 @@ legacyForge {
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // The game tests run eleven times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
+        // The game tests run fourteen times: alone (only Diegesis in the mods folder), with Aquaculture (gameTestServerAqua), with
         // Tide (gameTestServerTide), with the newest Starcatcher (gameTestServerStarcatcher) and with the oldest one accepted
         // (gameTestServerStarcatcher5), with Lava Fishing (gameTestServerLava), with
         // Lili's Lucky Lures (gameTestServerLilis), with Nether Depths Upgrade (gameTestServerNetherDepths), with Hybrid
-        // Aquatic (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight) and with Stardew Fishing
-        // (gameTestServerStardewFishing).
+        // Aquatic (gameTestServerHybridAquatic), with Farmer's Delight (gameTestServerFarmersDelight), with Stardew Fishing
+        // (gameTestServerStardewFishing), with the four mods that pay for a catch or help the angler: Artifacts, Quality Food,
+        // Project MMO and Fishing Upgrades (gameTestServerAnglers), with Aquaculture, Tide and Starcatcher
+        // together (gameTestServerTogether) and with three mods that only add fish (gameTestServerFishes).
         gameTestServer {
             type = 'gameTestServer'
             // Own directory, with Diegesis in its mods folder (see syncDevMods).
@@ -92,6 +94,24 @@ legacyForge {
         gameTestServerStardewFishing {
             type = 'gameTestServer'
             gameDirectory = project.file('run/gametest-stardewfishing')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerAnglers {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-anglers')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerTogether {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-together')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServerFishes {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest-fishes')
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -171,6 +191,18 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // Artifacts (with Curios, Cloth Config and Architectury API), Quality Food, Project MMO and Fishing Upgrades for the game-test
+    // run with them, remapped the same way.
+    anglers {
+        canBeConsumed = false
+        transitive = false
+    }
+    // Upgrade Aquatic, Critters and Companions and Unusual Fish with their libraries for the game-test run with mods that only add
+    // fish, remapped the same way. Nothing compiles against them.
+    fishes {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 obfuscation.createRemappingConfiguration(configurations.aquaculture)
 obfuscation.createRemappingConfiguration(configurations.tide)
@@ -182,6 +214,8 @@ obfuscation.createRemappingConfiguration(configurations.netherdepths)
 obfuscation.createRemappingConfiguration(configurations.hybridaquatic)
 obfuscation.createRemappingConfiguration(configurations.farmersdelight)
 obfuscation.createRemappingConfiguration(configurations.stardewfishing)
+obfuscation.createRemappingConfiguration(configurations.anglers)
+obfuscation.createRemappingConfiguration(configurations.fishes)
 
 dependencies {
     compileOnly "com.pockyl.diegesis:forge:${diegesis_version}"
@@ -233,6 +267,29 @@ dependencies {
     // gameTestServerStardewFishing's mods folder.
     modCompileOnly "maven.modrinth:stardew-fishing:${stardewfishing_version}"
     modStardewfishing "maven.modrinth:stardew-fishing:${stardewfishing_version}"
+    // Artifacts, Quality Food, Project MMO and Fishing Upgrades: optional, compiled against (only compat/artifacts, compat/qualityfood,
+    // compat/pmmo and compat/fishingupgrades touch them; Curios only the tests); at run time only in gameTestServerAnglers' mods
+    // folder.
+    modCompileOnly "maven.modrinth:artifacts:${artifacts_version}"
+    modCompileOnly "maven.modrinth:architectury-api:${architectury_version}"
+    modCompileOnly "maven.modrinth:curios:${curios_version}"
+    modCompileOnly "maven.modrinth:quality-food:${qualityfood_version}"
+    modCompileOnly "maven.modrinth:project-mmo:${pmmo_version}"
+    modCompileOnly "maven.modrinth:fishing-upgrade:${fishingupgrades_version}"
+    modAnglers "maven.modrinth:artifacts:${artifacts_version}"
+    modAnglers "maven.modrinth:curios:${curios_version}"
+    modAnglers "maven.modrinth:cloth-config:${cloth_config_version}"
+    modAnglers "maven.modrinth:architectury-api:${architectury_version}"
+    modAnglers "maven.modrinth:quality-food:${qualityfood_version}"
+    modAnglers "maven.modrinth:project-mmo:${pmmo_version}"
+    modAnglers "maven.modrinth:fishing-upgrade:${fishingupgrades_version}"
+    modFishes "maven.modrinth:upgrade-aquatic:${upgradeaquatic_version}"
+    modFishes "maven.modrinth:blueprint:${blueprint_version}"
+    modFishes "maven.modrinth:critters-and-companions:${critters_version}"
+    modFishes "maven.modrinth:architectury-api:${architectury_version}"
+    modFishes "maven.modrinth:geckolib:${geckolib_version}"
+    modFishes "maven.modrinth:yacl:${yacl_version}"
+    modFishes "maven.modrinth:unusual-fish:${unusualfish_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -261,7 +318,8 @@ var syncAquaMods = tasks.register('syncAquaMods', Sync) {
 // Forge 1.20.1 runs the game tests on a dedicated server, in a world made from server.properties: a flat one.
 var prepareGameTestServer = tasks.register('prepareGameTestServer') {
     var dirs = ['gametest', 'gametest-aqua', 'gametest-tide', 'gametest-starcatcher', 'gametest-starcatcher5', 'gametest-lava', 'gametest-lilis',
-            'gametest-netherdepths', 'gametest-hybridaquatic', 'gametest-farmersdelight', 'gametest-stardewfishing']
+            'gametest-netherdepths', 'gametest-hybridaquatic', 'gametest-farmersdelight', 'gametest-stardewfishing', 'gametest-anglers', 'gametest-together',
+            'gametest-fishes']
             .collect { project.file("run/${it}") }
     dirs.each { outputs.file(new File(it, 'server.properties')) }
     outputs.upToDateWhen { false }
@@ -331,6 +389,36 @@ var syncStardewFishingMods = tasks.register('syncStardewFishingMods', Sync) {
     into 'run/gametest-stardewfishing/mods'
 }
 tasks.named('runGameTestServerStardewFishing') { dependsOn syncStardewFishingMods, prepareGameTestServer }
+// Project MMO's campfire mixin looks for a local variable where only the released game has it, and stops the game's start in the
+// development one: this run gets the jar without it.
+var anglersJars = configurations.anglers
+var pmmoForTests = tasks.register('pmmoForTests', Zip) {
+    from({ anglersJars.findAll { it.name.startsWith('project-mmo') }.collect { zipTree(it) } })
+    filesMatching('pmmo.mixins.json') { filter { it.contains('CampfireMixin') ? '' : it } }
+    archiveFileName = 'project-mmo-tests.jar'
+    destinationDirectory = layout.buildDirectory.dir('pmmo-tests')
+}
+var syncAnglersMods = tasks.register('syncAnglersMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.anglers) { exclude 'project-mmo*' }
+    from(pmmoForTests)
+    into 'run/gametest-anglers/mods'
+}
+tasks.named('runGameTestServerAnglers') { dependsOn syncAnglersMods, prepareGameTestServer }
+var syncTogetherMods = tasks.register('syncTogetherMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.aquaculture)
+    from(configurations.tide)
+    from(configurations.starcatcher)
+    into 'run/gametest-together/mods'
+}
+tasks.named('runGameTestServerTogether') { dependsOn syncTogetherMods, prepareGameTestServer }
+var syncFishesMods = tasks.register('syncFishesMods', Sync) {
+    from(configurations.devMods)
+    from(configurations.fishes)
+    into 'run/gametest-fishes/mods'
+}
+tasks.named('runGameTestServerFishes') { dependsOn syncFishesMods, prepareGameTestServer }
 
 // The dev client runs in run/ with Diegesis and Aquaculture in its mods folder.
 var syncClientMods = tasks.register('syncClientMods', Sync) {

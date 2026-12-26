@@ -24,7 +24,6 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.Nullable;
 
-import com.pockyl.handson_fishing.HandsOnFishing;
 import com.pockyl.handson_fishing.angler.FishGuide;
 import com.pockyl.handson_fishing.angler.FishTraits;
 import com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge;
@@ -39,7 +38,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -62,10 +60,7 @@ public final class Starcatcher {
     /** Its bait tag, which also names other mods' baits (Alex's Mobs' maggots, Fish of Thieves' worms). */
     private static final TagKey<Item> BAITS = TagKey.create(Registries.ITEM, new ResourceLocation(MOD_ID, "baits"));
 
-    /** The parts that failed, each named in the log once. */
-    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
-    /** Those of them that this version of Starcatcher does not have (a missing class or method): not tried again. */
-    private static final Set<String> OFF = ConcurrentHashMap.newKeySet();
+    private static final PartGuard GUARD = new PartGuard(MOD_ID, "Starcatcher");
 
     private Starcatcher() {
     }
@@ -220,7 +215,7 @@ public final class Starcatcher {
     }
 
     /**
-     * The catch with a fish of vanilla's (one Tide left as vanilla's, with Tide) rolled again among Starcatcher's ({@link #pool},
+     * The catch with a fish of vanilla's (with Tide, one Tide did not take before) rolled again among Starcatcher's ({@link #pool},
      * read only when it is asked). Unchanged without Starcatcher, for any other catch, or when no such fish lives there.
      */
     public static List<ItemStack> reroll(List<ItemStack> loot, Supplier<CatchPool> pool, RandomSource random) {
@@ -307,50 +302,22 @@ public final class Starcatcher {
 
     /** Does one part of the compatibility that nothing else waits for; whether it was done. */
     public static boolean attempt(String part, Runnable call) {
-        return guard(part, () -> {
-            call.run();
-            return true;
-        }, false);
+        return GUARD.attempt(part, call);
     }
 
     /** For the tests: the parts of the compatibility that failed since the game started. */
     public static Set<String> failed() {
-        return Set.copyOf(FAILED);
+        return GUARD.failed();
     }
 
     /** For the tests: {@code part} as if it had never failed. */
     public static void forgetFailure(String part) {
-        FAILED.remove(part);
-        OFF.remove(part);
+        GUARD.forget(part);
     }
 
-    /**
-     * One part of the compatibility, {@code none} when it fails. Only that part: a call this version of Starcatcher does not have is
-     * not made again, one that failed on what it was given is; the log says so once for each part.
-     */
+    /** One part of the compatibility, {@code none} when it fails: only that part ({@link PartGuard}). */
     private static <T> T guard(String part, Supplier<T> call, T none) {
-        if (OFF.contains(part)) {
-            return none;
-        }
-        try {
-            return call.get();
-        } catch (LinkageError e) {
-            OFF.add(part);
-            if (FAILED.add(part)) {
-                HandsOnFishing.LOGGER.warn("Starcatcher {}: {} will not work on our rod, this version is not one we know. Everything else"
-                        + " of Starcatcher's stays on", version(), part, e);
-            }
-        } catch (RuntimeException e) {
-            if (FAILED.add(part)) {
-                HandsOnFishing.LOGGER.warn("Starcatcher {}: {} failed on our rod (said once). Everything else of Starcatcher's stays on",
-                        version(), part, e);
-            }
-        }
-        return none;
-    }
-
-    private static String version() {
-        return ModList.get().getModContainerById(MOD_ID).map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
+        return GUARD.ask(part, call, none);
     }
 
     /** Read once, the first time it is asked: the mod list is complete by then. */
